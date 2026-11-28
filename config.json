@@ -1,0 +1,96 @@
+{
+  "_hinweis": "Einstellungen der Val Badia App. Zeilen mit _ werden ignoriert. Nach Aenderungen Server neu starten.",
+  "tage_voraus": 120,
+  "sprachen": [
+    "de",
+    "it",
+    "en",
+    "ld"
+  ],
+  "dienst": {
+    "port": 8765,
+    "sammeln_um": "05:30",
+    "news_wetter_alle_stunden": 3,
+    "quellensuche": true
+  },
+  "_push_hilfe": "Fuer Push-Benachrichtigungen: 'pip install pywebpush' und hier eine Kontakt-Adresse eintragen.",
+  "push_kontakt": "mailto:info@example.com",
+  "quellen": {
+    "opendatahub": true,
+    "manif": true,
+    "altabadia": true,
+    "museumladin": true,
+    "lausc": true
+  },
+  "_weitere_quellen_hilfe": "Eigene Quellen. type: ics (Kalender-Link) | jsonld (Webseite mit Events) | tribe (WordPress 'The Events Calendar') | wordpress (WordPress-Beitraege, 'kategorie' = Slug) | textseite (Webseite, Termine im Text). 'ort' wird eingesetzt, wenn die Quelle keinen Ort nennt. Mit aktiv=false abschalten.",
+  "weitere_quellen": [
+    {
+      "name": "Kyrios (Jugendchor Badia)",
+      "type": "wordpress",
+      "url": "https://kyrios-badia.it/site",
+      "kategorie": "events",
+      "ort": "Badia",
+      "aktiv": true
+    },
+    {
+      "name": "Sorvisc ai Jogn Val Badia (jogn.org)",
+      "type": "textseite",
+      "url": "https://www.jogn.org",
+      "aktiv": true
+    },
+    {
+      "name": "Movimënt – Events Winter",
+      "type": "textseite",
+      "url": "https://www.moviment.it/it/eventi-moviment-alta-badia.php",
+      "ort": "Alta Badia",
+      "aktiv": true
+    },
+    {
+      "name": "Movimënt – Events Sommer",
+      "type": "textseite",
+      "url": "https://www.moviment.it/it/eventi-moviment-alta-badia-estate.php",
+      "ort": "Alta Badia",
+      "aktiv": true
+    },
+    {
+      "name": "Istitut Ladin Micurá de Rü",
+      "type": "textseite",
+      "url": "https://www.micura.it/en/activities/events",
+      "ort": "San Martin de Tor",
+      "aktiv": true
+    },
+    {
+      "name": "LadinArt (EPL – Ert por i Ladins)",
+      "type": "textseite",
+      "url": "https://www.ladinart.org/index.html",
+      "aktiv": true
+    },
+    {
+      "name": "Bosch Bar – Camping Sass Dlacia",
+      "type": "textseite",
+      "url": "https://campingsassdlacia.it/en/dining/bosch-bar",
+      "ort": "San Ciascian",
+      "aktiv": true
+    },
+    {
+      "name": "Beispiel: Kalender-Link (.ics) eines Musikers",
+      "type": "ics",
+      "url": "https://beispiel.it/kalender.ics",
+      "ort": "",
+      "aktiv": false
+    }
+  ],
+  "bus_haltestellen": [
+    "Corvara",
+    "Kolfuschg",
+    "Stern",
+    "St. Kassian",
+    "Pedratsches",
+    "Abtei",
+    "Wengen",
+    "St. Martin in Thurn",
+    "Pikolein",
+    "Zwischenwasser",
+    "St. Vigil in Enneberg"
+  ]
+}
