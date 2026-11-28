@@ -534,3 +534,281 @@ html[data-stil=ladin] .t-wetter{background:linear-gradient(150deg,#7d1a24,#a4232
 html[data-stil=laric] .t-wetter{background:linear-gradient(150deg,#8a3a12,#c86414 55%,#e9a23a)!important;color:#fff}
 html[data-stil=glatsch] .t-wetter{background:linear-gradient(150deg,#1d5fbf,#2b7de9 50%,#36c5d8)!important;color:#fff}
 html[data-stil=neon] .t-wetter{background:linear-gradient(150deg,#0b1830,#141030 60%,#2a0a35)!important;color:#fff;border:1px solid rgba(0,217,245,.35)!important;box-shadow:0 0 28px -8px rgba(0,217,245,.5)}
+
+/* ====================================================================
+   SËGN – das neue Design: Wegweiser, Zirbe, Markierungsrot
+   ==================================================================== */
+html[data-stil=segn]{
+  --zirbe:#16302A; --nebel:#E8ECEA; --mark:#C8102E; --signal:#F2B705; --fels-grau:#8C9A97;
+  --fels:var(--nebel); --fels2:#DCE2DF; --karte:#FFFFFF; --ink:var(--zirbe); --mute:#5E6E69; --linie:#CBD3CF;
+  --akz1:var(--mark); --akz2:var(--mark); --nacht:var(--zirbe); --rosa:var(--mark); --radius:3px; --schatten:none;
+  --serif:"Barlow Condensed","Arial Narrow",sans-serif; --sans:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html[data-stil=segn][data-ui=dark]{
+  --fels:#0E1B17; --fels2:#16261F; --karte:#14231E; --ink:#E6ECE9; --mute:#93A59F; --linie:#25372F; --zirbe:#0B1612;
+}
+html[data-stil=segn] body{font:16px/1.55 var(--sans);letter-spacing:.005em}
+html[data-stil=segn] #view.fade>*{animation:none}
+
+/* --- Kopf: Foto + Wegweiser --- */
+.wegweiser{display:none}
+html[data-stil=segn] .hero{height:clamp(420px,52vw,560px)}
+html[data-stil=segn] .hero h1{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:clamp(56px,9vw,112px);letter-spacing:-.01em;line-height:.86;margin:4px 0 8px}
+html[data-stil=segn] .brand-top{text-transform:none;letter-spacing:.02em;font-size:15px;font-weight:600;opacity:.95;background:none;padding:0}
+html[data-stil=segn] .brand-sub{font-family:var(--sans);font-style:normal;font-size:17px;font-weight:500}
+html[data-stil=segn] .now-weather{display:none}
+html[data-stil=segn] .design-btn{border-radius:4px;background:rgba(10,20,17,.45);border:1px solid rgba(255,255,255,.3)}
+html[data-stil=segn] .foto-info{bottom:16px}
+html[data-stil=segn] .foto-info span{text-transform:none;letter-spacing:.02em;font-size:13px;font-weight:600}
+html[data-stil=segn] .hero-fade{display:none}
+
+html[data-stil=segn] .wegweiser{display:flex;flex-direction:column;gap:7px;position:absolute;z-index:5;right:max(20px,calc((100% - 1180px)/2 + 20px));bottom:64px;
+  padding:0 0 0 0;align-items:flex-start}
+html[data-stil=segn] .wegweiser .pfahl{position:absolute;left:18px;top:-14px;bottom:-64px;width:9px;border-radius:2px 2px 0 0;
+  background:linear-gradient(90deg,#6f7a77,#b9c1be 45%,#7d8885);box-shadow:2px 0 6px rgba(0,0,0,.35)}
+.schild{position:relative;display:flex;align-items:center;gap:22px;min-width:270px;height:46px;padding:0 54px 0 16px;text-decoration:none;
+  background:#fff;color:var(--zirbe,#16302A);font-family:"Barlow Condensed",sans-serif;
+  clip-path:polygon(0 0,calc(100% - 26px) 0,100% 50%,calc(100% - 26px) 100%,0 100%);
+  box-shadow:0 2px 0 rgba(0,0,0,.08);transition:transform .2s}
+.schild::after{content:"";position:absolute;right:0;top:0;bottom:0;width:44px;
+  background:linear-gradient(90deg,#C8102E 0 33.3%,#fff 33.3% 66.6%,#C8102E 66.6%);clip-path:polygon(0 0,18px 0,44px 50%,18px 100%,0 100%)}
+.schild .ziel{flex:1;font-size:21px;font-weight:700;line-height:1;white-space:nowrap}
+.schild .wert{font-size:21px;font-weight:600;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.schild .lw-pkt{position:absolute;left:6px;top:7px;bottom:7px;width:4px;border-radius:2px}
+.schild:hover,.schild:focus-visible{transform:translateX(6px)}
+.schild:focus-visible{outline:3px solid #F2B705;outline-offset:2px}
+.wegweiser .schild:nth-of-type(even){margin-left:0}
+@media (prefers-reduced-motion:reduce){.schild{transition:none}.schild:hover{transform:none}}
+@media (max-width:760px){
+  html[data-stil=segn] .hero{height:auto;min-height:560px;padding-bottom:70px}
+  html[data-stil=segn] .hero-inner{flex-direction:column}
+  html[data-stil=segn] .wegweiser{position:relative;right:auto;bottom:auto;margin:22px 0 0 20px;z-index:5}
+  html[data-stil=segn] .wegweiser .pfahl{bottom:-80px}
+  .schild{min-width:0;width:calc(100vw - 60px);max-width:330px;height:44px}
+  .schild .ziel,.schild .wert{font-size:19.5px}
+  html[data-stil=segn] .hero-btns{position:absolute;right:16px;top:calc(18px + var(--safe-t))}
+  html[data-stil=segn] .foto-info{bottom:calc(14px)}
+}
+
+/* --- Navigation: Zirbenleiste --- */
+html[data-stil=segn] .tabs{margin:0;width:auto;max-width:none;border:0;border-radius:0;background:var(--zirbe);box-shadow:none;padding:0 12px;gap:2px;backdrop-filter:none}
+html[data-stil=segn] .tabs a{border-radius:0;color:rgba(255,255,255,.72);font-weight:600;font-size:16px;padding:15px 18px 13px;border-bottom:3px solid transparent;background:none!important;box-shadow:none!important}
+html[data-stil=segn] .tabs a:hover{color:#fff}
+html[data-stil=segn] .tabs a.on{color:#fff;border-bottom-color:var(--signal)}
+html[data-stil=segn] .tabs a.on .ic{color:var(--signal)}
+@media (max-width:760px){
+  html[data-stil=segn] .tabs{padding:0 4px calc(var(--safe-b));border-top:0}
+  html[data-stil=segn] .tabs a{padding:9px 2px 8px;font-size:11.5px;border-bottom:0;border-top:3px solid transparent}
+  html[data-stil=segn] .tabs a.on{border-top-color:var(--signal)}
+}
+
+/* --- Überschriften --- */
+html[data-stil=segn] .ober{display:none}
+html[data-stil=segn] h2.sec{font-family:var(--serif);font-weight:700;font-size:clamp(28px,3.4vw,38px);letter-spacing:0;line-height:1;margin:34px 0 14px;display:flex;align-items:center;gap:12px}
+html[data-stil=segn] h2.sec::before{content:"";flex:none;width:26px;height:14px;background:linear-gradient(90deg,var(--mark) 0 33.3%,#fff 33.3% 66.6%,var(--mark) 66.6%);box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+html[data-stil=segn] h2.sec small{font-family:var(--sans);font-size:14px}
+html[data-stil=segn] h3,html[data-stil=segn] #sheet h2{font-family:var(--serif);font-weight:700;letter-spacing:0}
+html[data-stil=segn] h3{font-size:20px}
+html[data-stil=segn] #sheet h2{font-size:32px}
+
+/* --- Flächen: flach, kantig, ohne Schatten --- */
+html[data-stil=segn] .card,html[data-stil=segn] .tile,html[data-stil=segn] .banner,html[data-stil=segn] .hlc,html[data-stil=segn] .design,html[data-stil=segn] .prob,html[data-stil=segn] .schnee-kurz{border-radius:3px;box-shadow:none}
+html[data-stil=segn] .card{border:1px solid var(--linie);background:var(--karte)}
+html[data-stil=segn] .card:hover,html[data-stil=segn] .ev:hover,html[data-stil=segn] a.card:hover{transform:none;box-shadow:none}
+html[data-stil=segn] .bento{display:none}
+html[data-stil=segn] .tile{border:1px solid var(--linie)}
+html[data-stil=segn] .snow-kpi .tile .big{font-family:var(--serif)}
+html[data-stil=segn] .snow-kpi .k-hs,html[data-stil=segn] .snow-kpi .k-saison{background:var(--zirbe);color:#fff;border-color:var(--zirbe)}
+html[data-stil=segn] .lab{text-transform:none!important;letter-spacing:.01em!important;font-size:13.5px!important}
+
+/* --- Termine als Fahrplan --- */
+html[data-stil=segn] .ev{background:transparent;border:0;border-bottom:1px solid var(--linie);border-radius:0;margin:0;padding:16px 4px;gap:18px;align-items:flex-start}
+html[data-stil=segn] .ev:first-of-type{border-top:2px solid var(--ink)}
+html[data-stil=segn] .ev:hover{background:var(--karte)}
+html[data-stil=segn] .ev .date{width:64px;background:none!important;box-shadow:none;border-radius:0;padding:0;text-align:left;border-left:4px solid var(--c,#888);padding-left:10px}
+html[data-stil=segn] .ev .date::before{display:none}
+html[data-stil=segn] .ev .date .d{font-family:var(--serif);font-weight:700;font-size:40px;line-height:.85;color:var(--ink)}
+html[data-stil=segn] .ev .date .m{font-size:13px;letter-spacing:0;text-transform:none;color:var(--mark);font-weight:700;margin-bottom:2px}
+html[data-stil=segn] .ev .date .h{font-size:14px;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums}
+html[data-stil=segn] .ev h3{font-family:var(--sans);font-size:17.5px;font-weight:600;line-height:1.3}
+html[data-stil=segn] .ev .meta{font-size:14.5px}
+html[data-stil=segn] .ev .thumb{border-radius:2px;width:96px;height:72px}
+html[data-stil=segn] .tag{border-radius:2px;background:none;border:1px solid var(--linie);color:var(--mute);font-size:12.5px;padding:1px 7px}
+html[data-stil=segn] .tag.hl{background:var(--signal);border-color:var(--signal);color:#2a2100}
+html[data-stil=segn] .tag.gratis{background:none;border-color:#2b8a5e;color:#2b8a5e}
+html[data-stil=segn] .tag.x{background:var(--mark);border-color:var(--mark);color:#fff}
+
+/* --- Bedienelemente --- */
+html[data-stil=segn] .chip{border-radius:3px;border:1px solid var(--linie);background:var(--karte);font-weight:600;font-size:14px}
+html[data-stil=segn] .chip.on{background:var(--ink);border-color:var(--ink);color:var(--fels)}
+html[data-stil=segn] .btn{border-radius:3px;font-weight:600}
+html[data-stil=segn] .btn.prim{background:var(--mark);border:0;color:#fff;box-shadow:none}
+html[data-stil=segn] .btn.prim:hover{background:#a50d26}
+html[data-stil=segn] .seg{border-radius:4px}html[data-stil=segn] .seg button{border-radius:3px}
+html[data-stil=segn] .inp,html[data-stil=segn] input,html[data-stil=segn] select,html[data-stil=segn] textarea{border-radius:3px}
+html[data-stil=segn] :focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+html[data-stil=segn] .filterbar{background:var(--fels)}
+html[data-stil=segn] .chat-fab{border-radius:4px;background:var(--zirbe);box-shadow:0 8px 20px -8px rgba(0,0,0,.5);border:2px solid var(--signal)}
+html[data-stil=segn] .design.on{border-color:var(--mark);box-shadow:none}
+
+/* --- Highlights & große Events --- */
+html[data-stil=segn] .hlc{height:230px}
+html[data-stil=segn] .hlc .ov{background:linear-gradient(transparent,rgba(11,22,18,.88))}
+html[data-stil=segn] .hlc h3{font-size:23px;line-height:1.05}
+html[data-stil=segn] .hlc .dt{border-radius:2px;background:#fff;color:var(--zirbe,#16302A);padding:6px 9px 5px}
+html[data-stil=segn] .hlc .dt b{font-family:"Barlow Condensed",sans-serif;font-size:28px;line-height:.9}
+html[data-stil=segn] .hlc .dt small{text-transform:none;letter-spacing:0;font-size:12px;color:#C8102E}
+html[data-stil=segn] .banner{background:var(--zirbe)!important;border-left:6px solid var(--b,#C8102E)}
+html[data-stil=segn] .banner::after{display:none}
+html[data-stil=segn] .banner .k{text-transform:none;letter-spacing:0;font-size:14px;opacity:.75;font-weight:600}
+html[data-stil=segn] .banner h3{font-size:28px}
+html[data-stil=segn] .banner .cd{color:var(--signal)}
+
+/* --- Blatt (Details) --- */
+html[data-stil=segn] #sheet{border-radius:4px}
+html[data-stil=segn] #sheet .x{border-radius:3px}
+html[data-stil=segn] .foot{text-align:left;font-size:13px}
+html[data-stil=segn][data-ui=dark] .tabs{background:#08110E}
+html[data-stil=segn][data-ui=dark] h2.sec::before{box-shadow:none}
+/* Sëgn: Tageskopf + Fahrplan-Zeiten */
+html[data-stil=segn] .day{font-family:var(--serif);font-size:24px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin:30px 0 0;padding:0 0 8px;border-bottom:2px solid var(--ink);display:flex;align-items:baseline;gap:10px;background:none}
+html[data-stil=segn] .day .wd{font-size:24px;text-transform:none;letter-spacing:0;color:var(--mark);font-weight:700}
+html[data-stil=segn] .day + .ev{border-top:0}
+html[data-stil=segn] .day ~ .ev .date .d,html[data-stil=segn] .day ~ .ev .date .m{display:none}
+html[data-stil=segn] .day ~ .ev .date{width:74px}
+html[data-stil=segn] .day ~ .ev .date .h{font-family:var(--serif);font-size:30px;font-weight:700;line-height:.9;margin:0}
+html[data-stil=segn] .day ~ .ev .date{width:auto;min-width:92px}
+@media (max-width:760px){
+  html[data-stil=segn] .hero{display:flex;flex-direction:column;min-height:0;padding-bottom:58px}
+  html[data-stil=segn] .hero-inner{order:1;width:100%;padding-top:calc(26px + var(--safe-t))}
+  html[data-stil=segn] .wegweiser{order:2;margin:26px 0 0 20px}
+  html[data-stil=segn] .wegweiser .pfahl{top:-10px;bottom:-60px}
+  html[data-stil=segn] .hero h1{font-size:68px}
+  html[data-stil=segn] .brand-sub{font-size:16px}
+  html[data-stil=segn] .day ~ .ev .date{min-width:76px}
+  html[data-stil=segn] .day ~ .ev .date .h{font-size:26px}
+}
+@media (max-width:760px){
+  html[data-stil=segn] .foto-info{padding-left:44px}
+  html[data-stil=segn] .tabs{left:0;right:0;bottom:0;margin:0;width:auto;border-radius:0}
+}
+
+/* ====================================================================
+   LÜM – modern & fein (Standard)
+   ==================================================================== */
+html[data-stil=lum]{
+  --nebel:#F4F4F7; --graphit:#2E3140; --rose:#E9C6C4; --rose-t:#F6E7E6; --glacier:#C9D6E6; --glacier-t:#EAF0F7; --salbei:#C4D3C9; --salbei-t:#EBF1ED; --lavendel:#D9D3E8; --lavendel-t:#EFECF6;
+  --fels:var(--nebel); --fels2:#EBEBF0; --karte:#FFFFFF; --ink:var(--graphit); --mute:#878A9A; --linie:#E6E6EC;
+  --akz1:#B9879A; --akz2:#9FB3D1; --nacht:var(--graphit); --rosa:#B9879A; --radius:20px;
+  --schatten:0 1px 1px rgba(46,49,64,.03),0 10px 30px -18px rgba(46,49,64,.18);
+  --serif:"Outfit",system-ui,sans-serif; --sans:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html[data-stil=lum][data-ui=dark]{
+  --nebel:#14151C; --fels:#14151C; --fels2:#1B1D26; --karte:#1C1E28; --ink:#ECEDF3; --mute:#9396A8; --linie:#2A2D3A; --graphit:#ECEDF3;
+  --rose-t:#3A2C33; --glacier-t:#26303F; --salbei-t:#25302B; --lavendel-t:#2D2A3B; --akz1:#D9A9B9; --akz2:#AFC3E0;
+  --schatten:0 1px 1px rgba(0,0,0,.2),0 14px 34px -20px rgba(0,0,0,.6);
+}
+html[data-stil=lum] body{font:400 16px/1.6 var(--sans);letter-spacing:.003em}
+
+/* Kopf: Foto, das weich ins Licht übergeht */
+html[data-stil=lum] .hero{height:clamp(320px,42vw,470px)}
+html[data-stil=lum][data-hero=foto] .hero-foto::after{background:linear-gradient(180deg,rgba(30,32,45,.42) 0%,rgba(30,32,45,.08) 40%,rgba(244,244,247,0) 62%,var(--fels) 100%)}
+html[data-stil=lum][data-hero=foto] .hero-foto{filter:saturate(.82) brightness(1.04)}
+html[data-stil=lum] .hero-fade{display:none}
+html[data-stil=lum] .hero h1{font-family:"Outfit",sans-serif;font-weight:200;font-size:clamp(52px,8.6vw,104px);letter-spacing:-.035em;line-height:.95;margin:2px 0 8px}
+html[data-stil=lum] .brand-top{text-transform:none;letter-spacing:.01em;font-size:15px;font-weight:400;opacity:.9}
+html[data-stil=lum] .brand-sub{font-family:"Outfit",sans-serif;font-style:normal;font-weight:300;font-size:18px;opacity:.95}
+html[data-stil=lum] .now-weather{border-radius:18px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(16px)}
+html[data-stil=lum] .now-weather .t{font-family:"Outfit",sans-serif;font-weight:300}
+html[data-stil=lum] .design-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
+html[data-stil=lum] .foto-info{bottom:96px;color:var(--ink);text-shadow:none}
+html[data-stil=lum] .foto-info span{text-transform:none;letter-spacing:.01em;font-size:13px;font-weight:500;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+html[data-stil=lum] .foto-info a{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+
+/* Navigation: schwebende helle Leiste */
+html[data-stil=lum] .tabs{background:color-mix(in srgb,var(--karte) 78%,transparent);border:1px solid var(--linie);box-shadow:0 18px 40px -24px rgba(46,49,64,.45);backdrop-filter:blur(18px) saturate(1.3)}
+html[data-stil=lum] .tabs a{font-weight:400;color:var(--mute)}
+html[data-stil=lum] .tabs a.on,html[data-stil=lum][data-ui=dark] .tabs a.on{background:var(--rose-t);color:var(--ink);box-shadow:none;font-weight:500}
+html[data-stil=lum] .tabs a.on .ic{color:var(--akz1)}
+
+/* Typografie */
+html[data-stil=lum] .ober{text-transform:none;letter-spacing:.01em;font-size:14px;font-weight:400;color:var(--mute);margin:34px 0 2px}
+html[data-stil=lum] h2.sec{font-weight:300;font-size:clamp(28px,3.4vw,40px);letter-spacing:-.025em;margin:34px 0 14px}
+html[data-stil=lum] h2.sec small{font-weight:400}
+html[data-stil=lum] h3{font-weight:500;letter-spacing:-.01em}
+html[data-stil=lum] #sheet h2{font-weight:300;font-size:34px;letter-spacing:-.02em}
+html[data-stil=lum] .day{font-weight:300;font-size:24px;letter-spacing:-.015em;margin:30px 0 10px}
+html[data-stil=lum] .day .wd{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;color:var(--akz1)}
+
+/* Flächen */
+html[data-stil=lum] .card{border:1px solid var(--linie);border-radius:22px;box-shadow:var(--schatten)}
+html[data-stil=lum] .ev{border-radius:20px;border:1px solid var(--linie);box-shadow:var(--schatten);padding:14px;gap:16px;margin:10px 0}
+html[data-stil=lum] .ev:hover{transform:translateY(-1px);box-shadow:0 1px 1px rgba(46,49,64,.03),0 16px 36px -18px rgba(46,49,64,.28)}
+html[data-stil=lum] .ev .date{border-radius:15px;background:color-mix(in srgb,var(--c,#999) 13%,var(--karte))!important;box-shadow:none;width:62px}
+html[data-stil=lum] .ev .date::before{height:3px;background:color-mix(in srgb,var(--c,#999) 55%,var(--karte))}
+html[data-stil=lum] .ev .date .d{font-weight:300;font-size:30px;color:var(--ink)}
+html[data-stil=lum] .ev .date .m{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:500}
+html[data-stil=lum] .ev .date .h{font-weight:500;font-size:13px}
+html[data-stil=lum] .ev h3{font-weight:500;font-size:17px}
+html[data-stil=lum] .ev .thumb{border-radius:14px}
+html[data-stil=lum] .tag{background:var(--fels2);color:var(--mute);font-weight:500;padding:3px 10px}
+html[data-stil=lum] .tag.gratis{background:var(--salbei-t);color:#4d6e5a}
+html[data-stil=lum] .tag.hl{background:var(--rose-t);color:#8a5464}
+html[data-stil=lum] .tag.x{background:#F7E2E4;color:#A3485A}
+html[data-stil=lum][data-ui=dark] .tag.gratis{color:#a9cdb6}html[data-stil=lum][data-ui=dark] .tag.hl{color:#e8b9c6}
+
+/* Kacheln „Heute im Tal“ in Pastell */
+html[data-stil=lum] .tile{border-radius:24px;border:1px solid var(--linie);box-shadow:var(--schatten)}
+html[data-stil=lum] .tile .lab{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
+html[data-stil=lum] .tile .big{font-family:"Outfit",sans-serif;font-weight:200;letter-spacing:-.03em}
+html[data-stil=lum] .t-wetter{background:linear-gradient(150deg,var(--glacier-t),var(--lavendel-t))!important;color:var(--ink);border:1px solid var(--linie)}
+html[data-stil=lum] .t-wetter .lab,html[data-stil=lum] .t-wetter .sub,html[data-stil=lum] .t-wetter .tage{color:var(--mute)}
+html[data-stil=lum] .t-klein:nth-of-type(3){background:var(--rose-t)}
+html[data-stil=lum] .t-klein:nth-of-type(4){background:var(--salbei-t)}
+html[data-stil=lum] .t-klein:nth-of-type(5){background:var(--glacier-t)}
+html[data-stil=lum] .t-klein:nth-of-type(6){background:var(--lavendel-t)}
+html[data-stil=lum] .t-ki{background:var(--karte)!important;color:var(--ink);border:1px solid var(--linie)}
+html[data-stil=lum] .t-ki .lab{color:var(--akz1)}
+html[data-stil=lum] .t-ki .frage{color:var(--mute)}
+html[data-stil=lum] .snow-kpi .k-hs,html[data-stil=lum] .snow-kpi .k-saison{background:linear-gradient(150deg,var(--glacier-t),var(--lavendel-t));color:var(--ink)}
+
+/* Bedienelemente */
+html[data-stil=lum] .chip{border-radius:999px;border-color:var(--linie);font-weight:400}
+html[data-stil=lum] .chip.on{background:var(--ink);border-color:var(--ink);color:var(--fels)}
+html[data-stil=lum] .btn{border-radius:999px;font-weight:500;border-color:var(--linie)}
+html[data-stil=lum] .btn.prim{background:var(--ink);color:var(--fels);box-shadow:none;border:0}
+html[data-stil=lum] .btn.prim:hover{background:color-mix(in srgb,var(--ink) 85%,var(--akz1))}
+html[data-stil=lum] .seg button.on{color:var(--ink)}
+html[data-stil=lum] :focus-visible{outline:2px solid var(--akz1);outline-offset:2px}
+html[data-stil=lum] .chat-fab{background:var(--ink);color:var(--fels);box-shadow:0 14px 30px -14px rgba(46,49,64,.6)}
+html[data-stil=lum] .design.on{border-color:var(--akz1)}
+
+/* Highlights & große Events: weich */
+html[data-stil=lum] .hlc{border-radius:24px;box-shadow:0 18px 40px -26px rgba(46,49,64,.6)}
+html[data-stil=lum] .hlc .ov{background:linear-gradient(transparent,rgba(30,32,45,.72))}
+html[data-stil=lum] .hlc h3{font-weight:400;font-size:21px}
+html[data-stil=lum] .hlc .dt{border-radius:14px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px)}
+html[data-stil=lum] .hlc .dt b{font-family:"Outfit",sans-serif;font-weight:300}
+html[data-stil=lum] .hlc .dt small{text-transform:none;letter-spacing:0;font-weight:500}
+html[data-stil=lum] .banner{background:linear-gradient(150deg,color-mix(in srgb,var(--b,#999) 16%,var(--karte)),var(--karte))!important;color:var(--ink);border:1px solid var(--linie);box-shadow:var(--schatten)}
+html[data-stil=lum] .banner::after{display:none}
+html[data-stil=lum] .banner .k{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:color-mix(in srgb,var(--b,#999) 70%,var(--ink));opacity:1}
+html[data-stil=lum] .banner h3{font-weight:300;font-size:25px;letter-spacing:-.02em}
+html[data-stil=lum] .banner .cd{color:var(--mute);font-weight:500}
+html[data-stil=lum] .banner .sym{opacity:.5}
+html[data-stil=lum] #sheet{border-radius:26px}
+@media (max-width:760px){
+  html[data-stil=lum] .hero{height:360px}
+  html[data-stil=lum] .foto-info{bottom:74px}
+  html[data-stil=lum] .hero h1{font-size:62px}
+}
+html[data-stil=lum] .bento{grid-template-columns:repeat(12,1fr)}
+html[data-stil=lum] .t-wetter,html[data-stil=lum] .t-cam{grid-column:span 6}
+html[data-stil=lum] .t-klein{grid-column:span 3}
+html[data-stil=lum] .t-ki{grid-column:span 12}
+@media (max-width:760px){
+  html[data-stil=lum] .now-weather{display:none}
+  html[data-stil=lum] .hero h1{font-size:58px}
+  html[data-stil=lum] .t-wetter,html[data-stil=lum] .t-cam,html[data-stil=lum] .t-ki{grid-column:span 12}
+  html[data-stil=lum] .t-klein{grid-column:span 6}
+}

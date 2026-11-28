@@ -191,7 +191,7 @@ async function router() {
   }
   go('#/');
 }
-function view(html) { const v = $('#view'); v.innerHTML = html; v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); }
+function view(html) { const v = $('#view'); v.innerHTML = html; v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); try { wegweiserFuellen(); } catch (e) {} }
 let parallaxTick = false;
 window.addEventListener('scroll', () => {
   if (parallaxTick || matchMedia('(prefers-reduced-motion: reduce)').matches) return; parallaxTick = true;
@@ -293,6 +293,19 @@ function renderEventList() {
 
 /* ---- Startseite: Heute im Tal + Highlights */
 const L3 = (de, it, en, ld) => S.lang === 'it' ? it : S.lang === 'en' ? en : S.lang === 'ld' && ld ? ld : de;
+function wegweiserFuellen() {
+  const el = $('#wegweiser'); if (!el || !S.d) return;
+  const o = ((S.d.wetter || {}).orte || [])[0];
+  const hs = ((S.d.schnee || {}).stationen || []).filter(x => x.HS != null).sort((a, b) => b.HS - a.HS)[0];
+  const lw = (S.d.lawinen || {}).regionen || []; const lmax = lw.length ? Math.max(...lw.map(x => x.max || 0)) : 0;
+  const jetzt = new Date(); const heute = (S.d.events || []).filter(e => e._s && (isoDay(e._s) === isoDay(jetzt) || (e._e && e._s <= jetzt && e._e >= jetzt))).length;
+  const schild = (href, ziel, wert, extra) => `<a class="schild" href="${href}"><span class="ziel">${ziel}</span><span class="wert">${wert}</span>${extra || ''}</a>`;
+  el.innerHTML = `<span class="pfahl"></span>
+    ${schild('#/', L3('Heute im Tal', 'Oggi in valle', 'Today', 'Incö'), `${heute} ${L3(heute === 1 ? 'Termin' : 'Termine', heute === 1 ? 'evento' : 'eventi', heute === 1 ? 'event' : 'events', 'manif.')}`)}
+    ${o ? schild('#/info', esc(o.name), `${esc(o.icon || '')} ${Math.round(o.temp)}°`) : ''}
+    ${hs ? schild('#/schnee', L3('Schnee', 'Neve', 'Snow', 'Nëi'), `${Math.round(hs.HS)} cm`) : ''}
+    ${lw.length ? schild('#/schnee', L3('Lawinen', 'Valanghe', 'Avalanches', 'Lavines'), `${L3('Stufe', 'grado', 'level', 'grad')} ${lmax}`, `<i class="lw-pkt s${lmax}"></i>`) : ''}`;
+}
 function heuteImTal() {
   const o = ((S.d.wetter || {}).orte || [])[0];
   const lw = (S.d.lawinen || {}).regionen || []; const lmax = lw.length ? Math.max(...lw.map(x => x.max || 0)) : 0;
@@ -1233,8 +1246,8 @@ function designAktiv() {
   return t;
 }
 function designAnwenden() {
-  const t = designAktiv(), u = store.get('ui', 'system'), stil = store.get('stil', 'dolomiti');
-  const dunkel = stil === 'neon' || u === 'dunkel' || (u === 'system' && (t === 'nacht' || matchMedia('(prefers-color-scheme: dark)').matches));
+  const t = designAktiv(), u = store.get('ui', 'system'), stil = store.get('stil', 'lum');
+  const dunkel = stil === 'neon' || u === 'dunkel' || (u === 'system' && ((t === 'nacht' && store.get('hero', 'lacrusc') === 'illu') || matchMedia('(prefers-color-scheme: dark)').matches));
   document.documentElement.dataset.theme = t; document.documentElement.dataset.ui = dunkel ? 'dark' : 'light'; document.documentElement.dataset.stil = stil;
   heroFoto();
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--sky2').trim() || '#1b2340';
@@ -1251,6 +1264,8 @@ const FOTOS = [
 ];
 const fotoUrl = (f, w) => WM + f.d + '/' + w + 'px-' + f.d.split('/').pop();
 const STILE = [
+  {k: 'lum', n: {ld: 'Lüm', de: 'Lüm', it: 'Lüm', en: 'Lüm'}, s: {ld: 'Modern y fin', de: 'modern & fein', it: 'moderno e delicato', en: 'modern & delicate'}, c: ['#F4F4F7', '#ffffff', '#E9C6C4', '#C9D6E6', '#2E3140'], r: 20},
+  {k: 'segn', n: {ld: 'Sëgn', de: 'Sëgn', it: 'Sëgn', en: 'Sëgn'}, s: {ld: 'Tabelles dl troi', de: 'Wegweiser & Zirbe', it: 'segnavia e cirmolo', en: 'trail signs & pine'}, c: ['#E8ECEA', '#ffffff', '#C8102E', '#C8102E', '#16302A'], r: 3},
   {k: 'dolomiti', n: {ld: 'Dolomites', de: 'Dolomiten', it: 'Dolomiti', en: 'Dolomites'}, s: {ld: 'L classich', de: 'der Klassiker', it: 'il classico', en: 'the classic'}, c: ['#f5f0e8', '#ffffff', '#e2768a', '#f29a7b', '#1d2333'], r: 14},
   {k: 'ladin', n: {ld: 'Ladin', de: 'Ladinisch', it: 'Ladino', en: 'Ladin'}, s: {ld: 'Cotan y tradiziun', de: 'Tracht & Tradition', it: 'costume e tradizione', en: 'costume & tradition'}, c: ['#f3ead8', '#fffaf0', '#a4232f', '#1f6047', '#2a1b12'], r: 8, f: 'serif'},
   {k: 'minimal', n: {ld: 'Alpin pür', de: 'Alpin pur', it: 'Alpino puro', en: 'Pure alpine'}, s: {ld: 'Blanch, nër, cöce', de: 'weiß, schwarz, rot', it: 'bianco, nero, rosso', en: 'white, black, red'}, c: ['#ffffff', '#ffffff', '#111111', '#e30613', '#111111'], r: 4},
@@ -1259,6 +1274,8 @@ const STILE = [
   {k: 'glatsch', n: {ld: 'Dlacia', de: 'Gletscher', it: 'Ghiacciaio', en: 'Glacier'}, s: {ld: 'Vere y lüm', de: 'Glas & Licht', it: 'vetro e luce', en: 'glass & light'}, c: ['#e6f0f8', 'rgba(255,255,255,.7)', '#2b7de9', '#36c5d8', '#0f2a44'], r: 22},
 ];
 const VORSCHLAEGE = [
+  {k: 'lum', n: {ld: 'Lüm', de: 'Lüm', it: 'Lüm', en: 'Lüm'}, s: {ld: 'Modern, colurs fines', de: 'modern, feine Farben', it: 'moderno, colori tenui', en: 'modern, soft colours'}, stil: 'lum', hero: 'lacrusc', ui: 'system'},
+  {k: 'segn', n: {ld: 'Sëgn', de: 'Sëgn', it: 'Sëgn', en: 'Sëgn'}, s: {ld: 'Tabelles dl troi', de: 'Wegweiser & Zirbe', it: 'segnavia e cirmolo', en: 'trail signs & pine'}, stil: 'segn', hero: 'lacrusc', ui: 'system'},
   {k: 'postkarte', n: {ld: 'Cartolina', de: 'Postkarte', it: 'Cartolina', en: 'Postcard'}, s: {ld: 'Foto La Crusc', de: 'Foto La Crusc, warm', it: 'foto La Crusc', en: 'La Crusc photo'}, stil: 'dolomiti', hero: 'lacrusc', ui: 'hell'},
   {k: 'grannacht', n: {ld: 'Nöt dla Gran Risa', de: 'Gran-Risa-Nacht', it: 'Notte Gran Risa', en: 'Gran Risa night'}, s: {ld: 'Neon sön la nëi', de: 'Neon über Schnee', it: 'neon sulla neve', en: 'neon on snow'}, stil: 'neon', hero: 'invern', ui: 'dunkel'},
   {k: 'tradiziun', n: {ld: 'Tradiziun', de: 'Tradition', it: 'Tradizione', en: 'Tradition'}, s: {ld: 'Ladin y enrosadira', de: 'Ladinisch & Alpenglühen', it: 'ladino ed enrosadira', en: 'Ladin & alpenglow'}, stil: 'ladin', hero: 'illu', himmel: 'enrosadira', ui: 'hell'},
@@ -1268,7 +1285,7 @@ const VORSCHLAEGE = [
   {k: 'stersc', n: {ld: 'Nöt de stëres', de: 'Sternennacht', it: 'Notte stellata', en: 'Starry night'}, s: {ld: 'Illustraziun', de: 'Illustration, dunkel', it: 'illustrazione, scuro', en: 'illustration, dark'}, stil: 'dolomiti', hero: 'illu', himmel: 'nacht', ui: 'dunkel'},
 ];
 function heroFoto() {
-  const h = store.get('hero', 'illu'), el = $('#hero-foto'), cr = $('#foto-credit'); if (!el) return;
+  const h = store.get('hero', 'lacrusc'), el = $('#hero-foto'), cr = $('#foto-credit'); if (!el) return;
   document.documentElement.dataset.hero = h === 'illu' ? 'illu' : 'foto';
   if (h === 'illu') { el.style.backgroundImage = ''; return; }
   if (h === 'eigen') {
@@ -1283,7 +1300,7 @@ function heroFoto() {
   if (cr) { cr.textContent = `📷 ${f.by} · ${f.lic}`; cr.href = f.page; }
 }
 function vorschlagAktiv() {
-  const st = store.get('stil', 'dolomiti'), h = store.get('hero', 'illu');
+  const st = store.get('stil', 'lum'), h = store.get('hero', 'lacrusc');
   return (VORSCHLAEGE.find(v => v.stil === st && v.hero === h && (!v.himmel || v.himmel === store.get('design', 'auto'))) || {}).k;
 }
 function vorschlagSetzen(k) {
@@ -1310,7 +1327,7 @@ function eigenesFoto(inp) {
   img.src = URL.createObjectURL(file);
 }
 function designWahl() {
-  const cur = store.get('design', 'auto'), ui = store.get('ui', 'system'), stil = store.get('stil', 'dolomiti'), hero = store.get('hero', 'illu'), vk = vorschlagAktiv();
+  const cur = store.get('design', 'auto'), ui = store.get('ui', 'system'), stil = store.get('stil', 'lum'), hero = store.get('hero', 'lacrusc'), vk = vorschlagAktiv();
   const uiL = {system: {ld: 'Sistem', de: 'System', it: 'Sistema', en: 'System'}, hell: {ld: 'Cler', de: 'Hell', it: 'Chiaro', en: 'Light'}, dunkel: {ld: 'Scür', de: 'Dunkel', it: 'Scuro', en: 'Dark'}};
   let eigen = ''; try { eigen = localStorage.getItem('vb_eigenfoto') || ''; } catch (e) {}
   const h3 = (de, it, en, ld) => `<h3 style="margin:18px 0 2px">${L3(de, it, en, ld)}</h3>`;

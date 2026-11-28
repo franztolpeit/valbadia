@@ -1,5 +1,5 @@
 /* Service Worker: Offline-Modus, Push, Erinnerungen */
-const V = 'vb-v12';
+const V = 'vb-v14';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_MAX = 1500;
 
