@@ -1,0 +1,51 @@
+name: Val Badia App aktualisieren
+
+on:
+  schedule:
+    - cron: "30 4 * * *"      # täglich ca. 5:30 Uhr (Winterzeit): alles + Quellensuche
+    - cron: "15 7-22/3 * * *" # tagsüber alle 3 Stunden: News, Wetter, Lawinen, Pässe, Notdienst
+  workflow_dispatch:          # Knopf "Run workflow" zum sofortigen Aktualisieren
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gesammelte Daten vom letzten Lauf holen
+        uses: actions/cache@v4
+        with:
+          path: daten
+          key: daten-${{ github.run_id }}
+          restore-keys: daten-
+
+      - name: Daten sammeln und App bauen
+        env:
+          QUELLENSUCHE: ${{ github.event.schedule == '30 4 * * *' }}
+          TEILE: ${{ github.event.schedule == '15 7-22/3 * * *' && 'news,wetter,lawinen,paesse,notdienst' || '' }}
+        run: python statisch_bauen.py
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
