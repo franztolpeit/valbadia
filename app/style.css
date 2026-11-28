@@ -294,3 +294,22 @@ h2.sec{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em}
 .design .pv svg{position:absolute;bottom:0;left:0;width:100%;height:70%}
 .design b{display:block;padding:8px 10px 2px;font-size:14px}
 .design span{display:block;padding:0 10px 10px;font-size:12px;color:var(--mute)}
+
+/* ======================= Chat ======================= */
+.chat-fab{position:fixed;right:18px;bottom:24px;z-index:40;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:26px;text-decoration:none;
+  background:linear-gradient(135deg,var(--akz1),var(--akz2));box-shadow:0 12px 30px -10px var(--akz1);transition:transform .2s}
+.chat-fab:hover{transform:scale(1.07)}
+@media (max-width:760px){.chat-fab{bottom:calc(96px + var(--safe-b));right:14px;width:52px;height:52px;font-size:23px}}
+.chatlog{display:flex;flex-direction:column;gap:10px;min-height:40vh;padding:6px 0}
+.msg{max-width:88%;padding:11px 15px;border-radius:20px;font-size:15px;line-height:1.5;box-shadow:var(--schatten)}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--akz1),var(--akz2));color:#fff;border-bottom-right-radius:6px}
+.msg.assistant{align-self:flex-start;background:var(--karte);border:1px solid var(--linie);border-bottom-left-radius:6px}
+.msg ul{margin:6px 0;padding-left:20px}.msg li{margin:2px 0}
+.msg .qu{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.msg .qu a{font-size:12px;background:var(--fels2);border-radius:999px;padding:3px 10px;text-decoration:none;color:var(--mute)}
+.msg.denkt{display:flex;gap:5px}.msg.denkt span{width:8px;height:8px;border-radius:50%;background:var(--akz1);animation:hop 1s infinite}
+.msg.denkt span:nth-child(2){animation-delay:.15s}.msg.denkt span:nth-child(3){animation-delay:.3s}
+@keyframes hop{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+.chatform{position:sticky;bottom:10px;display:flex;gap:8px;margin-top:10px;background:var(--fels);padding:6px 0}
+@media (max-width:760px){.chatform{bottom:calc(84px + var(--safe-b))}}
+.chatform .btn{padding:0 18px;font-size:18px}

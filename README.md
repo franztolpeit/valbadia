@@ -8,3 +8,5 @@ alle Veranstaltungen, News und das Wetter und stellt die App kostenlos unter
 Anleitung: siehe Dokument „Val Badia App aufs iPhone – Schritt für Schritt“.
 Falls der Ordner `.github` beim Hochladen fehlt: auf GitHub „Add file → Create new file“,
 Name `.github/workflows/app.yml`, Inhalt aus `GITHUB_WORKFLOW_app.yml` einfügen.
+
+**Wichtig:** Den KI-Schlüssel (sk-ant-…) nie in dieses öffentliche Repository schreiben – nur in der App unter Einstellungen eingeben.

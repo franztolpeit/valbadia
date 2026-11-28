@@ -41,6 +41,17 @@ def main():
     with open(os.path.join(SITE, "api", "orte.json"), "wb") as f:
         f.write(SV.CACHE["orte"] or b"[]")
     shutil.copy(SV.dpath("kalender.ics"), os.path.join(SITE, "kalender.ics"))
+    d = json.loads(daten)
+    os.makedirs(os.path.join(SITE, "ics"), exist_ok=True)
+    for e in d["events"]:          # eine Kalenderdatei pro Termin (für "Zum Kalender" am iPhone)
+        with open(os.path.join(SITE, "ics", e["id"] + ".ics"), "w", encoding="utf-8", newline="") as f:
+            f.write(SV.ics_text(SV.kalender_events(d, ids={e["id"]}), alarm=True))
+    for k, _ in SV.DOERFER_PY:     # Abo-Kalender je Dorf und je Kategorie
+        with open(os.path.join(SITE, f"kalender-{k}.ics"), "w", encoding="utf-8", newline="") as f:
+            f.write(SV.ics_text(SV.kalender_events(d, dorf=k), f"Val Badia – {k}"))
+    for k in SV.KAT_KEYS:
+        with open(os.path.join(SITE, f"kalender-kat-{k}.ics"), "w", encoding="utf-8", newline="") as f:
+            f.write(SV.ics_text(SV.kalender_events(d, kat=k), f"Val Badia – {k}"))
     # Statische Version kennzeichnen (kein Einreichen, kein Bus-Live, kein Push)
     p = os.path.join(SITE, "index.html")
     html = open(p, encoding="utf-8").read()

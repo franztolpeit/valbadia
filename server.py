@@ -20,6 +20,7 @@ import hmac
 import http.server
 import json
 import mimetypes
+import re
 import os
 import secrets
 import shutil
@@ -29,7 +30,9 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 
 import sammler as S
 
@@ -288,12 +291,63 @@ def baue_daten():
         "quellensuche": st.get("letzte_quellensuche", ""),
         "push": PUSH["public"] if PUSH["ok"] else "",
         "bus_halte": CFG.get("bus_haltestellen", []),
+        "ki": bool(((CFG.get("ki") or {}).get("api_key") or os.environ.get("ANTHROPIC_API_KEY") or "").strip()),
     }
     # Wetter/News liegen evtl. als [daten, stats] vor (aus sammle())
     for k in ("wetter",):
         if isinstance(daten[k], list) and len(daten[k]) == 2 and isinstance(daten[k][0], dict):
             daten[k] = daten[k][0]
     return daten
+
+
+DOERFER_PY = [
+    ("corvara", ["corvara"]), ("calfosch", ["calfosch", "kolfuschg", "colfosco"]),
+    ("laila", ["la ila", "stern", "la villa"]), ("sanciascian", ["san ciascian", "st. kassian", "san cassiano", "armentara"]),
+    ("pedraces", ["pedraces", "pedratsches"]), ("badia", ["san linert", "st. leonhard", "abtei", "badia"]),
+    ("laval", ["la val", "wengen", "la valle"]),
+    ("sanmartin", ["san martin", "st. martin", "san martino", "piccolino", "picolin", "pikolein", "ciastel de tor", "antermeia", "untermoi"]),
+    ("lungiaru", ["lungiaru", "campill", "longiaru"]), ("alplan", ["al plan", "st. vigil", "san vigilio"]),
+    ("mareo", ["mareo", "enneberg", "marebbe", "la pli", "rina", "welschellen", "pederoa", "longega"]),
+]
+KAT_KEYS = ["musik", "sport", "kirche", "vereine", "kulinarik", "kinder"]
+
+
+def dorf_key(v):
+    n = " " + S.ascii_low(v) + " "
+    if not n.strip() or n.strip() in ("alta badia", "val badia"):
+        return ""
+    for k, aliases in DOERFER_PY:
+        if any(a in n for a in aliases):
+            return k
+    return ""
+
+
+def kalender_events(d, dorf="", kat="", ids=None):
+    sel = []
+    for e in d["events"]:
+        if ids is not None and e["id"] not in ids:
+            continue
+        if dorf and dorf_key(e["v"]) != dorf:
+            continue
+        if kat and kat not in (e.get("k") or []):
+            continue
+        sel.append({"title": e["t"], "start": e["s"], "end": e["e"] or None, "all_day": e["ad"], "place": e["p"],
+                    "village": e["v"], "description": e["d"] + ("\n\n" + e["u"] if e["u"] else ""), "url": e["u"],
+                    "cancelled": e["x"], "id": e["id"]})
+    return S.events_from_json(json.loads(json.dumps(sel)))
+
+
+def ics_text(evs, name="", alarm=False):
+    import tempfile
+    fd, tmp = tempfile.mkstemp(suffix=".ics")
+    os.close(fd)
+    S.write_ics(evs, tmp, alarm=alarm)
+    with open(tmp, encoding="utf-8") as f:
+        txt = f.read()
+    os.remove(tmp)
+    if name:
+        txt = txt.replace("X-WR-CALNAME:Manifestaziuns Val Badia", "X-WR-CALNAME:" + name, 1)
+    return txt
 
 
 def daten_json():
@@ -372,6 +426,50 @@ def einreichen(body, ip):
 
 
 # --------------------------------------------------------------------------
+# KI-Assistent (Claude von Anthropic) – Schlüssel bleibt auf dem Server
+# --------------------------------------------------------------------------
+
+KI_RATE = {}
+
+
+def ki_anfrage(body, key, modell, websuche=True):
+    """Ruft die Anthropic Messages API auf. Gibt (text, quellen) zurück."""
+    msgs = [{"role": m.get("role"), "content": str(m.get("content", ""))[:4000]}
+            for m in (body.get("messages") or [])[-12:] if m.get("role") in ("user", "assistant")]
+    if not msgs or msgs[-1]["role"] != "user":
+        raise ValueError("Keine Frage")
+    system = str(body.get("system", ""))[:30000]
+
+    def call(with_tools):
+        req = {"model": modell, "max_tokens": 1400, "system": system, "messages": msgs}
+        if with_tools:
+            req["tools"] = [{"type": "web_search_20250305", "name": "web_search", "max_uses": 4,
+                             "user_location": {"type": "approximate", "city": "Corvara", "region": "Südtirol",
+                                               "country": "IT", "timezone": "Europe/Rome"}}]
+        r = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(req).encode(),
+                                   headers={"x-api-key": key, "anthropic-version": "2023-06-01",
+                                            "content-type": "application/json"})
+        with urllib.request.urlopen(r, timeout=120) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    try:
+        res = call(websuche)
+    except urllib.error.HTTPError as ex:
+        if websuche and ex.code == 400:   # Websuche nicht verfügbar -> ohne Werkzeug erneut
+            res = call(False)
+        else:
+            raise RuntimeError(f"KI-Fehler {ex.code}: {ex.read().decode('utf-8', 'replace')[:300]}")
+    text, quellen = [], []
+    for b in res.get("content") or []:
+        if b.get("type") == "text":
+            text.append(b.get("text", ""))
+            for c in b.get("citations") or []:
+                if c.get("url") and c["url"] not in [q["url"] for q in quellen]:
+                    quellen.append({"url": c["url"], "titel": c.get("title") or c["url"]})
+    return "".join(text).strip(), quellen[:8]
+
+
+# --------------------------------------------------------------------------
 # HTTP
 # --------------------------------------------------------------------------
 
@@ -445,10 +543,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                      {"Cache-Control": "max-age=86400"})
                 except Exception as ex:
                     return self.send(502, {"fehler": str(ex)[:200]})
-            if p in ("/kalender.ics", "/api/kalender.ics"):
-                daten_json()
-                with open(dpath("kalender.ics"), "rb") as f:
-                    return self.send(200, f.read(), "text/calendar; charset=utf-8")
+            if p in ("/kalender.ics", "/api/kalender.ics") or p.startswith("/kalender-"):
+                d = json.loads(daten_json())
+                dorf = (q.get("dorf") or [""])[0]
+                kat = (q.get("kat") or [""])[0]
+                m = re.match(r"/kalender-(kat-)?(\w+)\.ics$", p)
+                if m:
+                    kat, dorf = (m.group(2), "") if m.group(1) else ("", m.group(2))
+                name = "Val Badia" + (" – " + dorf if dorf else "") + (" – " + kat if kat else "")
+                return self.send(200, ics_text(kalender_events(d, dorf, kat), name), "text/calendar; charset=utf-8")
+            m = re.match(r"/api/ics/([\w-]+)\.ics$", p)
+            if m:
+                d = json.loads(daten_json())
+                evs = kalender_events(d, ids={m.group(1)})
+                if not evs:
+                    return self.send(404, {"fehler": "Termin nicht gefunden"})
+                return self.send(200, ics_text(evs, alarm=True), "text/calendar; charset=utf-8",
+                                 {"Content-Disposition": f'inline; filename="{m.group(1)}.ics"'})
             if p == "/api/admin/liste":
                 if not admin_ok(self):
                     return self.send(401, {"fehler": "Anmeldung nötig"})
@@ -496,6 +607,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if p == "/api/einreichen":
                 code, res = einreichen(b, self.ip())
                 return self.send(code, res)
+            if p == "/api/chat":
+                ki = CFG.get("ki") or {}
+                key = (ki.get("api_key") or os.environ.get("ANTHROPIC_API_KEY") or "").strip()
+                if not key:
+                    return self.send(503, {"fehler": "kein_schluessel"})
+                ip = self.ip(); now = time.time()
+                KI_RATE[ip] = [t for t in KI_RATE.get(ip, []) if t > now - 3600] + [now]
+                if len(KI_RATE[ip]) > int(ki.get("fragen_pro_stunde", 30)):
+                    return self.send(429, {"fehler": "Zu viele Fragen – bitte später wieder."})
+                try:
+                    text, quellen = ki_anfrage(b, key, ki.get("modell", "claude-sonnet-5-5"), bool(ki.get("websuche", True)))
+                    return self.send(200, {"text": text, "quellen": quellen})
+                except Exception as ex:
+                    S.log(f"! KI: {ex}")
+                    return self.send(502, {"fehler": str(ex)[:300]})
             if p == "/api/push/abo":
                 if not PUSH["ok"] or not isinstance(b.get("sub"), dict):
                     return self.send(400, {"fehler": "Push nicht verfügbar"})

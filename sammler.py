@@ -1424,7 +1424,8 @@ POI_REGELN = [
     ("skitour", ["skitour", "ski tour", "scialpin", "schneeschuh", "snowshoe", "ciaspol"]),
     ("klettersteig", ["klettersteig", "via ferrata", "ferrata"]),
     ("mtb", ["mountainbike", "mtb", "radtour", "bike", "rennrad", "e-bike", "radfahren"]),
-    ("wandern", ["wander", "hiking", "escursion", "spaziergang", "themenweg", "rundweg", "höhenweg"]),
+    ("winterwandern", ["winterwander", "winter hiking", "escursioni invernali", "winterspaziergang"]),
+    ("wandern", ["wander", "hiking", "escursion", "spaziergang", "themenweg", "rundweg", "höhenweg", "gipfeltour", "almwanderung"]),
     ("loipe", ["langlauf", "loipe", "cross-country", "fondo"]),
     ("huette", ["hütte", "huette", "alm", "schutzhütte", "rifugio", "malga", "baita", "huts"]),
     ("gastro", ["essen trinken", "restaurant", "gastronom", "pizzeria", "bar", "café", "cafe", "ristorante", "gasthaus", "eat and drink", "eating"]),
@@ -1508,8 +1509,19 @@ def poi_aus_odh(it, langs):
     dorf = pick_lang(((loc.get("DistrictInfo") or {}).get("Name")) or {}, langs) or \
         pick_lang(((loc.get("MunicipalityInfo") or {}).get("Name")) or {}, langs) or ""
     gal = it.get("ImageGallery") or []
+    tags = " ".join(str(x) for x in (it.get("SmgTags") or [])).lower() + " " + str(it.get("Type") or "").lower()
+    saison = [x for x, w in (("sommer", ("sommer", "summer")), ("winter", ("winter",))) if any(v in tags for v in w)]
+    diff = str(it.get("Difficulty") or "").strip()
+    stufe = ""
+    if diff.isdigit():
+        n = int(diff)
+        stufe = "leicht" if n <= 2 else "mittel" if n <= 4 else "schwer"
+    elif diff:
+        dl = diff.lower()
+        stufe = "leicht" if any(w in dl for w in ("leicht", "easy", "facile")) else "schwer" if any(w in dl for w in ("schwer", "diffic", "hard")) else "mittel"
     return {
         "id": it.get("Id"), "k": poi_kategorien(it), "t": titel, "tx": text, "gps": gps,
+        "saison": saison, "stufe": stufe,
         "offen": it.get("IsOpen"), "zeiten": zeiten_text(it.get("OperationSchedule")),
         "schwierig": it.get("Difficulty"), "km": it.get("DistanceLength"), "h": it.get("DistanceDuration"),
         "hm": it.get("AltitudeSumUp") or it.get("AltitudeDifference"), "gpx": gpx,
@@ -1564,12 +1576,107 @@ def collect_webcams(cfg):
             cams.append({"name": name, "bild": bild, "stream": p.get("StreamUrl") or "", "gps": [lat, lon]})
         pages = int(d.get("TotalPages") or 1)
         page += 1
-    seen, out = set(), []
     for c in cams:
-        if c["bild"] not in seen:
-            seen.add(c["bild"])
-            out.append(c)
+        c.setdefault("gruppe", "Weitere")
+        c.setdefault("dorf", "")
+        c.setdefault("text", "")
+    try:
+        ab = collect_webcams_altabadia()
+    except Exception as ex:
+        log(f"   ! Webcams Alta Badia: {ex}")
+        ab = []
+    seen, names, out = set(), set(), []
+    for c in ab + cams:
+        key = norm_key(c["name"])[:30]
+        if c["bild"] in seen or (c.get("gruppe") == "Weitere" and key in names):
+            continue
+        seen.add(c["bild"])
+        names.add(key)
+        out.append(c)
     return out
+
+
+# --------------------------------------------------------------------------
+# WEBCAMS – offizielle Seite von Alta Badia (inkl. Webcams der Betriebe)
+# --------------------------------------------------------------------------
+
+AB_WEBCAM_SEITEN = [("https://www.altabadia.org/de/webcams-alta-badia-livecam", ""),
+                    ("https://www.altabadia.org/de/webcams-alta-badia-livecam/webcam-betriebe", "Betriebe")]
+AB_WEBCAM_TABS = ["Corvara", "Colfosco", "La Villa", "San Cassiano", "Badia", "La Val"]
+
+# Stand 28.11.2026 – wird verwendet, falls die Seite einmal nicht erreichbar ist
+AB_WEBCAMS_FEST = [
+    ("Corvara - Boè, 2.224 m", "Corvara", "https://wtvhspt.feratel.com/hotspot/35/6321/0.jpeg?design=v5&dcsdesign=feratel4", "https://webtv.feratel.com/webtv/?design=v5&cam=6321&c27=1&c8=0&lg=de", "Links der Sassongher, rechts die Gebirgsgruppe Sass dla Crusc - Heiligkreuz."),
+    ("Corvara - Piz Arlara, 2.002 m", "Corvara", "https://wtvhspt.feratel.com/hotspot/37/6320/3.jpeg?design=v5&dcsdesign=feratel4", "https://webtv.feratel.com/webtv/?design=v5&cam=6320&c27=1&c8=0&lg=de", ""),
+    ("Corvara - Dorf, 1.568 m", "Corvara", "https://www.skylinewebcams.com/media.php?id=487&w=400", "https://www.skylinewebcams.com/it/webcam/italia/trentino-alto-adige/bolzano/corvara-sassongher.html?w=487", ""),
+    ("Colfosco - Grödner Joch, 2.122 m", "Colfosco", "https://wtvhspt.feratel.com/hotspot/35/6322/2.jpeg?design=v5&dcsdesign=feratel4", "https://webtv.feratel.com/webtv/?design=v5&cam=6322&c27=1&c8=0&lg=de", "Cir-Spitzen und Sellagruppe."),
+    ("Colfosco - Janin, 1.655 m", "Colfosco", "https://wtvhspt.feratel.com/hotspot/35/6329/0.jpeg?design=v5&dcsdesign=feratel4", "https://webtv.feratel.com/webtv/?design=v5&cam=6329&c27=1&c8=0&lg=de", ""),
+    ("Colfosco - Dorfzentrum, 1.645 m", "Colfosco", "https://www.skylinewebcams.com/media.php?id=497&w=400", "https://www.skylinewebcams.com/webcam/italia/trentino-alto-adige/bolzano/colfosco-alta-badia.html?w=497", ""),
+    ("Colfosco - Dorf, 1.645 m", "Colfosco", "https://www.impianticolfosco.it/public/colpradat.jpg", "", ""),
+    ("Colfosco - Edelweißtal, 1.822 m", "Colfosco", "https://www.impianticolfosco.it/public/stellaalpina.jpg", "", ""),
+    ("La Villa - Piz La Ila, 2.077 m", "La Villa", "https://wtvhspt.feratel.com/hotspot/35/6323/0.jpeg?design=v5&dcsdesign=feratel4", "https://webtv.feratel.com/webtv/?design=v5&cam=6323&c27=1&c8=0&lg=de", "Hochebene des Piz La Ila."),
+    ("San Cassiano - Piz Sorega, 2.003 m", "San Cassiano", "https://wtvhspt.feratel.com/hotspot/35/6324/0.jpeg?design=v5&dcsdesign=feratel4", "https://webtv.feratel.com/webtv/?cam=6324&t=9&design=v5&c8=0&lg=de", "Sellagruppe und Marmolada im Hintergrund."),
+    ("San Cassiano - Langlaufzentrum, 1.615 m", "San Cassiano", "https://embed.skylinewebcams.com/media.php?id=1287&w=400", "https://www.skylinewebcams.com/webcam/italia/trentino-alto-adige/bolzano/san-cassiano-sciare.html?w=1287", ""),
+    ("San Cassiano - Dorf, 1.537 m", "San Cassiano", "https://www.skylinewebcams.com/media.php?id=502&w=400", "https://www.skylinewebcams.com/it/webcam/italia/trentino-alto-adige/bolzano/alta-badia-san-cassiano.html?w=502", ""),
+    ("Badia - La Crusc, 2.062 m", "Badia", "https://wtvhspt.feratel.com/hotspot/35/6326/0.jpeg?design=v5&dcsdesign=feratel4", "https://webtv.feratel.com/webtv/?design=v5&cam=6326&c1=0&lg=de", "Gherdenacia-Plateau mit La Crusc Kirche und Hütte."),
+    ("Badia - San Leonardo, 1.324 m", "Badia", "https://www.skylinewebcams.com/media.php?id=1290&w=300", "https://www.skylinewebcams.com/it/webcam/italia/trentino-alto-adige/bolzano/badia-san-leonardo.html?w=1290", ""),
+    ("La Val - Coz, 1.574 m", "La Val", "https://wtvhspt.feratel.com/hotspot/35/6325/1.jpeg?design=v5&dcsdesign=feratel4", "https://webtv.feratel.com/webtv/?cam=6325&design=v5&c8=0&lg=de", "La Val mit dem Peitlerkofel."),
+]
+
+
+def _wc_bild(u):
+    u = html.unescape(u or "").strip()
+    if u.startswith("/"):
+        u = "https://www.altabadia.org" + u
+    m = re.match(r"(https://www\.foto-webcam\.eu/webcam/[^/]+/)", u)
+    if m:  # foto-webcam: immer das aktuelle Bild
+        u = m.group(1) + "current/720.jpg"
+    return u
+
+
+def parse_ab_webcams(text, gruppe=""):
+    cams = []
+    tab_of = {}
+    for m in re.finditer(r'data-tab-container="(\d+)"', text):
+        tab_of[m.start()] = int(m.group(1))
+    tab_pos = sorted(tab_of)
+    for m in re.finditer(r'class="webcam-item[^"]*"(.*?)(?=class="webcam-item|<footer|$)', text, re.S):
+        block = m.group(1)
+        img = re.search(r'<img[^>]+src="([^"]+)"', block)
+        name = re.search(r'class="[^"]*webcam-name[^"]*">(.*?)</div>', block, re.S)
+        if not img or not name or "Webcam-icon" in img.group(1):
+            continue
+        stream = re.search(r'f_iframe-src"\s+data-src="([^"]+)"', block)
+        desc = re.search(r'class="description[^"]*">(.*?)</div>', block, re.S)
+        tab = 0
+        for p in tab_pos:
+            if p < m.start():
+                tab = tab_of[p]
+        name_t = strip_html(name.group(1))
+        desc_t = strip_html(desc.group(1)).replace("Aussicht:", "").strip() if desc else ""
+        if gruppe:
+            dorf = desc_t.split(",")[0].split(" - ")[0].strip()
+            name_t, desc_t = f"{name_t} – {desc_t}", ""
+        else:
+            dorf = AB_WEBCAM_TABS[tab] if tab < len(AB_WEBCAM_TABS) else ""
+        bild = _wc_bild(img.group(1))
+        st = html.unescape(stream.group(1)) if stream else ""
+        cams.append({"name": name_t, "dorf": dorf, "bild": bild, "stream": st if st != bild else "",
+                     "text": desc_t, "gruppe": gruppe or "Alta Badia", "quelle": "altabadia.org"})
+    return cams
+
+
+def collect_webcams_altabadia():
+    cams = []
+    for url, gruppe in AB_WEBCAM_SEITEN:
+        try:
+            cams += parse_ab_webcams(fetch(url, accept="text/html"), gruppe)
+        except Exception as ex:
+            log(f"   ! Webcams {url}: {ex}")
+    if not any(c["gruppe"] == "Alta Badia" for c in cams):
+        cams = [{"name": n, "dorf": d, "bild": b, "stream": st, "text": t, "gruppe": "Alta Badia", "quelle": "altabadia.org"}
+                for n, d, b, st, t in AB_WEBCAMS_FEST] + cams
+    return cams
 
 
 # --------------------------------------------------------------------------
@@ -1886,7 +1993,7 @@ def sammle(cfg, teile=ALLE_TEILE, suche=False):
     return st
 
 
-def write_ics(events, path):
+def write_ics(events, path, alarm=False):
     def esc(s):
         return (s or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
@@ -1903,7 +2010,11 @@ def write_ics(events, path):
 
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Val Badia App//DE", "CALSCALE:GREGORIAN",
-         "X-WR-CALNAME:Manifestaziuns Val Badia", "X-WR-TIMEZONE:Europe/Rome"]
+         "X-WR-CALNAME:Manifestaziuns Val Badia", "X-WR-TIMEZONE:Europe/Rome",
+         "BEGIN:VTIMEZONE", "TZID:Europe/Rome", "BEGIN:STANDARD", "DTSTART:19701025T030000",
+         "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
+         "BEGIN:DAYLIGHT", "DTSTART:19700329T020000", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200",
+         "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT", "END:VTIMEZONE"]
     for ev in events:
         L += ["BEGIN:VEVENT", f"UID:{ev.get('id') or ev_id(ev)}@valbadia-app", "DTSTAMP:" + now]
         if ev["all_day"]:
@@ -1920,6 +2031,9 @@ def write_ics(events, path):
         L.append("DESCRIPTION:" + esc(ev.get("description", "")[:1500]))
         if ev.get("url"):
             L.append("URL:" + ev["url"])
+        if alarm:
+            L += ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc(ev["title"]),
+                  "TRIGGER:-PT12H" if ev["all_day"] else "TRIGGER:-PT1H", "END:VALARM"]
         L.append("END:VEVENT")
     L.append("END:VCALENDAR")
     with open(path, "w", encoding="utf-8", newline="") as f:

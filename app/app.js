@@ -10,7 +10,7 @@ const T = {
     merken:'Tigní a mënt', kalender:'Tl calënder', erinnern:'Recordé', teilen:'Spartí', route:'Strada', webseite:'Plata web', mehr:'Deplü',
     keine:'Degöna manifestaziun', alle_orte:'Dütes les viles', kat_musik:'Müjiga', kat_sport:'Sport', kat_kirche:'Dlijia', kat_vereine:'Uniuns', kat_kulinarik:'Mangé', kat_kinder:'Mitans',
     wetter:'Tëmp', lawinen:'Lavines', paesse:'Jus', lifte:'Implanc y pistes', webcams:'Webcams', bus:'Bus', notdienst:'Sorvisc de emergënza', gemeinden:'Comuns',
-    muell:'Calënder dl refüd', laden:'Carié y parché', mitteilungen:'Comunicaziuns', huetten:'Ütes y ostaries', touren:'Tures', schlechtwetter:'Cun tëmp burt', familie:'Families',
+    muell:'Calënder dl refüd', laden:'Carié y parché', mitteilungen:'Comunicaziuns', huetten:'Ütes y ostaries', touren:'Jì a pe', schlechtwetter:'Cun tëmp burt', familie:'Families',
     hoflaeden:'Botëghes di paurs', karte:'Carta', news:'Atualité', community:'Comunité', brett:'Tofla', jobs:'Lauri', vereine:'Uniuns', einreichen:'Notifiché', kultur:'Cultura y lingaz',
     einstellungen:'Impostaziuns', quellen:'Fontanes', sprache:'Lingaz', offline:'Offline – dac salvá', jetzt_offen:'Daurt sëgn', offen:'daurt', zu:'serré', grosse:'Gran manifestaziuns',
     noch:'ancora', tage:'dis', ab:'da', uhr:'', ganztag:'Döt le dé', laden_more:'Ciaré deplü', senden:'Mandé', danke:'Giulan! Ara vëgn controlada y publicada.', sagen:'Lijëndes', traditionen:'Tradiziuns', sprachkarten:'Cartes de lingaz', install:'Instalé l\'app'},
@@ -20,7 +20,7 @@ const T = {
     merken:'Merken', kalender:'Zum Kalender', erinnern:'Erinnern', teilen:'Teilen', route:'Route', webseite:'Webseite', mehr:'Mehr',
     keine:'Keine Veranstaltungen gefunden', alle_orte:'Alle Orte', kat_musik:'Musik', kat_sport:'Sport', kat_kirche:'Kirche', kat_vereine:'Vereine', kat_kulinarik:'Kulinarik', kat_kinder:'Kinder',
     wetter:'Wetter', lawinen:'Lawinenlage', paesse:'Pässe', lifte:'Lifte & Pisten', webcams:'Webcams', bus:'Bus – Abfahrten', notdienst:'Notdienste', gemeinden:'Gemeinden',
-    muell:'Müllkalender', laden:'Parken & E-Laden', mitteilungen:'Gemeindemitteilungen', huetten:'Hütten & Restaurants', touren:'Touren', schlechtwetter:'Bei Schlechtwetter', familie:'Familie & Kinder',
+    muell:'Müllkalender', laden:'Parken & E-Laden', mitteilungen:'Gemeindemitteilungen', huetten:'Hütten & Restaurants', touren:'Wandern & Touren', schlechtwetter:'Bei Schlechtwetter', familie:'Familie & Kinder',
     hoflaeden:'Hofläden', karte:'Karte', news:'News aus dem Tal', community:'Community', brett:'Schwarzes Brett', jobs:'Saisonjobs', vereine:'Vereine', einreichen:'Eintragen',
     kultur:'Kultur & Sprache', einstellungen:'Einstellungen', quellen:'Datenquellen', sprache:'Sprache', offline:'Offline – gespeicherte Daten', jetzt_offen:'Jetzt geöffnet', offen:'offen', zu:'geschlossen', grosse:'Große Events',
     noch:'noch', tage:'Tage', ab:'ab', uhr:'Uhr', ganztag:'ganztägig', laden_more:'Mehr laden', senden:'Absenden', danke:'Danke! Dein Eintrag wird kurz geprüft und dann freigeschaltet.', sagen:'Sagen', traditionen:'Brauchtum', sprachkarten:'Ladinisch lernen', install:'App installieren'},
@@ -30,7 +30,7 @@ const T = {
     merken:'Salva', kalender:'Nel calendario', erinnern:'Promemoria', teilen:'Condividi', route:'Percorso', webseite:'Sito web', mehr:'Altro',
     keine:'Nessun evento trovato', alle_orte:'Tutti i paesi', kat_musik:'Musica', kat_sport:'Sport', kat_kirche:'Chiesa', kat_vereine:'Associazioni', kat_kulinarik:'Gastronomia', kat_kinder:'Bambini',
     wetter:'Meteo', lawinen:'Valanghe', paesse:'Passi', lifte:'Impianti & piste', webcams:'Webcam', bus:'Bus – partenze', notdienst:'Servizi d\'emergenza', gemeinden:'Comuni',
-    muell:'Calendario rifiuti', laden:'Parcheggi & ricarica', mitteilungen:'Avvisi dei comuni', huetten:'Rifugi & ristoranti', touren:'Escursioni', schlechtwetter:'Con il maltempo', familie:'Famiglie',
+    muell:'Calendario rifiuti', laden:'Parcheggi & ricarica', mitteilungen:'Avvisi dei comuni', huetten:'Rifugi & ristoranti', touren:'Escursioni & tour', schlechtwetter:'Con il maltempo', familie:'Famiglie',
     hoflaeden:'Negozi contadini', karte:'Mappa', news:'Notizie dalla valle', community:'Comunità', brett:'Bacheca', jobs:'Lavori stagionali', vereine:'Associazioni', einreichen:'Inserisci',
     kultur:'Cultura & lingua', einstellungen:'Impostazioni', quellen:'Fonti dati', sprache:'Lingua', offline:'Offline – dati salvati', jetzt_offen:'Aperto ora', offen:'aperto', zu:'chiuso', grosse:'Grandi eventi',
     noch:'ancora', tage:'giorni', ab:'da', uhr:'', ganztag:'tutto il giorno', laden_more:'Carica altri', senden:'Invia', danke:'Grazie! Verrà verificato e pubblicato a breve.', sagen:'Leggende', traditionen:'Tradizioni', sprachkarten:'Impara il ladino', install:'Installa l\'app'},
@@ -40,7 +40,7 @@ const T = {
     merken:'Save', kalender:'Add to calendar', erinnern:'Remind me', teilen:'Share', route:'Directions', webseite:'Website', mehr:'More',
     keine:'No events found', alle_orte:'All villages', kat_musik:'Music', kat_sport:'Sport', kat_kirche:'Church', kat_vereine:'Clubs', kat_kulinarik:'Food', kat_kinder:'Kids',
     wetter:'Weather', lawinen:'Avalanche report', paesse:'Mountain passes', lifte:'Lifts & slopes', webcams:'Webcams', bus:'Bus departures', notdienst:'Emergency services', gemeinden:'Municipalities',
-    muell:'Waste calendar', laden:'Parking & EV charging', mitteilungen:'Municipal notices', huetten:'Huts & restaurants', touren:'Tours', schlechtwetter:'Rainy-day ideas', familie:'Families',
+    muell:'Waste calendar', laden:'Parking & EV charging', mitteilungen:'Municipal notices', huetten:'Huts & restaurants', touren:'Hiking & tours', schlechtwetter:'Rainy-day ideas', familie:'Families',
     hoflaeden:'Farm shops', karte:'Map', news:'Valley news', community:'Community', brett:'Notice board', jobs:'Seasonal jobs', vereine:'Clubs', einreichen:'Submit',
     kultur:'Culture & language', einstellungen:'Settings', quellen:'Data sources', sprache:'Language', offline:'Offline – saved data', jetzt_offen:'Open now', offen:'open', zu:'closed', grosse:'Major events',
     noch:'in', tage:'days', ab:'from', uhr:'', ganztag:'all day', laden_more:'Load more', senden:'Submit', danke:'Thanks! Your entry will be reviewed and published shortly.', sagen:'Legends', traditions:'Traditions', traditionen:'Traditions', sprachkarten:'Learn Ladin', install:'Install app'},
@@ -77,7 +77,7 @@ const S = {
   d: null, orte: null, lang: store.get('lang', null) || guessLang(),
   fav: new Set(store.get('fav', [])), limit: 60,
   f: {zeit: 'alle', dorf: '', kat: '', preis: '', q: '', fav: false, ohneAbgesagt: false},
-  wxOrt: 0, freizeit: 'huetten', tourTyp: '', community: 'brett', einreichen: 'termin', newsSrc: '',
+  wxOrt: 0, freizeit: 'touren', tourTyp: '', community: 'brett', einreichen: 'termin', newsSrc: '',
   installEvt: null,
 };
 function guessLang() { const n = (navigator.language || 'de').slice(0, 2); return ['de', 'it', 'en'].includes(n) ? n : 'de'; }
@@ -285,6 +285,36 @@ function icsFuer(e, alarmMin) {
   lines.push('END:VEVENT', 'END:VCALENDAR');
   return lines.join('\r\n');
 }
+const icsUrl = id => STATISCH ? `ics/${id}.ics` : `api/ics/${id}.ics`;
+function kalenderLinks(e) {
+  const f = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const ft = d => `${f(d)}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  const end = e._e && e._e > e._s ? e._e : new Date(+e._s + 36e5);
+  const ort = [e.p, e.v].filter(Boolean).join(', ');
+  const det = (e.d || '').slice(0, 800) + (safeUrl(e.u) ? '\n\n' + e.u : '');
+  const google = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({action: 'TEMPLATE', text: e.t,
+    dates: e.ad ? `${f(e._s)}/${f(new Date(+(e._e || e._s) + 864e5))}` : `${ft(e._s)}/${ft(end)}`, ctz: 'Europe/Rome', details: det, location: ort});
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+  const outlook = 'https://outlook.live.com/calendar/0/action/compose?' + new URLSearchParams({subject: e.t, startdt: iso(e._s), enddt: iso(end),
+    allday: e.ad ? 'true' : 'false', location: ort, body: det});
+  const L3 = (de, it, en) => S.lang === 'it' ? it : S.lang === 'en' ? en : de;
+  return `<div class="small mute" style="margin-bottom:8px">${L3('In welchen Kalender?', 'In quale calendario?', 'Which calendar?')}</div>
+    <div class="row">
+      <a class="btn" href="${esc(icsUrl(e.id))}" target="_blank" rel="noopener">🍎 ${L3('iPhone / Apple / Outlook', 'iPhone / Apple / Outlook', 'iPhone / Apple / Outlook')}</a>
+      <a class="btn" href="${esc(google)}" target="_blank" rel="noopener">🟦 Google</a>
+      <a class="btn" href="${esc(outlook)}" target="_blank" rel="noopener">📧 Outlook.com</a>
+      <button class="btn klein" onclick="zumKalender('${esc(e.id)}')">⬇️ .ics</button></div>
+    <div class="small mute" style="margin-top:8px">${L3('iPhone: im geöffneten Fenster auf „Hinzufügen“ tippen. Erinnerung 1 Std. vorher ist schon eingestellt.', 'iPhone: tocca „Aggiungi“. Promemoria 1 ora prima già impostato.', 'iPhone: tap "Add". A reminder 1 hour before is included.')}</div>`;
+}
+async function alleGemerktenKalender() {
+  const l = S.d.events.filter(e => S.fav.has(e.id)); if (!l.length) return toast('☆ —');
+  const teile = l.map(e => icsFuer(e, e.ad ? 12 * 60 : 60).split('\r\n')).map(z => z.slice(z.indexOf('BEGIN:VEVENT'), z.indexOf('END:VEVENT') + 1).join('\r\n'));
+  const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Val Badia App//DE', 'X-WR-CALNAME:Val Badia – gemerkt', ...teile, 'END:VCALENDAR'].join('\r\n');
+  const file = new File([txt], 'val-badia-gemerkt.ics', {type: 'text/calendar'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: 'Val Badia'}); return; } catch (x) {} }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  toast(`📅 ${l.length} ✓`);
+}
 function zumKalender(id) {
   const e = S.d.events.find(x => x.id === id); if (!e) return;
   const blob = new Blob([icsFuer(e, e.ad ? 12 * 60 : 60)], {type: 'text/calendar'});
@@ -346,12 +376,13 @@ route(/^\/termin\/(.+)$/, id => {
       ${e.pw ? `<span>💶</span><span>${t('ab')} ${esc(e.pw)} €</span>` : ''}</div>
     <div class="actions">
       <button class="btn prim" onclick="toggleFav('${esc(e.id)}');this.innerHTML=S.fav.has('${esc(e.id)}')?'★ ${t('gemerkt')}':'☆ ${t('merken')}'">${S.fav.has(e.id) ? '★ ' + t('gemerkt') : '☆ ' + t('merken')}</button>
-      <button class="btn" onclick="zumKalender('${esc(e.id)}')">📅 ${t('kalender')}</button>
+      <button class="btn" onclick="const k=document.getElementById('kalwahl');k.hidden=!k.hidden">📅 ${t('kalender')}</button>
       <button class="btn" onclick="erinnern('${esc(e.id)}')">⏰ ${t('erinnern')}</button>
       <button class="btn" onclick="teilen('${esc(e.id)}')">↗ ${t('teilen')}</button>
       <a class="btn" target="_blank" rel="noopener" href="${esc(maps)}">🧭 ${t('route')}</a>
       ${safeUrl(e.u) ? `<a class="btn" target="_blank" rel="noopener" href="${esc(e.u)}">🌐 ${t('webseite')}</a>` : ''}
     </div>
+    <div id="kalwahl" class="card" hidden style="margin:-4px 0 14px">${kalenderLinks(e)}</div>
     ${g ? `<a class="banner" href="#/gross/${esc(g.id)}" style="--b:${esc(g.farbe)};min-height:0;margin:8px 0"><div class="k">${t('grosse')}</div><b>${esc(L(g.name))} →</b></a>` : ''}
     <div class="desc">${esc(e.d)}</div>
     <p class="mute small">${esc((e.src || []).join(' · '))}</p></div>`);
@@ -472,12 +503,40 @@ function renderInfo() {
     <div class="card"><h3>🏛️ ${t('gemeinden')}</h3>${gemeindenKarte()}</div>
     <div class="card"><h3>🅿️ ${t('laden')}</h3><div id="ladenkarte">${ladenKarte()}</div></div>
   </div>
-  ${cams.length ? `<h2 class="sec">📷 ${t('webcams')} <small>${cams.length}</small></h2><div class="cams">${cams.slice(0, 24).map(c => `<a class="cam" href="${esc(safeUrl(c.stream) || safeUrl(c.bild))}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(safeUrl(c.bild))}" alt=""><span>${esc(c.name)}</span></a>`).join('')}</div>` : ''}
+  ${cams.length ? `<div class="row"><h2 class="sec">📷 ${t('webcams')} <small>${cams.length}</small></h2><span class="spacer"></span><a class="btn klein" href="#/webcams">${S.lang === 'it' ? 'Tutte' : S.lang === 'en' ? 'All' : 'Alle'} →</a></div><div class="cams">${cams.slice(0, 6).map((c, i) => camKachel(c, i)).join('')}</div>` : ''}
   ${foot()}`);
   busLaden();
   if (!S.orte) orteLaden().then(() => { const a = $('#liftkarte'); if (a) a.innerHTML = liftKarte(); const b = $('#ladenkarte'); if (b) b.innerHTML = ladenKarte(); });
 }
 route(/^\/info$/, renderInfo, 'info');
+
+
+/* ================================================================== WEBCAMS */
+const camBild = u => u + (u.includes('?') ? '&' : '?') + '_vb=' + Math.floor(Date.now() / 300000);
+const WC_TABS = ['Corvara', 'Colfosco', 'La Villa', 'San Cassiano', 'Badia', 'La Val', 'Betriebe', 'Weitere'];
+function camKachel(c, i) {
+  return `<button class="cam" style="border:0;padding:0" onclick="camGross(${i})"><img loading="lazy" src="${esc(camBild(safeUrl(c.bild)))}" alt="" onerror="this.style.opacity=.15"><span>${esc(c.name)}</span></button>`;
+}
+function camListe() { return (S.d.webcams || []).map((c, i) => Object.assign({_i: i}, c)); }
+function camGross(i) {
+  const c = (S.d.webcams || [])[i]; if (!c) return;
+  openSheet(`<div class="pad"><h2>📷 ${esc(c.name)}</h2>${c.text ? `<p class="mute small">${esc(c.text)}</p>` : ''}
+    <img id="camgross" src="${esc(camBild(safeUrl(c.bild)))}" alt="" style="width:100%;border-radius:16px;background:#223">
+    <div class="actions">${safeUrl(c.stream) ? `<a class="btn prim" href="${esc(c.stream)}" target="_blank" rel="noopener">▶ Live / Zeitraffer</a>` : ''}
+    <button class="btn" onclick="document.getElementById('camgross').src='${esc(safeUrl(c.bild))}'+('${esc(c.bild)}'.includes('?')?'&':'?')+'_vb='+Date.now()">↻</button></div>
+    <p class="small mute">${esc(c.quelle || 'Open Data Hub')} · ${esc(c.dorf || '')}</p></div>`);
+}
+route(/^\/webcams$/, () => {
+  const alle = camListe(); const tab = store.get('camTab', 'Alle');
+  const gruppe = c => c.gruppe === 'Alta Badia' ? c.dorf : (c.gruppe || 'Weitere');
+  const tabs = ['Alle', ...WC_TABS.filter(x => alle.some(c => gruppe(c) === x))];
+  const liste = alle.filter(c => tab === 'Alle' || gruppe(c) === tab);
+  view(`<div class="row"><h2 class="sec">📷 ${t('webcams')} <small>${alle.length}</small></h2><span class="spacer"></span><button class="btn klein" onclick="router()">↻</button></div>
+    <div class="chips">${tabs.map(x => `<button class="chip ${tab === x ? 'on' : ''}" onclick="store.set('camTab','${x}');router()">${esc(x)}</button>`).join('')}</div>
+    <div class="cams">${liste.map(c => camKachel(c, c._i)).join('') || '<p class="mute">—</p>'}</div>
+    <p class="small mute">${S.lang === 'it' ? 'Le immagini si aggiornano ogni 5 minuti.' : 'Bilder aktualisieren sich alle 5 Minuten · Quelle: altabadia.org, Open Data Hub'}</p>${foot()}`);
+  clearInterval(S.camTimer); S.camTimer = setInterval(() => { if (location.hash === '#/webcams') router(); else clearInterval(S.camTimer); }, 300000);
+}, 'info');
 
 /* ================================================================== FREIZEIT */
 function poiOffenJetzt(p) {
@@ -496,14 +555,15 @@ function poiOffenJetzt(p) {
   }
   return 'zu';
 }
-const POI_SEG = [['huetten', '🏠'], ['touren', '🥾'], ['schlechtwetter', '🌧️'], ['familie', '🧒'], ['hoflaeden', '🧀'], ['karte', '🗺️']];
-const TOUR_TYPEN = [['wandern', '🥾', 'Wandern'], ['skitour', '🎿', 'Skitour/Schneeschuh'], ['rodel', '🛷', 'Rodeln'], ['mtb', '🚵', 'Bike'], ['klettersteig', '🧗', 'Klettersteig'], ['loipe', '⛷️', 'Langlauf']];
+const POI_SEG = [['touren', '🥾'], ['huetten', '🏠'], ['schlechtwetter', '🌧️'], ['familie', '🧒'], ['hoflaeden', '🧀'], ['karte', '🗺️']];
+const TOUR_TYPEN = [['wandern', '🥾', 'Wandern'], ['winterwandern', '❄️', 'Winterwandern'], ['skitour', '🎿', 'Skitour/Schneeschuh'], ['rodel', '🛷', 'Rodeln'], ['mtb', '🚵', 'Bike'], ['klettersteig', '🧗', 'Klettersteig'], ['loipe', '⛷️', 'Langlauf']];
 function poiCard(p) {
   const st = poiOffenJetzt(p);
   const meta = [p._dorf ? dorfName(p._dorf) : p.dorf, p.km ? (+p.km > 200 ? (p.km / 1000).toFixed(1) : (+p.km).toFixed(1)) + ' km' : '', p.h ? (+p.h).toFixed(1).replace('.0', '') + ' h' : '', p.hm ? '↑ ' + Math.round(p.hm) + ' m' : ''].filter(Boolean).join(' · ');
   return `<div class="card poi" onclick="go('#/ort/${esc(p.id)}')">${safeUrl(p.img) ? `<img loading="lazy" src="${esc(p.img)}" alt="">` : ''}
     <div style="min-width:0"><h3>${esc(L(p.t))}</h3><div class="k">${esc(meta)}</div>
-    ${st ? `<span class="pill ${st === 'zu' ? 'zu' : 'offen'}" style="margin-top:6px">${st === 'saison' ? 'Saison' : t(st)}</span>` : ''} ${p.tipp ? '<span class="tag hl">★ Tipp</span>' : ''}</div></div>`;
+    ${p.stufe ? `<span class="pill" style="margin-top:6px;background:${STUFE_FARBE[p.stufe]}22;color:${STUFE_FARBE[p.stufe]}">${esc(stufeTxt(p.stufe))}</span>` : ''}
+    ${st && !TOUR_TYPEN.some(([x]) => p.k.includes(x)) ? `<span class="pill ${st === 'zu' ? 'zu' : 'offen'}" style="margin-top:6px">${st === 'saison' ? 'Saison' : t(st)}</span>` : ''} ${p.gpx ? '<span class="tag">GPX</span>' : ''} ${p.tipp ? '<span class="tag hl">★ Tipp</span>' : ''}</div></div>`;
 }
 async function renderFreizeit(sub) {
   if (sub) S.freizeit = sub;
@@ -516,9 +576,7 @@ async function renderFreizeit(sub) {
     el.innerHTML = `<div class="chips" style="margin-top:12px"><button class="chip ${only ? 'on' : ''}" onclick="store.set('nurOffen',${!only});renderFreizeit()">🟢 ${t('jetzt_offen')}</button></div>
       <div class="grid">${list.map(poiCard).join('') || `<div class="empty">—</div>`}</div>`;
   } else if (k === 'touren') {
-    const list = orte.filter(p => TOUR_TYPEN.some(([x]) => p.k.includes(x))).filter(p => !S.tourTyp || p.k.includes(S.tourTyp));
-    el.innerHTML = `<div class="chips" style="margin-top:12px">${TOUR_TYPEN.map(([x, i, n]) => `<button class="chip ${S.tourTyp === x ? 'on' : ''}" onclick="S.tourTyp=S.tourTyp==='${x}'?'':'${x}';renderFreizeit()">${i} ${n}</button>`).join('')}</div>
-      <p class="small mute">${list.length} · ${list.filter(p => p.gpx).length} GPX</p><div class="grid">${list.slice(0, 200).map(poiCard).join('')}</div>`;
+    renderWandern(el, orte);
   } else if (k === 'schlechtwetter') {
     const fix = (S.d.inhalte.schlechtwetter_fix || []);
     el.innerHTML = `<div class="grid" style="margin-top:12px">${fix.map(x => `<div class="card"><h3>${esc(x.name)}</h3><div class="small mute">${esc(x.dorf)}</div><p class="small">${esc(L(x.text))}</p>${safeUrl(x.web) ? `<a class="btn klein" href="${esc(x.web)}" target="_blank" rel="noopener">🌐 ${t('webseite')}</a>` : ''}</div>`).join('')}${by('schlechtwetter').map(poiCard).join('')}</div>`;
@@ -535,6 +593,85 @@ async function renderFreizeit(sub) {
   }
 }
 route(/^\/freizeit(?:\/(\w+))?$/, renderFreizeit, 'freizeit');
+
+
+/* ---- Wandern: Empfehlungen, Filter, Karte */
+S.wf = store.get('wf', {typ: '', stufe: '', dauer: '', dorf: '', gpx: false, saison: ''});
+S.wansicht = 'liste';
+const STUFE_FARBE = {leicht: '#2b9a77', mittel: '#e7a32b', schwer: '#c8364f'};
+const STUFE_TXT = {leicht: ['leicht', 'facile', 'easy'], mittel: ['mittel', 'media', 'medium'], schwer: ['schwer', 'difficile', 'difficult']};
+const stufeTxt = st => (STUFE_TXT[st] || ['', '', ''])[S.lang === 'it' ? 1 : S.lang === 'en' ? 2 : 0];
+const istWinter = () => { const m = new Date().getMonth(); return m >= 10 || m <= 3; };
+function dauerOk(h, d) { if (!h) return false; h = +h; return d === 'kurz' ? h < 2 : d === 'mittel' ? h >= 2 && h <= 4 : h > 4; }
+function tourenFilter(orte) {
+  const f = S.wf;
+  return orte.filter(p => TOUR_TYPEN.some(([x]) => p.k.includes(x)))
+    .filter(p => !f.typ || p.k.includes(f.typ)).filter(p => !f.stufe || p.stufe === f.stufe)
+    .filter(p => !f.dauer || dauerOk(p.h, f.dauer)).filter(p => !f.dorf || (p._dorf && p._dorf.k === f.dorf))
+    .filter(p => !f.gpx || p.gpx).filter(p => !f.saison || !(p.saison || []).length || p.saison.includes(f.saison))
+    .sort((a, b) => (b.tipp - a.tipp) || (!!b.gpx - !!a.gpx) || (!!b.img - !!a.img));
+}
+function setWF(k, v) { S.wf[k] = S.wf[k] === v ? (typeof v === 'boolean' ? false : '') : v; store.set('wf', S.wf); renderFreizeit(); }
+function tippTour(tp, orte) { return orte.find(p => (tp.stichworte || []).some(w => norm(L(p.t)).includes(norm(w)))); }
+function wanderTippKarte(tp, orte) {
+  const tour = tippTour(tp, orte); const i = (S.d.inhalte.wander_tipps || []).indexOf(tp);
+  return `<div class="card poi" onclick="${tour ? `go('#/ort/${esc(tour.id)}')` : `wanderTipp(${i})`}" style="border-left:5px solid ${STUFE_FARBE[tp.stufe] || '#888'}">
+    <div style="min-width:0"><h3>${esc(tp.name)}</h3><div class="k">📍 ${esc(tp.dorf)} · ${(tp.saison || []).map(x => x === 'winter' ? '❄️' : '☀️').join('')} ${tp.familie ? '· 🧒' : ''}</div>
+    <span class="pill" style="background:${STUFE_FARBE[tp.stufe]}22;color:${STUFE_FARBE[tp.stufe]};margin-top:6px">${esc(stufeTxt(tp.stufe))}</span>
+    <p class="small" style="margin:6px 0 0">${esc(L(tp.text).slice(0, 150))}…</p></div></div>`;
+}
+function wanderTipp(i) {
+  const tp = (S.d.inhalte.wander_tipps || [])[i]; if (!tp) return;
+  const passend = (S.orte || []).filter(p => (tp.stichworte || []).some(w => norm(L(p.t) + ' ' + L(p.tx)).includes(norm(w)))).slice(0, 6);
+  openSheet(`<div class="pad"><h2>🥾 ${esc(tp.name)}</h2><div class="row"><span class="pill" style="background:${STUFE_FARBE[tp.stufe]}22;color:${STUFE_FARBE[tp.stufe]}">${esc(stufeTxt(tp.stufe))}</span><span class="mute small">📍 ${esc(tp.dorf)}</span></div>
+    <p class="sage">${esc(L(tp.text))}</p>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(tp.name + ', ' + tp.dorf + ', Südtirol')}">🗺️ ${S.lang === 'it' ? 'Mappa' : 'Auf der Karte'}</a>
+    ${passend.length ? `<h3 style="margin-top:14px">${S.lang === 'it' ? 'Percorsi con mappa e GPX' : 'Passende Touren mit Karte & GPX'}</h3>${passend.map(poiCard).join('')}` : ''}</div>`);
+}
+function renderWandern(el, orte) {
+  const f = S.wf; const tipps = S.d.inhalte.wander_tipps || [];
+  const o = ((S.d.wetter || {}).orte || [])[0]; const heute = o && (o.tage || [])[0];
+  const schlecht = heute && (heute.code >= 51 || (heute.wahrsch || 0) >= 70);
+  const saison = istWinter() ? 'winter' : 'sommer';
+  let empf = tipps.filter(tp => (tp.saison || []).includes(saison));
+  if (schlecht) empf = empf.filter(tp => tp.stufe === 'leicht');
+  const L3 = (de, it, en) => S.lang === 'it' ? it : S.lang === 'en' ? en : de;
+  const empfText = !heute ? '' : schlecht
+    ? L3(`Heute ${heute.icon} ${heute.text}: lieber kurze, leichte Wege im Tal – oder etwas für drinnen.`, `Oggi ${heute.icon} ${heute.text}: meglio percorsi brevi e facili.`, `Today ${heute.icon}: better short, easy walks – or something indoors.`)
+    : L3(`Heute ${heute.icon} ${heute.text}, ${Math.round(heute.max)}° in Corvara – gutes Wanderwetter.`, `Oggi ${heute.icon} ${heute.text}, ${Math.round(heute.max)}° a Corvara – buon tempo per camminare.`, `Today ${heute.icon} ${heute.text}, ${Math.round(heute.max)}° – good hiking weather.`);
+  const liste = tourenFilter(orte);
+  const chip = (k, v, label) => `<button class="chip ${S.wf[k] === v ? 'on' : ''}" onclick="setWF('${k}',${typeof v === 'boolean' ? v : `'${v}'`})">${label}</button>`;
+  el.innerHTML = `
+    <div class="card" style="margin-top:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--akz1) 14%,var(--karte)),var(--karte))">
+      <div class="small" style="letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--akz1)">${L3('Empfehlung heute', 'Consiglio di oggi', 'Today’s tip')}</div>
+      <p style="margin:6px 0 0">${esc(empfText)} ${schlecht ? `<a href="#/freizeit/schlechtwetter">🌧️ ${t('schlechtwetter')} →</a>` : ''}</p></div>
+    ${empf.length ? `<h2 class="sec">⭐ ${L3('Klassiker im Tal', 'Classici della valle', 'Valley classics')} <small>${saison === 'winter' ? '❄️ Winter' : '☀️ ' + L3('Sommer', 'Estate', 'Summer')}</small></h2><div class="grid">${empf.map(tp => wanderTippKarte(tp, orte)).join('')}</div>` : ''}
+    <h2 class="sec">🗺️ ${L3('Alle Touren', 'Tutti i percorsi', 'All tours')} <small>${liste.length}</small></h2>
+    <div class="chips">${TOUR_TYPEN.map(([x, i, n]) => chip('typ', x, `${i} ${n}`)).join('')}</div>
+    <div class="chips">${['leicht', 'mittel', 'schwer'].map(x => chip('stufe', x, `<span class="dot" style="background:${STUFE_FARBE[x]}"></span>${esc(stufeTxt(x))}`)).join('')}
+      ${chip('dauer', 'kurz', '⏱️ < 2 h')}${chip('dauer', 'mittel', '⏱️ 2–4 h')}${chip('dauer', 'lang', '⏱️ > 4 h')}${chip('saison', 'sommer', '☀️')}${chip('saison', 'winter', '❄️')}${chip('gpx', true, '📍 GPX')}</div>
+    <div class="chips">${DOERFER.map(d => chip('dorf', d.k, esc(dorfName(d)))).join('')}</div>
+    <div class="seg" style="max-width:280px;margin:6px 0 12px"><button class="${S.wansicht === 'liste' ? 'on' : ''}" onclick="S.wansicht='liste';renderFreizeit()">☰ ${L3('Liste', 'Lista', 'List')}</button><button class="${S.wansicht === 'karte' ? 'on' : ''}" onclick="S.wansicht='karte';renderFreizeit()">🗺️ ${t('karte')}</button></div>
+    ${S.wansicht === 'karte' ? '<div id="map" style="height:60vh"></div>' : `<div class="grid">${liste.slice(0, 150).map(poiCard).join('') || `<div class="empty"><div class="big">🥾</div>—</div>`}</div>`}
+    ${S.d.inhalte.wander_tipps_pruefen ? `<p class="small mute">${L3('Hinweis: Am Berg gelten eigene Verantwortung, Wetterbericht und Hüttenzeiten prüfen.', 'In montagna: verificare meteo e orari dei rifugi.', 'In the mountains: check weather and hut hours.')}</p>` : ''}`;
+  if (S.wansicht === 'karte') karte($('#map'), liste.filter(p => p.gps));
+}
+function hoehenprofil(tr) {
+  const pts = tr.filter(p => p.length > 2 && !isNaN(p[2])); if (pts.length < 5) return '';
+  const R = 6371, rad = x => x * Math.PI / 180; let dist = 0; const xs = [0];
+  for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]]; const dLa = rad(b[0] - a[0]), dLo = rad(b[1] - a[1]);
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLo / 2) ** 2; dist += 2 * R * Math.asin(Math.sqrt(h)); xs.push(dist); }
+  const es = pts.map(p => p[2]); const lo = Math.min(...es), hi = Math.max(...es); let auf = 0;
+  for (let i = 1; i < es.length; i++) if (es[i] > es[i - 1]) auf += es[i] - es[i - 1];
+  const W = 640, H = 150, P = 28; const x = d => P + d / (dist || 1) * (W - P - 8), y = e => H - 18 - (e - lo) / ((hi - lo) || 1) * (H - 36);
+  const line = pts.map((p, i) => `${x(xs[i]).toFixed(1)},${y(p[2]).toFixed(1)}`).join(' ');
+  return `<h3 style="margin-top:12px">⛰️ ${S.lang === 'it' ? 'Profilo altimetrico' : S.lang === 'en' ? 'Elevation profile' : 'Höhenprofil'}</h3>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:var(--fels2);border-radius:14px">
+      <defs><linearGradient id="hp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--akz1)" stop-opacity=".45"/><stop offset="1" stop-color="var(--akz1)" stop-opacity="0"/></linearGradient></defs>
+      <polygon points="${x(0)},${H - 18} ${line} ${x(dist)},${H - 18}" fill="url(#hp)"/><polyline points="${line}" fill="none" stroke="var(--akz1)" stroke-width="2.5" stroke-linejoin="round"/>
+      <text x="${P}" y="14" font-size="12" fill="currentColor" opacity=".7">${Math.round(hi)} m</text><text x="${P}" y="${H - 4}" font-size="12" fill="currentColor" opacity=".7">${Math.round(lo)} m</text>
+      <text x="${W - 8}" y="${H - 4}" font-size="12" text-anchor="end" fill="currentColor" opacity=".7">${dist.toFixed(1)} km · ↑ ${Math.round(auf)} m</text></svg>`;
+}
 
 /* ---- Karte (Leaflet, nur bei Bedarf geladen) */
 let leafletP = null;
@@ -571,7 +708,7 @@ function trackSvg(tr) {
 async function gpxPunkte(url) {
   const r = await fetch(gpxUrl(url)); if (!r.ok) throw new Error();
   const x = new DOMParser().parseFromString(await r.text(), 'application/xml');
-  return [...x.querySelectorAll('trkpt,rtept')].map(p => [+p.getAttribute('lat'), +p.getAttribute('lon')]);
+  return [...x.querySelectorAll('trkpt,rtept')].map(p => { const e = p.querySelector('ele'); return e ? [+p.getAttribute('lat'), +p.getAttribute('lon'), +e.textContent] : [+p.getAttribute('lat'), +p.getAttribute('lon')]; });
 }
 async function gpxOffline(url, btn) {
   try { const c = await caches.open('vb-gpx'); const u = gpxUrl(url); const r = await fetch(u); if (!r.ok) throw 0; await c.put(u, r); btn.textContent = '✓ Offline'; toast('✓ Offline gespeichert'); }
@@ -585,15 +722,15 @@ route(/^\/ort\/(.+)$/, async id => {
   const zeiten = (p.zeiten || []).map(s => `<li>${esc(s.von ? fmtDay(new Date(s.von + 'T00:00')) : '')} – ${esc(s.bis ? fmtDay(new Date(s.bis + 'T00:00')) : '')}${s.zeiten.map(z => `<span class="small mute"> · ${esc(z.tage.map(i => WD[i]).join(','))} ${esc(z.von)}–${esc(z.bis)}</span>`).join('')}</li>`).join('');
   const maps = p.gps ? `https://www.google.com/maps/search/?api=1&query=${p.gps[0]},${p.gps[1]}` : '';
   openSheet(`${safeUrl(p.img) ? `<img class="hero-img" src="${esc(p.img)}" alt="">` : ''}<div class="pad">
-    <h2>${esc(L(p.t))}</h2><div class="row">${st ? `<span class="pill ${st === 'zu' ? 'zu' : 'offen'}">${st === 'saison' ? 'Saison' : t(st)}</span>` : ''}<span class="mute small">${esc(p._dorf ? dorfName(p._dorf) : p.dorf)}</span></div>
-    <div class="kv">${p.km ? `<span>📏</span><span>${esc(+p.km > 200 ? (p.km / 1000).toFixed(1) : (+p.km).toFixed(1))} km</span>` : ''}${p.h ? `<span>⏱️</span><span>${esc(p.h)} h</span>` : ''}${p.hm ? `<span>⛰️</span><span>${Math.round(p.hm)} Hm</span>` : ''}${p.schwierig ? `<span>🎚️</span><span>${esc(p.schwierig)}</span>` : ''}${p.adr ? `<span>📍</span><span>${esc(p.adr)}</span>` : ''}${p.tel ? `<span>📞</span><a href="tel:${esc(p.tel)}">${esc(p.tel)}</a>` : ''}</div>
+    <h2>${esc(L(p.t))}</h2><div class="row">${p.stufe ? `<span class="pill" style="background:${STUFE_FARBE[p.stufe]}22;color:${STUFE_FARBE[p.stufe]}">${esc(stufeTxt(p.stufe))}</span>` : ''}${(p.saison || []).map(x => x === 'winter' ? '❄️' : '☀️').join('')}${st ? `<span class="pill ${st === 'zu' ? 'zu' : 'offen'}">${st === 'saison' ? 'Saison' : t(st)}</span>` : ''}<span class="mute small">${esc(p._dorf ? dorfName(p._dorf) : p.dorf)}</span></div>
+    <div class="kv">${p.km ? `<span>📏</span><span>${esc(+p.km > 200 ? (p.km / 1000).toFixed(1) : (+p.km).toFixed(1))} km</span>` : ''}${p.h ? `<span>⏱️</span><span>${esc(p.h)} h</span>` : ''}${p.hm ? `<span>⛰️</span><span>${Math.round(p.hm)} Hm</span>` : ''}${p.schwierig && !p.stufe ? `<span>🎚️</span><span>${esc(p.schwierig)}</span>` : ''}${p.adr ? `<span>📍</span><span>${esc(p.adr)}</span>` : ''}${p.tel ? `<span>📞</span><a href="tel:${esc(p.tel)}">${esc(p.tel)}</a>` : ''}</div>
     <div class="actions">${maps ? `<a class="btn" href="${esc(maps)}" target="_blank" rel="noopener">🧭 ${t('route')}</a>` : ''}${safeUrl(p.web) ? `<a class="btn" href="${esc(p.web)}" target="_blank" rel="noopener">🌐 ${t('webseite')}</a>` : ''}
       ${safeUrl(p.gpx) ? `<a class="btn" href="${esc(gpxUrl(p.gpx))}" download="tour.gpx">⬇️ GPX</a><button class="btn" onclick="gpxOffline('${esc(p.gpx)}',this)">📥 Offline</button>` : ''}</div>
-    ${p.gps || p.gpx ? '<div id="map"></div>' : ''}
+    ${p.gps || p.gpx ? '<div id="map"></div><div id="profil"></div>' : ''}
     ${zeiten ? `<h3>🕒</h3><ul class="list">${zeiten}</ul>` : ''}
     <p class="desc">${esc(L(p.tx))}</p></div>`);
   const m = $('#map');
-  if (m) { let tr = null; if (p.gpx) tr = await gpxPunkte(p.gpx).catch(() => null); karte(m, p.gps ? [p] : [], tr); }
+  if (m) { let tr = null; if (p.gpx) tr = await gpxPunkte(p.gpx).catch(() => null); karte(m, p.gps ? [p] : [], tr); if (tr) { const pf = $('#profil'); if (pf) pf.innerHTML = hoehenprofil(tr); } }
 }, 'freizeit');
 
 /* ================================================================== NEWS */
@@ -616,6 +753,9 @@ route(/^\/mehr$/, () => {
       ${item('#/community/vereine', '🤝', t('vereine'), S.lang === 'it' ? 'Associazioni con i loro eventi' : 'Vereinsseiten mit eigenen Terminen')}
       ${STATISCH ? '' : item('#/einreichen/termin', '＋', t('einreichen'), S.lang === 'it' ? 'Evento, annuncio, lavoro, associazione' : 'Termin, Anzeige, Job, Verein – wird geprüft')}</div>
     <h2 class="sec">${t('tal')}</h2><div class="card menu" style="padding:0 6px">
+      ${item('#/chat', '💬', S.lang === 'it' ? 'Chiedi a Val Badia' : S.lang === 'en' ? 'Ask Val Badia' : 'Frag Val Badia', S.lang === 'it' ? 'Assistente IA con ricerca' : 'KI-Assistent, sucht für dich')}
+      ${item('#/webcams', '📷', t('webcams'), 'Corvara · Colfosco · La Villa · San Cassiano · Badia · La Val')}
+      ${item('#/freizeit/touren', '🥾', S.lang === 'it' ? 'Escursioni' : S.lang === 'en' ? 'Hiking' : 'Wandern', S.lang === 'it' ? 'Consigli, mappe, GPX' : 'Empfehlungen, Karten, GPX')}
       ${item('#/grosse', '🏆', t('grosse'), grosseEvents(true).map(g => L(g.name)).join(' · '))}
       ${item('#/kultur', '📜', t('kultur'), `${t('sagen')} · ${t('traditionen')} · ${t('sprachkarten')}`)}
       ${item('#/gemerkt', '★', t('gemerkt'), S.fav.size + '')}</div>
@@ -624,7 +764,7 @@ route(/^\/mehr$/, () => {
       ${item('#/quellen', '🛰️', t('quellen'), (S.d.stand || '').replace('T', ' '))}</div>${foot()}`);
 }, 'mehr');
 route(/^\/grosse$/, () => view(`<h2 class="sec">${t('grosse')}</h2><div class="grid">${grosseEvents(false).map(g => `<a class="banner" href="#/gross/${esc(g.id)}" style="--b:${esc(g.farbe)}"><span class="sym">${esc(g.symbol)}</span><div class="k">${esc(g.ort)}</div><h3>${esc(L(g.name))}</h3><div class="cd">${esc(countdown(g))}</div></a>`).join('')}</div>${foot()}`), 'mehr');
-route(/^\/gemerkt$/, () => { const l = S.d.events.filter(e => S.fav.has(e.id)); view(`<h2 class="sec">★ ${t('gemerkt')}</h2>${l.map(evCard).join('') || `<div class="empty"><div class="big">☆</div>—</div>`}${foot()}`); }, 'mehr');
+route(/^\/gemerkt$/, () => { const l = S.d.events.filter(e => S.fav.has(e.id)); view(`<div class="row"><h2 class="sec">★ ${t('gemerkt')}</h2><span class="spacer"></span>${l.length ? `<button class="btn prim klein" onclick="alleGemerktenKalender()">📅 ${S.lang === 'it' ? 'Tutti nel calendario' : S.lang === 'en' ? 'All to calendar' : 'Alle in den Kalender'}</button>` : ''}</div>${l.map(evCard).join('') || `<div class="empty"><div class="big">☆</div>—</div>`}${foot()}`); }, 'mehr');
 
 /* ---- Community */
 const BRETT_ARTEN = {suche: '🔎 Suche', biete: '🎁 Biete', mitfahrt: '🚗 Mitfahrt', fundsache: '🧤 Fundsache'};
@@ -720,17 +860,40 @@ route(/^\/einstellungen$/, () => {
   view(`<h2 class="sec">⚙️ ${t('einstellungen')}</h2><div class="grid">
     <div class="card"><h3>🌐 ${t('sprache')}</h3><div class="seg" style="margin-top:8px">${LANGS.map(l => `<button class="${S.lang === l ? 'on' : ''}" onclick="setLang('${l}')">${LANG_NAMES[l]}</button>`).join('')}</div>${S.lang === 'ld' ? '<p class="small mute">Ladin: verjiun de proa</p>' : ''}</div>
     <div class="card"><h3>🎨 Design</h3><p class="small">${esc(L((DESIGNS.find(d => d.k === store.get('design', 'auto')) || DESIGNS[0]).n))}</p><button class="btn prim" onclick="designWahl()">🎨 ${S.lang === 'it' ? 'Cambia design' : S.lang === 'en' ? 'Change design' : S.lang === 'ld' ? 'Mudé design' : 'Design ändern'}</button></div>
+    <div class="card"><h3>🤖 ${S.lang === 'it' ? 'Assistente IA' : S.lang === 'en' ? 'AI assistant' : 'KI-Assistent'}</h3>${S.d.ki && !STATISCH ? `<p class="small">✓ ${S.lang === 'it' ? 'Attivo sul server.' : 'Am Server eingerichtet.'}</p>` : `<p class="small">${S.lang === 'it' ? 'Per risposte IA con ricerca web serve una chiave API di Anthropic (costi a consumo). Resta solo su questo dispositivo.' : 'Für KI-Antworten mit Websuche brauchst du einen API-Schlüssel von Anthropic (console.anthropic.com, Kosten nach Verbrauch, meist wenige Cent pro Frage). Er wird nur auf diesem Gerät gespeichert.'}</p>
+      <input class="inp" id="kikey" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(store.get('kikey', ''))}">
+      <div class="row" style="margin-top:8px"><button class="btn prim klein" onclick="kiSchluesselSpeichern()">💾 ${S.lang === 'it' ? 'Salva' : 'Speichern'}</button>${store.get('kikey', '') ? `<button class="btn klein" onclick="document.getElementById('kikey').value='';kiSchluesselSpeichern()">🗑</button>` : ''}<a class="btn klein" href="#/chat">💬 Chat</a></div>`}</div>
     <div class="card"><h3>📲 ${t('install')}</h3>${standalone ? '<p>✓ Installiert</p>' : ios ? `<p class="small">iPhone/iPad: in Safari auf <b>Teilen ⬆︎</b> tippen → <b>„Zum Home-Bildschirm“</b>.</p>` : S.installEvt ? `<button class="btn prim" onclick="S.installEvt.prompt()">⬇️ ${t('install')}</button>` : `<p class="small">Android/Windows: im Browsermenü <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.</p>`}</div>
     <div class="card"><h3>🔔 Push</h3>${S.d.push ? `<p class="small">${t('mitteilungen')} (${S.lang === 'it' ? 'chiusure strade, acqua …' : 'Straßensperren, Wasserabschaltungen …'}) & ${t('erinnern')}</p>
       ${(S.d.inhalte.gemeinden || []).map(g => `<label class="small" style="display:block"><input type="checkbox" name="pg" value="${esc(g.name)}" ${gem.includes(g.name) || !gem.length ? 'checked' : ''}> ${esc(g.name)}</label>`).join('')}
       <button class="btn prim" style="margin-top:8px" onclick="pushAbo()">🔔 Aktivieren</button>${ios && !standalone ? '<p class="small mute">iPhone: Push funktioniert nur in der installierten App (ab iOS 16.4).</p>' : ''}`
       : `<p class="small mute">${STATISCH ? 'In dieser Version ohne eigenen Server gibt es keine Push-Nachrichten. Erinnerungen: „Zum Kalender“ beim Termin – der Kalender des iPhones erinnert dich.' : 'Push ist am Server noch nicht eingeschaltet (pywebpush). Erinnerungen funktionieren über „Zum Kalender“.'}</p>`}</div>
-    <div class="card"><h3>📅 ${S.lang === 'it' ? 'Abbonare il calendario' : 'Kalender abonnieren'}</h3><p class="small">${S.lang === 'it' ? 'Tutti gli eventi nel tuo calendario, aggiornati automaticamente.' : 'Alle Termine automatisch im eigenen Kalender (Outlook, Google, Apple).'}</p>
-      <a class="btn" href="webcal://${esc(host + location.pathname.replace(/[^/]*$/, ''))}kalender.ics">📅 Abonnieren</a> <a class="btn klein" href="kalender.ics" download>.ics</a></div>
+    <div class="card" style="grid-column:1/-1"><h3>📅 ${S.lang === 'it' ? 'Abbonare il calendario' : 'Kalender abonnieren'}</h3><p class="small">${S.lang === 'it' ? 'Gli eventi arrivano da soli nel tuo calendario e restano aggiornati.' : 'Die Termine landen automatisch in deinem Kalender und bleiben aktuell – alle, nur ein Dorf oder nur eine Kategorie.'}</p>
+      <div class="row"><select class="inp" id="aboWahl" style="max-width:320px" onchange="aboAnzeigen()"><option value="">${t('alle')}</option>
+        <optgroup label="${esc(t('alle_orte'))}">${DOERFER.map(d => `<option value="d:${d.k}">📍 ${esc(dorfName(d))}</option>`).join('')}</optgroup>
+        <optgroup label="Kategorie">${KATS.map(k => `<option value="k:${k}">${KAT_ICON[k]} ${esc(t('kat_' + k))}</option>`).join('')}</optgroup></select></div>
+      <div id="aboLinks" style="margin-top:10px"></div>
+      <details style="margin-top:8px"><summary class="small">${S.lang === 'it' ? 'Come funziona?' : 'So geht’s'}</summary><ul class="small">
+        <li><b>iPhone:</b> „Abonnieren“ tippen → „Abonnieren“ bestätigen. Oder: Einstellungen → Kalender → Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen → Link einfügen.</li>
+        <li><b>Google Kalender (PC):</b> links „Weitere Kalender +“ → „Per URL“ → Link einfügen.</li>
+        <li><b>Outlook:</b> Kalender hinzufügen → „Aus dem Internet abonnieren“ → Link einfügen.</li></ul></details></div>
     <div class="card"><h3>💾 Offline</h3><p class="small">${S.lang === 'it' ? 'L\'app funziona anche senza rete con gli ultimi dati.' : 'Die App funktioniert am Berg auch ohne Empfang mit den zuletzt geladenen Daten. Touren mit „📥 Offline“ speichern.'}</p>
       <button class="btn" onclick="offlineVorbereiten(this)">📥 ${S.lang === 'it' ? 'Prepara offline' : 'Jetzt alles offline speichern'}</button></div>
   </div>${foot()}`);
+  aboAnzeigen();
 }, 'mehr');
+function aboUrl() {
+  const v = ($('#aboWahl') || {}).value || ''; const basis = location.href.split('#')[0].replace(/[^/]*$/, '');
+  if (!v) return basis + 'kalender.ics';
+  const [typ, k] = v.split(':');
+  return basis + (typ === 'd' ? `kalender-${k}.ics` : `kalender-kat-${k}.ics`);
+}
+function aboAnzeigen() {
+  const u = aboUrl(); const el = $('#aboLinks'); if (!el) return;
+  el.innerHTML = `<div class="row"><a class="btn prim" href="${esc(u.replace(/^https?:/, 'webcal:'))}">📅 ${S.lang === 'it' ? 'Abbonati' : S.lang === 'en' ? 'Subscribe' : 'Abonnieren'}</a>
+    <button class="btn" onclick="navigator.clipboard.writeText('${esc(u)}').then(()=>toast('🔗 ✓'))">🔗 ${S.lang === 'it' ? 'Copia link' : S.lang === 'en' ? 'Copy link' : 'Link kopieren'}</button>
+    <a class="btn klein" href="${esc(u)}" download>.ics</a></div><div class="small mute" style="margin-top:6px;word-break:break-all">${esc(u)}</div>`;
+}
 function setLang(l) { S.lang = l; store.set('lang', l); i18nStatic(); heroWetter(); router(); }
 async function offlineVorbereiten(btn) {
   btn.disabled = true; await Promise.all([API.daten, API.orte].map(u => fetch(u).catch(() => 0))); btn.textContent = '✓'; toast('✓ Offline bereit');
@@ -743,6 +906,135 @@ route(/^\/quellen$/, () => {
     <h2 class="sec">★ ${S.lang === 'it' ? 'Nuove fonti trovate' : 'Automatisch gefundene Quellen'}</h2><div class="card"><ul class="list">${(S.d.gefunden || []).map(g => `<li><span style="flex:1">${esc(g.name)} <span class="small mute">${esc(g.type)} · ${esc(g.art)} · ${esc(g.gefunden_am)}</span></span><span class="pill ${g.aktiv ? 'offen' : 'hinweis'}">${g.aktiv ? 'aktiv' : 'zur Prüfung'}</span></li>`).join('') || '<li class="mute">—</li>'}</ul></div>${foot()}`);
 }, 'mehr');
 
+
+
+/* ================================================================== KI-ASSISTENT */
+S.chat = store.get('chat', []);
+const STOP = new Set('und oder der die das ein eine ist sind was wie wo wann gibt es heute morgen fuer für mit von im in am an auf zu den dem des bei nach ich mir mich wir uns kann koennen können bitte gerne the and for what where when is are a an to of on at il la le di e che per un una dove quando cosa ci sono'.split(' '));
+const TAGE_WORT = [['sonntag', 'domenica', 'sunday', 'domenia'], ['montag', 'lunedi', 'monday', 'lunesc'], ['dienstag', 'martedi', 'tuesday', 'mertesc'], ['mittwoch', 'mercoledi', 'wednesday', 'mercui'], ['donnerstag', 'giovedi', 'thursday', 'jobia'], ['freitag', 'venerdi', 'friday', 'vendres'], ['samstag', 'sabato', 'saturday', 'sabeda']];
+function frageZeitraum(q) {
+  const t0 = new Date(new Date().toDateString()); const day = 864e5;
+  if (/\b(heute|oggi|today|inco|stasera|heute abend|tonight)\b/.test(q)) return [t0, new Date(+t0 + day)];
+  if (/\b(morgen|domani|tomorrow|doman)\b/.test(q)) return [new Date(+t0 + day), new Date(+t0 + 2 * day)];
+  if (/(wochenende|weekend|fine settimana|fin dl edema)/.test(q)) { const dow = t0.getDay(); const sa = new Date(+t0 + ((6 - dow + 7) % 7) * day); const st = dow === 0 ? new Date(+t0 - day) : sa; return [st, new Date(+st + 2 * day)]; }
+  for (let i = 0; i < 7; i++) if (TAGE_WORT[i].some(w => q.includes(w))) { const d = (i - t0.getDay() + 7) % 7; const st = new Date(+t0 + d * day); return [st, new Date(+st + day)]; }
+  if (/(diese woche|questa settimana|this week|7 tage)/.test(q)) return [t0, new Date(+t0 + 7 * day)];
+  return null;
+}
+function suchen(frage) {
+  const q = norm(frage); const worte = q.split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP.has(w));
+  const zr = frageZeitraum(q);
+  const dorf = DOERFER.find(d => d.a.some(a => q.includes(a)) || [d.ld, d.de, d.it].some(n => q.includes(norm(n))));
+  const katHits = KATS.filter(k => q.includes(k) || q.includes(norm(t('kat_' + k))) || (k === 'musik' && /(konzert|concert|conzert|musica|music)/.test(q)) || (k === 'kinder' && /(kind|bambin|famil|kid|mitans)/.test(q)) || (k === 'kirche' && /(messe|messa|kirche|chiesa|church)/.test(q)) || (k === 'kulinarik' && /(essen|mangiare|food|markt|mercat|degust)/.test(q)) || (k === 'sport' && /(sport|ski|rennen|gara|race)/.test(q)));
+  const score = (txt) => worte.reduce((n, w) => n + (txt.includes(w) ? 1 : 0), 0);
+  let evs = S.d.events.filter(e => !zr || ((e._e || e._s) >= zr[0] && e._s < zr[1]))
+    .filter(e => !dorf || (e._dorf && e._dorf.k === dorf.k)).filter(e => !katHits.length || katHits.some(k => (e.k || []).includes(k)));
+  const evScore = evs.map(e => [score(e._q), e]);
+  const passend = evScore.filter(([n]) => n > 0).map(([, e]) => e);
+  evs = (passend.length && !zr && !katHits.length ? passend : evs).slice(0, zr || dorf || katHits.length ? 40 : 25);
+  const orte = (S.orte || []).map(p => [score(norm(L(p.t) + ' ' + L(p.tx).slice(0, 300) + ' ' + p.dorf + ' ' + p.k.join(' ') + ' ' + (p.stufe || ''))) + (dorf && p._dorf && p._dorf.k === dorf.k ? 1 : 0), p]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, p]) => p);
+  const tipps = (S.d.inhalte.wander_tipps || []).filter(tp => score(norm(tp.name + ' ' + L(tp.text) + ' ' + tp.dorf)) > 0).slice(0, 4);
+  const news = (S.d.news || []).map(n => [score(norm(n.t + ' ' + n.sn)), n]).filter(([n]) => n > 0).slice(0, 6).map(([, n]) => n);
+  return {evs, orte, tipps, news, zr, dorf, katHits, q};
+}
+function kiKontext(frage) {
+  const r = suchen(frage); const d = S.d; const z = [];
+  const f = e => `- ${isoDay(e._s)} ${e.ad ? 'ganztägig' : hhmm(e._s)}${e._e && isoDay(e._e) !== isoDay(e._s) ? ' bis ' + isoDay(e._e) : ''} | ${e.t} | ${e.v}${e.p ? ', ' + e.p : ''}${e.o ? ' | Veranstalter: ' + e.o : ''}${e.pr === 'gratis' ? ' | gratis' : e.pw ? ' | ab ' + e.pw + ' €' : ''}${e.x ? ' | ABGESAGT' : ''}${e.u ? ' | ' + e.u : ''}`;
+  z.push(`VERANSTALTUNGEN (${r.zr ? 'im gefragten Zeitraum' : 'Auswahl'}; insgesamt ${d.events.length} in der App):`, ...r.evs.map(f));
+  const w = d.wetter || {}; const o = (w.orte || [])[0];
+  if (w.land) z.push(`WETTER Südtirol: ${w.land.titel}. ${w.land.text} ${w.land.temperaturen}. Entwicklung: ${w.land.entwicklung || ''}`);
+  for (const x of (w.orte || []).slice(0, 7)) z.push(`WETTER ${x.name}: jetzt ${Math.round(x.temp)}°, ${x.text}; ` + (x.tage || []).slice(0, 4).map(t2 => `${t2.datum}: ${t2.text} ${Math.round(t2.min)}/${Math.round(t2.max)}°${t2.schnee ? ', Schnee ' + t2.schnee + ' cm' : ''}`).join('; '));
+  const lw = (d.lawinen || {}).regionen || []; if (lw.length) z.push(`LAWINEN (Euregio, nächstgelegene Regionen): ` + lw.map(r2 => `${r2.name}: Stufe ${r2.max}`).join(', ') + '. ' + ((lw[0].text || {}).de || ''));
+  const pa = (d.paesse || {}).paesse || []; if (pa.length) z.push('PÄSSE: ' + pa.map(x => `${x.name.split(' / ')[0]}: ${x.status === 'frei' ? 'keine Sperre gemeldet' : x.status}${(x.meldungen || []).length ? ' (' + x.meldungen[0] + ')' : ''}`).join('; '));
+  if (S.orte) { const l = S.orte.filter(p => p.k.includes('lift')); if (l.length) z.push(`LIFTE: ${l.filter(p => p.offen).length} von ${l.length} offen.`); }
+  if (r.orte.length) z.push('ORTE/TOUREN/HÜTTEN:', ...r.orte.map(p => `- ${L(p.t)} | ${p.k.join(',')} | ${p.dorf}${p.stufe ? ' | ' + p.stufe : ''}${p.km ? ' | ' + p.km + ' km' : ''}${p.h ? ' | ' + p.h + ' h' : ''}${p.offen != null ? ' | ' + (p.offen ? 'offen' : 'geschlossen') : ''}${p.tel ? ' | Tel ' + p.tel : ''}`));
+  if (r.tipps.length) z.push('WANDER-TIPPS:', ...r.tipps.map(tp => `- ${tp.name} (${tp.dorf}, ${tp.stufe}): ${L(tp.text)}`));
+  if (r.news.length) z.push('NEWS:', ...r.news.map(n => `- ${n.t} (${n.src}) ${n.u}`));
+  const nd = d.notdienst || {}; if ((nd.text || []).length) z.push('NOTDIENST Val Badia: ' + nd.text.join(' / '));
+  return z.join('\n').slice(0, 28000);
+}
+function kiSystem(frage) {
+  const jetzt = new Date();
+  return `Du bist „Val Badia“, der freundliche Assistent einer App fürs Gadertal / Val Badia in Südtirol (Dörfer: Corvara, Calfosch/Kolfuschg, La Ila/Stern, San Ciascian/St. Kassian, Pedraces, Badia/Abtei, La Val/Wengen, San Martin de Tor, Lungiarü, Mareo/Enneberg, Al Plan/St. Vigil).
+Heute ist ${jetzt.toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}, ${hhmm(jetzt)} Uhr.
+Antworte kurz, freundlich und konkret in der Sprache der Frage (Ladinisch, Deutsch, Italienisch oder Englisch). Nutze Aufzählungen für mehrere Termine.
+Nutze zuerst die APP-DATEN unten. Wenn sie nicht reichen oder etwas fehlt (z. B. Öffnungszeiten, Telefonnummern, Hintergründe), nutze die Websuche und nenne die Quellen.
+Bei Terminen immer Datum, Uhrzeit und Ort nennen. Erfinde nichts – wenn du etwas nicht sicher weißt, sag es. Bei Bergtouren, Lawinen und Wetter auf Sicherheit und offizielle Stellen hinweisen; Notruf 112.
+
+APP-DATEN:
+${kiKontext(frage)}`;
+}
+function md(txt) {
+  let h = esc(txt);
+  h = h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\((#\/[\w\/-]+)\)/g, '<a href="$2">$1</a>');
+  h = h.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  h = h.replace(/^#{1,4} (.+)$/gm, '<b>$1</b>').replace(/^[-*•] (.+)$/gm, '<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`);
+  return h.replace(/\n/g, '<br>').replace(/<\/li><br>/g, '</li>').replace(/<ul><br>/g, '<ul>');
+}
+async function kiDirekt(key, messages, system) {
+  const call = async tools => {
+    const body = {model: store.get('kimodell', 'claude-sonnet-5-5'), max_tokens: 1400, system, messages};
+    if (tools) body.tools = [{type: 'web_search_20250305', name: 'web_search', max_uses: 4, user_location: {type: 'approximate', city: 'Corvara', region: 'Südtirol', country: 'IT', timezone: 'Europe/Rome'}}];
+    return fetch('https://api.anthropic.com/v1/messages', {method: 'POST', headers: {'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true'}, body: JSON.stringify(body)});
+  };
+  let r = await call(true); if (r.status === 400) r = await call(false);
+  const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || r.status);
+  const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  const quellen = []; for (const b of j.content || []) for (const c of b.citations || []) if (c.url && !quellen.some(q => q.url === c.url)) quellen.push({url: c.url, titel: c.title || c.url});
+  return {text, quellen: quellen.slice(0, 8)};
+}
+function lokaleAntwort(frage) {
+  const r = suchen(frage); const q = r.q; const teile = []; const L3 = (de, it, en) => S.lang === 'it' ? it : S.lang === 'en' ? en : de;
+  if (/(wetter|meteo|weather|tëmp|temp|regen|schnee|neve|snow)/.test(q)) { const o = ((S.d.wetter || {}).orte || [])[0]; if (o) teile.push(`**${t('wetter')}:** ${o.icon} ${Math.round(o.temp)}° ${o.text} (${o.name}). ` + (o.tage || []).slice(1, 3).map(d => `${wd(new Date(d.datum + 'T12:00'))}: ${d.icon} ${Math.round(d.min)}/${Math.round(d.max)}°`).join(', ')); }
+  if (/(pass|joch|passo|jëuf|ju de)/.test(q)) teile.push(`**${t('paesse')}:** ` + ((S.d.paesse || {}).paesse || []).map(x => `${x.name.split(' / ')[0]}: ${x.status === 'frei' ? L3('keine Sperre gemeldet', 'nessuna chiusura', 'no closure') : x.status}`).join('; '));
+  if (/(lawin|valang|avalanch)/.test(q)) { const lw = (S.d.lawinen || {}).regionen || []; if (lw.length) teile.push(`**${t('lawinen')}:** ${L3('Stufe', 'grado', 'level')} ${Math.max(...lw.map(x => x.max))} – avalanche.report`); }
+  if (r.evs.length && (r.zr || r.dorf || r.katHits.length || /(event|veranstalt|manifest|termin|konzert|fest|was ist los|cosa c|what.?s on|theater|teater|markt)/.test(q) || !teile.length))
+    teile.push(`**${t('nav_events')}:**\n` + r.evs.slice(0, 10).map(e => `- ${fmtDay(e._s)} ${e.ad ? '' : hhmm(e._s)} – [${e.t}](#/termin/${e.id}) (${e._dorf ? dorfName(e._dorf) : e.v})`).join('\n'));
+  if (r.tipps.length) teile.push(`**${L3('Wander-Tipps', 'Consigli', 'Hiking tips')}:**\n` + r.tipps.map(tp => `- ${tp.name} (${tp.dorf}, ${stufeTxt(tp.stufe)})`).join('\n'));
+  if (r.orte.length) teile.push(`**${L3('Orte & Touren', 'Luoghi e percorsi', 'Places & tours')}:**\n` + r.orte.slice(0, 6).map(p => `- [${L(p.t)}](#/ort/${p.id}) (${p.dorf})`).join('\n'));
+  if (r.news.length) teile.push(`**News:**\n` + r.news.slice(0, 4).map(n => `- [${n.t}](${n.u})`).join('\n'));
+  return {text: teile.join('\n\n') || L3('Dazu habe ich in der App nichts gefunden. Versuch es mit anderen Wörtern, z. B. „Konzert Samstag Corvara“.', 'Non ho trovato nulla nell’app.', 'Nothing found in the app.'), quellen: [], lokal: true};
+}
+async function chatFrage(frage) {
+  frage = (frage || '').trim(); if (!frage) return;
+  S.chat.push({role: 'user', content: frage}); renderChat(true);
+  let antwort;
+  const verlauf = S.chat.filter(m => !m.lokal).slice(-10).map(m => ({role: m.role, content: m.content}));
+  try {
+    if (!S.orte) await orteLaden();
+    const system = kiSystem(frage); const key = store.get('kikey', '');
+    if (S.d.ki && !STATISCH) {
+      const r = await fetch('api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages: verlauf, system})});
+      const j = await r.json(); if (!r.ok) throw new Error(j.fehler || r.status); antwort = j;
+    } else if (key) antwort = await kiDirekt(key, verlauf, system);
+    else antwort = lokaleAntwort(frage);
+  } catch (e) {
+    antwort = lokaleAntwort(frage); antwort.text = `⚠️ ${S.lang === 'it' ? 'IA non raggiungibile' : 'KI gerade nicht erreichbar'} (${esc(String(e.message || e).slice(0, 80))}).\n\n` + antwort.text;
+  }
+  S.chat.push({role: 'assistant', content: antwort.text, quellen: antwort.quellen, lokal: !!antwort.lokal});
+  S.chat = S.chat.slice(-30); store.set('chat', S.chat); renderChat();
+}
+function renderChat(denkt) {
+  const el = $('#chatlog'); if (!el) return;
+  const L3 = (de, it, en) => S.lang === 'it' ? it : S.lang === 'en' ? en : de;
+  el.innerHTML = (S.chat.length ? '' : `<div class="empty" style="padding:20px 0"><div class="big">🏔️💬</div>${L3('Frag mich alles übers Tal – Termine, Wetter, Touren, Hütten …', 'Chiedimi tutto sulla valle – eventi, meteo, escursioni …', 'Ask me anything about the valley – events, weather, hikes …')}</div>`) +
+    S.chat.map(m => `<div class="msg ${m.role}">${m.role === 'user' ? esc(m.content) : md(m.content)}${(m.quellen || []).length ? `<div class="qu">${m.quellen.map(q => `<a href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener">${esc(q.titel.slice(0, 50))}</a>`).join('')}</div>` : ''}${m.lokal ? `<div class="small mute" style="margin-top:6px">🔎 ${L3('Suche in der App', 'Ricerca nell’app', 'App search')}</div>` : ''}</div>`).join('') +
+    (denkt ? `<div class="msg assistant denkt"><span></span><span></span><span></span></div>` : '');
+  el.scrollTop = el.scrollHeight; window.scrollTo(0, document.body.scrollHeight);
+}
+route(/^\/chat$/, () => {
+  const L3 = (de, it, en) => S.lang === 'it' ? it : S.lang === 'en' ? en : de;
+  const ki = (S.d.ki && !STATISCH) || store.get('kikey', '');
+  const vorschlaege = [L3('Was ist heute los?', 'Cosa c’è oggi?', 'What’s on today?'), L3('Konzerte am Wochenende', 'Concerti nel weekend', 'Concerts this weekend'), L3('Leichte Wanderung mit Kindern', 'Escursione facile con bambini', 'Easy hike with kids'), L3('Ist das Grödner Joch offen?', 'Il Passo Gardena è aperto?', 'Is the Gardena Pass open?'), L3('Wie wird das Wetter morgen?', 'Che tempo fa domani?', 'Weather tomorrow?'), L3('Hütte mit Rodelbahn', 'Rifugio con slittino', 'Hut with toboggan run')];
+  view(`<div class="row"><h2 class="sec">💬 ${L3('Frag Val Badia', 'Chiedi a Val Badia', 'Ask Val Badia')}</h2><span class="spacer"></span>${S.chat.length ? `<button class="btn klein" onclick="S.chat=[];store.set('chat',[]);renderChat()">🗑</button>` : ''}</div>
+    <p class="small mute" style="margin-top:-6px">${ki ? '🤖 ' + L3('KI mit Websuche', 'IA con ricerca web', 'AI with web search') : `🔎 ${L3('Einfache Suche – für KI-Antworten in den', 'Ricerca semplice – per l’IA vai alle', 'Simple search – for AI answers see')} <a href="#/einstellungen">${t('einstellungen')}</a>`}</p>
+    <div id="chatlog" class="chatlog"></div>
+    <div class="chips" style="margin-top:8px">${vorschlaege.map(v => `<button class="chip" onclick="chatFrage(this.textContent)">${esc(v)}</button>`).join('')}</div>
+    <form class="chatform" onsubmit="event.preventDefault();const i=this.q;chatFrage(i.value);i.value=''"><input class="inp" name="q" autocomplete="off" placeholder="${esc(L3('Frage eingeben …', 'Scrivi una domanda …', 'Type a question …'))}"><button class="btn prim" type="submit">➤</button></form>`);
+  renderChat();
+}, 'mehr');
+function kiSchluesselSpeichern() { const v = ($('#kikey') || {}).value || ''; store.set('kikey', v.trim()); toast(v.trim() ? '🤖 ✓' : '🗑 ✓'); router(); }
 
 /* ================================================================== DESIGN 🎨 */
 const DESIGNS = [
@@ -792,6 +1084,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet
 document.addEventListener('visibilitychange', () => { if (!document.hidden) lokaleErinnerungen(); });
 (async function start() {
   designAnwenden(); heroDeko(); i18nStatic();
+  const fab = document.createElement('a'); fab.href = '#/chat'; fab.className = 'chat-fab'; fab.setAttribute('aria-label', 'Chat'); fab.textContent = '💬'; document.body.appendChild(fab);
+  const fabZeigen = () => { fab.hidden = location.hash === '#/chat'; }; fabZeigen(); window.addEventListener('hashchange', fabZeigen);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   await laden(); i18nStatic(); await router(); lokaleErinnerungen();
   setInterval(lokaleErinnerungen, 60000);

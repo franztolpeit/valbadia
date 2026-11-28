@@ -1,5 +1,5 @@
 /* Service Worker: Offline-Modus, Push, Erinnerungen */
-const V = 'vb-v6';
+const V = 'vb-v8';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_MAX = 1500;
 
@@ -10,11 +10,14 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('vb-v') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-async function networkFirst(req, cacheName) {
+async function networkFirst(req, cacheName, max) {
   const c = await caches.open(cacheName);
   try {
     const r = await fetch(req);
-    if (r.ok) c.put(req, r.clone());
+    if (r.ok || r.type === 'opaque') {
+      c.put(req, r.clone());
+      if (max) c.keys().then(ks => { if (ks.length > max) for (const k of ks.slice(0, ks.length - max)) c.delete(k); });
+    }
     return r;
   } catch (e) {
     const hit = await c.match(req, {ignoreSearch: false});
@@ -47,7 +50,7 @@ self.addEventListener('fetch', e => {
   }
   if (u.hostname.endsWith('tile.openstreetmap.org')) return e.respondWith(cacheFirst(req, 'vb-tiles', TILE_MAX));
   if (u.hostname === 'unpkg.com' || u.hostname.includes('fonts.g')) return e.respondWith(cacheFirst(req, 'vb-lib'));
-  if (req.destination === 'image') return e.respondWith(cacheFirst(req, 'vb-img', 600).catch(() => Response.error()));
+  if (req.destination === 'image') return e.respondWith(networkFirst(req, 'vb-img', 300).catch(() => Response.error()));
 });
 
 self.addEventListener('push', e => {
