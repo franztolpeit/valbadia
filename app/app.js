@@ -107,6 +107,13 @@ function dorfOf(v) {
   return null;
 }
 const dorfName = d => d ? (d[S.lang] || d.de) : '';
+const WX = {0: ['Sereno', 'Clear'], 1: ['Prevalentemente sereno', 'Mostly clear'], 2: ['Parzialmente nuvoloso', 'Partly cloudy'], 3: ['Coperto', 'Overcast'], 45: ['Nebbia', 'Fog'], 48: ['Nebbia', 'Fog'],
+  51: ['Pioviggine', 'Drizzle'], 53: ['Pioviggine', 'Drizzle'], 55: ['Pioviggine', 'Drizzle'], 56: ['Pioviggine gelata', 'Freezing drizzle'], 57: ['Pioviggine gelata', 'Freezing drizzle'],
+  61: ['Pioggia debole', 'Light rain'], 63: ['Pioggia', 'Rain'], 65: ['Pioggia forte', 'Heavy rain'], 66: ['Pioggia gelata', 'Freezing rain'], 67: ['Pioggia gelata', 'Freezing rain'],
+  71: ['Neve debole', 'Light snow'], 73: ['Neve', 'Snow'], 75: ['Neve forte', 'Heavy snow'], 77: ['Nevischio', 'Snow grains'], 80: ['Rovesci', 'Showers'], 81: ['Rovesci', 'Showers'], 82: ['Rovesci forti', 'Heavy showers'],
+  85: ['Rovesci di neve', 'Snow showers'], 86: ['Forti rovesci di neve', 'Heavy snow showers'], 95: ['Temporale', 'Thunderstorm'], 96: ['Temporale con grandine', 'Thunderstorm with hail'], 99: ['Temporale con grandine', 'Thunderstorm with hail']};
+const wxT = (code, de) => (S.lang === 'it' || S.lang === 'en') && WX[code] ? WX[code][S.lang === 'it' ? 0 : 1] : de;
+const titel = e => (e.tl && e.tl[S.lang]) || e.t;
 
 /* ------------------------------------------------------------------ Laden */
 async function laden() {
@@ -120,7 +127,7 @@ async function laden() {
     if (r) { S.d = await r.json(); $('#offline-bar').hidden = false; }
     else S.d = S.d || {events: [], news: [], inhalte: {}, wetter: {}};
   }
-  for (const e of S.d.events) { e._s = new Date(e.s); e._e = e.e ? new Date(e.e) : null; e._dorf = dorfOf(e.v); e._q = norm([e.t, e.v, e.p, e.o, e.d.slice(0, 300)].join(' ')); }
+  for (const e of S.d.events) { e._s = new Date(e.s); e._e = e.e ? new Date(e.e) : null; e._dorf = dorfOf(e.v); e._q = norm([e.t, ...Object.values(e.tl || {}), e.v, e.p, e.o, e.d.slice(0, 300)].join(' ')); }
   heroWetter();
 }
 async function orteLaden() {
@@ -135,7 +142,7 @@ async function orteLaden() {
 function heroDeko() {
   let s = ''; let seed = 7;
   const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  for (let i = 0; i < 70; i++) s += `<circle cx="${(rnd() * 1440).toFixed(0)}" cy="${(rnd() * 170).toFixed(0)}" r="${(rnd() * 1.4 + .3).toFixed(1)}" fill="#fff" opacity="${(rnd() * .7 + .2).toFixed(2)}"/>`;
+  for (let i = 0; i < 90; i++) s += `<circle cx="${(rnd() * 1440).toFixed(0)}" cy="${(rnd() * 190).toFixed(0)}" r="${(rnd() * 1.5 + .3).toFixed(1)}" fill="#fff" style="animation-delay:${(rnd() * 5).toFixed(2)}s;animation-duration:${(rnd() * 4 + 2.5).toFixed(1)}s"/>`;
   $('#stars').innerHTML = s;
   let f = '';
   for (let x = -10; x < 1460; x += 9 + rnd() * 14) {
@@ -147,10 +154,23 @@ function heroDeko() {
 }
 function heroWetter() {
   const o = ((S.d.wetter || {}).orte || [])[0];
-  $('#now-weather').innerHTML = o ? `<div class="t">${esc(o.icon)} ${Math.round(o.temp)}°</div><div class="s">${esc(o.name)} · ${esc(o.text)}</div>` : '';
+  $('#now-weather').innerHTML = o ? `<div class="t">${esc(o.icon)} ${Math.round(o.temp)}°</div><div class="s">${esc(o.name)} · ${esc(wxT(o.code, o.text))}</div>` : '';
   $('#brand-sub').textContent = L((S.d.inhalte.app || {}).untertitel) || t('sub');
 }
+const LANG_KURZ = {ld: 'LAD', de: 'DE', it: 'IT', en: 'EN'};
+function sprachMenue(ev) {
+  if (ev) ev.stopPropagation();
+  const m = $('#lang-menu'); if (!m) return;
+  if (!m.hidden) { m.hidden = true; return; }
+  if (m.parentElement !== document.body) document.body.appendChild(m);
+  const r = $('#lang-btn').getBoundingClientRect();
+  m.style.top = (r.bottom + 8) + 'px'; m.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
+  m.innerHTML = LANGS.map(l => `<button class="${S.lang === l ? 'on' : ''}" onclick="setLang('${l}');$('#lang-menu').hidden=true"><span class="k">${LANG_KURZ[l]}</span>${LANG_NAMES[l]}${S.lang === l ? ' ✓' : ''}</button>`).join('');
+  m.hidden = false;
+}
+document.addEventListener('click', e => { const m = $('#lang-menu'); if (m && !m.hidden && !m.contains(e.target)) m.hidden = true; });
 function i18nStatic() {
+  const lc = $('#lang-code'); if (lc) lc.textContent = LANG_KURZ[S.lang];
   document.documentElement.lang = S.lang === 'ld' ? 'lld' : S.lang;
   document.querySelectorAll('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
 }
@@ -171,7 +191,16 @@ async function router() {
   }
   go('#/');
 }
-function view(html) { const v = $('#view'); v.innerHTML = html; }
+function view(html) { const v = $('#view'); v.innerHTML = html; v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); }
+let parallaxTick = false;
+window.addEventListener('scroll', () => {
+  if (parallaxTick || matchMedia('(prefers-reduced-motion: reduce)').matches) return; parallaxTick = true;
+  requestAnimationFrame(() => {
+    const y = Math.min(window.scrollY, 420); const m = document.querySelector('.mountains'), h = document.querySelector('.hero-inner');
+    if (m) m.style.transform = `translateY(${y * 0.16}px)`; if (h) { h.style.transform = `translateY(${y * 0.32}px)`; h.style.opacity = String(Math.max(0, 1 - y / 300)); }
+    parallaxTick = false;
+  });
+}, {passive: true});
 
 /* ================================================================== VERANSTALTUNGEN */
 function zeitFilter(e) {
@@ -224,7 +253,7 @@ function evCard(e) {
   for (const k of e.k || []) tags.push(`<span class="tag">${KAT_ICON[k] || ''} ${t('kat_' + k)}</span>`);
   return `<article class="ev ${e.x ? 'cancelled' : ''}" style="--c:${esc(e.c)}" onclick="go('#/termin/${esc(e.id)}')">
     <div class="date"><div class="m">${esc(mon(d))}</div><div class="d">${d.getDate()}</div><div class="h">${esc(time)}</div></div>
-    <div class="body"><h3>${esc(e.t)}</h3><div class="meta">${esc([dorf, e.p].filter(Boolean).join(' · '))}</div><div class="tags">${tags.join('')}</div></div>
+    <div class="body"><h3>${esc(titel(e))}</h3><div class="meta">${esc([dorf, e.p].filter(Boolean).join(' · '))}</div><div class="tags">${tags.join('')}</div></div>
     ${safeUrl(e.img) ? `<img class="thumb" loading="lazy" src="${esc(e.img)}" alt="">` : ''}
     <button class="star ${fav ? 'on' : ''}" onclick="event.stopPropagation();toggleFav('${esc(e.id)}',this)" aria-label="${t('merken')}">${fav ? '★' : '☆'}</button>
   </article>`;
@@ -261,13 +290,50 @@ function renderEventList() {
   if (list.length > S.limit) html += `<button class="btn more" onclick="S.limit+=80;renderEventList()">${t('laden_more')} (${list.length - S.limit})</button>`;
   el.innerHTML = `<div class="mute small" style="margin-top:6px">${list.length} ${S.lang === 'it' ? 'eventi' : S.lang === 'en' ? 'events' : S.lang === 'ld' ? 'manifestaziuns' : 'Termine'}</div>` + html;
 }
+
+/* ---- Startseite: Heute im Tal + Highlights */
+const L3 = (de, it, en, ld) => S.lang === 'it' ? it : S.lang === 'en' ? en : S.lang === 'ld' && ld ? ld : de;
+function heuteImTal() {
+  const o = ((S.d.wetter || {}).orte || [])[0];
+  const lw = (S.d.lawinen || {}).regionen || []; const lmax = lw.length ? Math.max(...lw.map(x => x.max || 0)) : 0;
+  const pa = (S.d.paesse || {}).paesse || []; const gesperrt = pa.filter(x => x.status === 'gesperrt').length;
+  const cams = (S.d.webcams || []); const ci = Math.max(0, cams.findIndex(c => camLive(c))); const cam = cams[ci];
+  const heute = S.d.events.filter(e => isoDay(e._s) === isoDay(new Date()) || (e._e && e._s <= new Date() && e._e >= new Date())).length;
+  const lnam = {1: L3('gering', 'debole', 'low'), 2: L3('mäßig', 'moderato', 'moderate'), 3: L3('erheblich', 'marcato', 'considerable'), 4: L3('groß', 'forte', 'high'), 5: L3('sehr groß', 'molto forte', 'very high')};
+  return `<div class="ober">${L3('Heute im Tal', 'Oggi in valle', 'Today in the valley', 'Incö te valada')}</div>
+  <div class="bento">
+    ${o ? `<a class="tile t-wetter" href="#/info"><span class="ic">${esc(o.icon)}</span><span class="lab">${t('wetter')} · ${esc(o.name)}</span>
+      <span class="big">${Math.round(o.temp)}°</span><span class="sub">${esc(wxT(o.code, o.text))}</span>
+      <div class="tage">${(o.tage || []).slice(1, 4).map(d => `<span>${esc(wd(new Date(d.datum + 'T12:00')))} ${esc(d.icon)} ${Math.round(d.max)}°</span>`).join('')}</div></a>` : ''}
+    ${cam ? `<a class="tile t-cam" href="#/webcams" onclick="setTimeout(()=>camGross(${ci}),300)"><img src="${esc(camBild(safeUrl(cam.bild)))}" alt="" onerror="this.style.opacity=.2">${camLive(cam) ? '<b class="live">● LIVE</b>' : ''}
+      <div class="ov"><div class="lab" style="color:rgba(255,255,255,.8)">📷 Webcam</div><b>${esc(cam.name)}</b></div></a>` : ''}
+    <a class="tile t-klein" href="#/"><span class="lab">${L3('Termine', 'Eventi', 'Events', 'Manif.')}</span><span class="big">${heute}</span><span class="sub">${L3('heute', 'oggi', 'today', 'incö')}</span></a>
+    <a class="tile t-klein" href="#/info" id="t-lifte"><span class="lab">${L3('Lifte', 'Impianti', 'Lifts', 'Implanc')}</span><span class="big">…</span><span class="sub">${L3('offen', 'aperti', 'open', 'daurc')}</span></a>
+    ${lw.length ? `<a class="tile t-klein" href="#/info"><span class="lab">${t('lawinen')}</span><span class="big"><span class="stufe s${lmax}" style="display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#fff;font-size:28px">${lmax}</span></span><span class="sub">${esc(lnam[lmax] || '')}</span></a>`
+      : `<a class="tile t-klein" href="#/info"><span class="lab">${t('paesse')}</span><span class="big">${pa.length - gesperrt}/${pa.length}</span><span class="sub">${L3('ohne Sperre', 'senza chiusura', 'no closure')}</span></a>`}
+    <a class="tile t-ki" href="#/chat"><span style="font-size:30px">💬</span><div style="flex:1"><div class="lab">${L3('Frag Val Badia', 'Chiedi a Val Badia', 'Ask Val Badia', 'Dumanda a Val Badia')}</div>
+      <div class="frage">${L3('„Was ist am Wochenende los?“', '«Cosa c’è nel weekend?»', '“What’s on this weekend?”')}</div></div></a>
+  </div>`;
+}
+function highlights() {
+  const jetzt = new Date(); const bis = new Date(+jetzt + 21 * 864e5);
+  const l = S.d.events.filter(e => !e.x && e._s >= new Date(jetzt.toDateString()) && e._s <= bis)
+    .sort((a, b) => (b.hl - a.hl) || (!!b.img - !!a.img) || (a._s - b._s)).slice(0, 10).sort((a, b) => a._s - b._s);
+  if (l.length < 3) return '';
+  return `<div class="ober">${L3('Nicht verpassen', 'Da non perdere', 'Don’t miss', 'Da no perde')}</div><h2 class="sec">✨ Highlights</h2>
+  <div class="hlrow">${l.map(e => `<a class="hlc" href="#/termin/${esc(e.id)}" style="--c:${esc(e.c)}">${safeUrl(e.img) ? `<img loading="lazy" src="${esc(e.img)}" alt="">` : `<span class="muster">${KAT_ICON[(e.k || [])[0]] || '🏔️'}</span>`}
+    <div class="dt"><small>${esc(mon(e._s))}</small><b>${e._s.getDate()}</b></div>
+    <div class="ov"><div class="small" style="opacity:.85">${esc(wd(e._s))} ${e.ad ? '' : hhmm(e._s)} · ${esc(e._dorf ? dorfName(e._dorf) : e.v)}</div><h3>${esc(titel(e))}</h3></div></a>`).join('')}</div>`;
+}
+
 route(/^\/$/, () => {
   const erst = !S.d.stand ? `<div class="card" style="display:flex;gap:14px;align-items:center"><div style="font-size:34px">⏳</div><div><b>${S.lang === 'it' ? 'Primo avvio: raccolgo i dati' : S.lang === 'en' ? 'First start: collecting data' : 'Erster Start: Die App sammelt gerade alle Daten'}</b><div class="small mute">${S.lang === 'it' ? 'Ci vogliono 2–5 minuti, la pagina si aggiorna da sola.' : S.lang === 'en' ? 'This takes 2–5 minutes, the page updates itself.' : 'Das dauert 2–5 Minuten, die Seite aktualisiert sich von selbst.'}</div></div></div>` : '';
   if (!S.d.stand) setTimeout(() => laden().then(() => { if ((location.hash || '#/') === '#/') router(); }), 20000);
-  view(`${erst}${bannerHtml()}<div class="row" style="margin-top:14px"><h2 class="sec" style="margin:8px 0">${t('nav_events')}</h2><span class="spacer"></span>
+  view(`${erst}${heuteImTal()}${bannerHtml()}${highlights()}<div class="row" style="margin-top:14px"><h2 class="sec" style="margin:8px 0">${t('nav_events')}</h2><span class="spacer"></span>
     ${STATISCH ? '' : `<a class="btn klein" href="#/einreichen/termin">＋ ${t('einreichen')}</a>`}</div>
     <div class="filterbar" id="filter"></div><div id="evlist"></div>${foot()}`);
   renderFilter(); renderEventList();
+  orteLaden().then(o => { const t2 = $('#t-lifte'); const l = (o || []).filter(p => p.k.includes('lift')); if (t2 && l.length) t2.querySelector('.big').textContent = `${l.filter(p => p.offen).length}/${l.length}`; else if (t2) t2.querySelector('.big').textContent = '–'; });
 }, 'events');
 
 /* ---- Detail */
@@ -368,7 +434,7 @@ route(/^\/termin\/(.+)$/, id => {
   const verein = (S.d.vereine || []).find(v => e.o && norm(e.o).includes(norm(v.f.name)));
   openSheet(`${safeUrl(e.img) ? `<img class="hero-img" src="${esc(e.img)}" alt="">` : ''}<div class="pad">
     <div class="tags" style="display:flex;gap:6px;flex-wrap:wrap">${e.x ? `<span class="tag x">${t('abgesagt')}</span>` : ''}${(e.k || []).map(k => `<span class="tag">${KAT_ICON[k]} ${t('kat_' + k)}</span>`).join('')}${e.pr === 'gratis' ? `<span class="tag gratis">${t('gratis')}</span>` : ''}</div>
-    <h2>${esc(e.t)}</h2>
+    <h2>${esc(titel(e))}</h2>${titel(e) !== e.t ? `<div class="small mute" style="margin-top:-4px">${esc(e.t)}</div>` : ''}
     <div class="kv"><span>📅</span><b>${esc(wd(e._s, true))}, ${esc(fmtDay(e._s))} ${e._s.getFullYear()}${esc(bis)}</b>
       <span>🕒</span><span>${esc(zeit)}</span>
       ${dorf || e.p ? `<span>📍</span><span>${esc([e.p, dorf].filter(Boolean).join(', '))}</span>` : ''}
@@ -417,7 +483,7 @@ function wetterKarte() {
   const w = S.d.wetter || {}; const orte = w.orte || []; const o = orte[S.wxOrt] || orte[0];
   const land = w.land;
   return `${o ? `<div class="chips ort-tabs">${orte.map((x, i) => `<button class="chip ${i === S.wxOrt ? 'on' : ''}" onclick="S.wxOrt=${i};renderInfo()">${esc(x.name)}</button>`).join('')}</div>
-    <div class="wx-now"><div class="t">${esc(o.icon)} ${Math.round(o.temp)}°</div><div><b>${esc(o.text)}</b><div class="small mute">${S.lang === 'en' ? 'feels like' : S.lang === 'it' ? 'percepita' : 'gefühlt'} ${Math.round(o.gefuehlt)}° · 💨 ${Math.round(o.wind)} km/h${o.hoehe ? ' · ' + Math.round(o.hoehe) + ' m' : ''}</div></div></div>
+    <div class="wx-now"><div class="t">${esc(o.icon)} ${Math.round(o.temp)}°</div><div><b>${esc(wxT(o.code, o.text))}</b><div class="small mute">${S.lang === 'en' ? 'feels like' : S.lang === 'it' ? 'percepita' : 'gefühlt'} ${Math.round(o.gefuehlt)}° · 💨 ${Math.round(o.wind)} km/h${o.hoehe ? ' · ' + Math.round(o.hoehe) + ' m' : ''}</div></div></div>
     <div class="wx-days">${(o.tage || []).map(d => { const dd = new Date(d.datum + 'T12:00'); return `<div class="wx-day"><div class="small mute">${esc(wd(dd))}</div><div class="i">${esc(d.icon)}</div><b>${Math.round(d.max)}°</b><span class="mute">${Math.round(d.min)}°</span>${d.schnee > 0 ? `<div class="small">❄ ${d.schnee}cm</div>` : d.regen > 0.4 ? `<div class="small">💧${Math.round(d.regen)}mm</div>` : ''}</div>`; }).join('')}</div>` : ''}
     ${land ? `<div style="margin-top:14px"><b>${esc(land.titel)}</b><p class="small" style="margin:4px 0">${esc(land.text)} ${esc(land.temperaturen)}</p><p class="small mute" style="margin:0">${esc(land.entwicklung || '')}</p><p class="small mute">Landeswetterdienst Südtirol${land.zuverlaessigkeit ? ' · ' + esc(land.zuverlaessigkeit) + ' %' : ''}</p></div>` : ''}`;
 }
@@ -514,17 +580,26 @@ route(/^\/info$/, renderInfo, 'info');
 /* ================================================================== WEBCAMS */
 const camBild = u => u + (u.includes('?') ? '&' : '?') + '_vb=' + Math.floor(Date.now() / 300000);
 const WC_TABS = ['Corvara', 'Colfosco', 'La Villa', 'San Cassiano', 'Badia', 'La Val', 'Betriebe', 'Weitere'];
+const camLive = c => /^https:\/\/(webtv\.feratel\.com\/webtv\/|www\.whatsupcams\.com\/wgt\/|www\.foto-webcam\.eu\/webcam\/)/.test(c.stream || '');
 function camKachel(c, i) {
-  return `<button class="cam" style="border:0;padding:0" onclick="camGross(${i})"><img loading="lazy" src="${esc(camBild(safeUrl(c.bild)))}" alt="" onerror="this.style.opacity=.15"><span>${esc(c.name)}</span></button>`;
+  return `<button class="cam" style="border:0;padding:0" onclick="camGross(${i})"><img loading="lazy" src="${esc(camBild(safeUrl(c.bild)))}" alt="" onerror="this.style.opacity=.15">${camLive(c) ? '<b class="live">● LIVE</b>' : ''}<span>${esc(c.name)}</span></button>`;
 }
 function camListe() { return (S.d.webcams || []).map((c, i) => Object.assign({_i: i}, c)); }
+function camPlayer(i) {
+  const c = (S.d.webcams || [])[i]; const box = $('#campl'); if (!c || !box) return;
+  box.innerHTML = `<iframe src="${esc(c.stream)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+  const b = $('#camlivebtn'); if (b) b.hidden = true;
+}
 function camGross(i) {
   const c = (S.d.webcams || [])[i]; if (!c) return;
+  const L3 = (de, it, en) => S.lang === 'it' ? it : S.lang === 'en' ? en : de;
+  const live = camLive(c);
   openSheet(`<div class="pad"><h2>📷 ${esc(c.name)}</h2>${c.text ? `<p class="mute small">${esc(c.text)}</p>` : ''}
-    <img id="camgross" src="${esc(camBild(safeUrl(c.bild)))}" alt="" style="width:100%;border-radius:16px;background:#223">
-    <div class="actions">${safeUrl(c.stream) ? `<a class="btn prim" href="${esc(c.stream)}" target="_blank" rel="noopener">▶ Live / Zeitraffer</a>` : ''}
-    <button class="btn" onclick="document.getElementById('camgross').src='${esc(safeUrl(c.bild))}'+('${esc(c.bild)}'.includes('?')?'&':'?')+'_vb='+Date.now()">↻</button></div>
-    <p class="small mute">${esc(c.quelle || 'Open Data Hub')} · ${esc(c.dorf || '')}</p></div>`);
+    <div id="campl" class="campl"><img id="camgross" src="${esc(camBild(safeUrl(c.bild)))}" alt="">${live ? `<button id="camlivebtn" class="campl-play" onclick="camPlayer(${i})">▶<small>LIVE</small></button>` : ''}</div>
+    <div class="actions">${live ? `<button class="btn prim" onclick="camPlayer(${i})">▶ ${L3('Live ansehen', 'Guarda live', 'Watch live')}</button>` : ''}
+    ${safeUrl(c.stream) ? `<a class="btn" href="${esc(c.stream)}" target="_blank" rel="noopener">↗ ${live ? L3('Im Browser', 'Nel browser', 'In browser') : L3('Live beim Anbieter', 'Live sul sito', 'Live on provider site')}</a>` : ''}
+    <button class="btn" onclick="camGross(${i})">↻</button></div>
+    <p class="small mute">${esc(c.quelle || 'Open Data Hub')} · ${esc(c.dorf || '')}${live ? ' · ' + L3('Live-Bild, Zeitraffer und Archiv im Player', 'live, timelapse e archivio nel player', 'live, timelapse and archive in the player') : ''}</p></div>`);
 }
 route(/^\/webcams$/, () => {
   const alle = camListe(); const tab = store.get('camTab', 'Alle');
@@ -1084,7 +1159,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet
 document.addEventListener('visibilitychange', () => { if (!document.hidden) lokaleErinnerungen(); });
 (async function start() {
   designAnwenden(); heroDeko(); i18nStatic();
-  const fab = document.createElement('a'); fab.href = '#/chat'; fab.className = 'chat-fab'; fab.setAttribute('aria-label', 'Chat'); fab.textContent = '💬'; document.body.appendChild(fab);
+  const fab = document.createElement('a'); fab.href = '#/chat'; fab.className = 'chat-fab'; fab.setAttribute('aria-label', 'Chat'); fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8 8 0 0 1-11.6 7.1L3.5 20.5l1.4-4.6A8 8 0 1 1 20.5 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6"/></svg>'; document.body.appendChild(fab);
   const fabZeigen = () => { fab.hidden = location.hash === '#/chat'; }; fabZeigen(); window.addEventListener('hashchange', fabZeigen);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   await laden(); i18nStatic(); await router(); lokaleErinnerungen();

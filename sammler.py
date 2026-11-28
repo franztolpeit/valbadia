@@ -530,10 +530,13 @@ def odh_items_to_events(items, langs, start_limit, end_limit):
         for start, end, all_day, canc in occ:
             if (end or start) < start_limit or start > end_limit:
                 continue
-            events.append(make_event(title, start, "Open Data Hub Südtirol", end=end, all_day=all_day,
-                                     place=place, village=village or municipality, description=desc,
-                                     url=url, cancelled=canc, organizer=contact.get("CompanyName") or "",
-                                     image=img))
+            ev = make_event(title, start, "Open Data Hub Südtirol", end=end, all_day=all_day,
+                            place=place, village=village or municipality, description=desc,
+                            url=url, cancelled=canc, organizer=contact.get("CompanyName") or "",
+                            image=img)
+            tl = {l: (details.get(l) or {}).get("Title") for l in ("de", "it", "en", "ld")}
+            ev["tl"] = {l: v.strip() for l, v in tl.items() if v and v.strip()}
+            events.append(ev)
     return events
 
 
@@ -819,6 +822,7 @@ def manif_events(items, s, e):
                         place=x.get("localita") or x.get("address_map") or "", description=desc, url=url,
                         organizer=x.get("union") or "", image=x.get("image") or "",
                         category=x.get("argoment") or x.get("category") or "")
+        ev["tl"] = {"ld": titel}
         hint = MANIF_KAT.get(x.get("argoment")) or MANIF_KAT.get(x.get("category"))
         if hint:
             ev["kat_hint"] = hint
@@ -1023,7 +1027,7 @@ def collect_weather(cfg):
                              "auf": ((dy.get("sunrise") or [""])[i] or "")[11:16],
                              "unter": ((dy.get("sunset") or [""])[i] or "")[11:16]})
             code = cur.get("weather_code")
-            w["orte"].append({"name": name, "temp": cur.get("temperature_2m"),
+            w["orte"].append({"name": name, "temp": cur.get("temperature_2m"), "code": code,
                               "gefuehlt": cur.get("apparent_temperature"), "wind": cur.get("wind_speed_10m"),
                               "icon": WMO.get(code, ("•", ""))[0], "text": WMO.get(code, ("", "–"))[1],
                               "tage": days, "hoehe": d.get("elevation")})
@@ -1306,6 +1310,8 @@ def dedupe(events):
             for f in ("description", "url", "place", "village", "image", "organizer", "end", "category"):
                 if not hit.get(f) and ev.get(f):
                     hit[f] = ev[f]
+            if ev.get("tl"):
+                hit["tl"] = {**ev["tl"], **(hit.get("tl") or {})}
             if hit["all_day"] and not ev["all_day"]:
                 hit["start"], hit["all_day"] = ev["start"], False
             hit["cancelled"] = hit["cancelled"] or ev["cancelled"]

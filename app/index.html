@@ -30,6 +30,7 @@ document.documentElement.dataset.theme=t;document.documentElement.dataset.ui=d?'
   <header class="hero" id="hero">
     <div class="hero-fade"></div>
     <div class="sky"></div>
+    <div class="glow"></div>
     <svg class="stars" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true" id="stars"></svg>
     <svg class="mountains" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
@@ -80,6 +81,8 @@ document.documentElement.dataset.theme=t;document.documentElement.dataset.ui=d?'
       </g>
       <!-- Almwiesen / Hügel vorne -->
       <path style="fill:var(--hill)" d="M0 370 C120 346 220 360 330 352 C450 344 560 366 690 358 C820 350 930 364 1060 352 C1190 342 1320 360 1440 350 L1440 420 L0 420Z"/>
+      <ellipse class="mist m1" cx="420" cy="300" rx="520" ry="26"/>
+      <ellipse class="mist m2" cx="1100" cy="318" rx="460" ry="22"/>
       <g id="forest" style="fill:var(--forest)"></g>
       <text x="1420" y="336" text-anchor="end" fill="#fff" fill-opacity=".6" font-family="Inter,system-ui,sans-serif" font-size="12" letter-spacing="2">SAS DLA CRUSC · 2907 m</text>
     </svg>
@@ -91,17 +94,21 @@ document.documentElement.dataset.theme=t;document.documentElement.dataset.ui=d?'
       </div>
       <div class="hero-actions">
         <button class="now-weather" id="now-weather" onclick="go('#/info')" aria-label="Wetter"></button>
-        <button class="design-btn" onclick="designWahl()" aria-label="Design wählen" title="Design">🎨</button>
+        <div class="hero-btns">
+          <button class="design-btn lang-btn" id="lang-btn" onclick="sprachMenue(event)" aria-label="Sprache" title="Sprache / Lingaz / Lingua / Language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5z"/></svg><b id="lang-code">DE</b></button>
+          <button class="design-btn" onclick="designWahl()" aria-label="Design wählen" title="Design"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 2-.8 2-1.8 0-1.4-1.3-1.6-1.3-2.8 0-1 .8-1.6 1.8-1.6h2.3a4 4 0 0 0 4-4C20.8 6.6 16.8 3.5 12 3.5z"/><circle cx="7.6" cy="11.3" r="1.2" fill="currentColor"/><circle cx="10" cy="7.4" r="1.2" fill="currentColor"/><circle cx="14.6" cy="7.4" r="1.2" fill="currentColor"/></svg></button>
+        </div>
+        <div id="lang-menu" class="lang-menu" hidden></div>
       </div>
     </div>
   </header>
 
   <nav class="tabs" id="tabs" aria-label="Hauptnavigation">
-    <a href="#/" data-tab="events"><span class="ic">📅</span><span data-i="nav_events">Manifestaziuns</span></a>
-    <a href="#/info" data-tab="info"><span class="ic">⛅</span><span data-i="nav_info">Al dé</span></a>
-    <a href="#/freizeit" data-tab="freizeit"><span class="ic">🥾</span><span data-i="nav_freizeit">Fora</span></a>
-    <a href="#/news" data-tab="news"><span class="ic">📰</span><span data-i="nav_news">Atualité</span></a>
-    <a href="#/mehr" data-tab="mehr"><span class="ic">☰</span><span data-i="nav_mehr">Deplü</span></a>
+    <a href="#/" data-tab="events"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1.1" fill="currentColor"/><circle cx="12" cy="14.5" r="1.1" fill="currentColor"/></svg></span><span data-i="nav_events">Manifestaziuns</span></a>
+    <a href="#/info" data-tab="info"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M9 2.5v1.3M3 8.5h1.3M4.8 4.3l.9.9M13.2 4.3l-.9.9"/><path d="M7.5 19.5h9.8a3.7 3.7 0 0 0 .3-7.4 5 5 0 0 0-9.6 1.1A3.2 3.2 0 0 0 7.5 19.5z"/></svg></span><span data-i="nav_info">Al dé</span></a>
+    <a href="#/freizeit" data-tab="freizeit"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5 8.5 9l3.5 5.5 2.5-3.5 7 8.5z"/><path d="M8.5 9l1.6 2.5"/><circle cx="17.5" cy="5.5" r="1.8"/></svg></span><span data-i="nav_freizeit">Fora</span></a>
+    <a href="#/news" data-tab="news"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="14" height="15" rx="2.5"/><path d="M17 8.5h2.5a1.5 1.5 0 0 1 1.5 1.5v7.5a2 2 0 0 1-2 2H7"/><path d="M6.5 8.5h7M6.5 12h7M6.5 15.5h4"/></svg></span><span data-i="nav_news">Atualité</span></a>
+    <a href="#/mehr" data-tab="mehr"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><circle cx="16.75" cy="16.75" r="3.25"/></svg></span><span data-i="nav_mehr">Deplü</span></a>
   </nav>
 
   <main id="view" tabindex="-1"></main>

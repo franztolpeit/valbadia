@@ -204,7 +204,8 @@ def ev_kompakt(ev):
             "o": ev.get("organizer", ""), "d": (ev.get("description") or "")[:900], "u": ev.get("url", ""),
             "x": ev.get("cancelled", False), "img": ev.get("image", ""), "src": ev.get("sources", []),
             "c": ev.get("farbe") or S.dorf_farbe(ev.get("village", "")), "k": ev.get("kat", []),
-            "pr": ev.get("preis", ""), "pw": ev.get("preis_wert"), "hl": ev.get("hervorgehoben", False)}
+            "pr": ev.get("preis", ""), "pw": ev.get("preis_wert"), "hl": ev.get("hervorgehoben", False),
+            "tl": {k: v for k, v in (ev.get("tl") or {}).items() if v and v != ev["title"]}}
 
 
 def eingereichte_events(c):
