@@ -1,0 +1,162 @@
+{
+  "_hinweis": "Redaktionelle Inhalte der App. Bearbeiten ueber die Verwaltung (/admin) oder hier. Texte mit 'pruefen': true bitte von Muttersprachlern / der Gemeinde kontrollieren lassen.",
+
+  "grosse_events": [
+    {
+      "id": "gran-risa",
+      "name": {"de": "Ski-Weltcup Gran Risa", "it": "Coppa del Mondo di sci Gran Risa", "en": "Ski World Cup Gran Risa", "ld": "Copa dl Monn Gran Risa"},
+      "von": "2026-12-19", "bis": "2026-12-21",
+      "ort": "La Ila / La Villa – Gran Risa",
+      "farbe": "#c0394f", "symbol": "⛷️",
+      "text": {
+        "de": "Die Gran Risa in La Ila gilt als einer der schwierigsten Riesentorlauf-Hänge im Weltcup. 2026 fahren die Herren am 20. Dezember den Riesentorlauf und am 21. Dezember den Slalom. Rund um die Rennen gibt es Rahmenprogramm, Opening-Party und Public Viewing im Zielraum.",
+        "it": "La Gran Risa a La Villa è una delle piste di slalom gigante più impegnative della Coppa del Mondo. Nel 2026 gli uomini gareggiano il 20 dicembre nel gigante e il 21 dicembre nello slalom, con programma di contorno nell'area d'arrivo.",
+        "en": "The Gran Risa in La Villa is one of the toughest giant slalom slopes on the World Cup tour. In 2026 the men race the giant slalom on 20 December and the slalom on 21 December, with side events in the finish area."
+      },
+      "programm": [
+        {"datum": "2026-12-19", "text": "Opening / Rahmenprogramm"},
+        {"datum": "2026-12-20", "text": "Riesentorlauf Herren"},
+        {"datum": "2026-12-21", "text": "Slalom Herren"}
+      ],
+      "stichworte": ["gran risa", "weltcup", "world cup", "coppa del mondo", "skiworldcup"],
+      "link": "https://www.altabadia.org/de/ski"
+    },
+    {
+      "id": "maratona",
+      "name": {"de": "Maratona dles Dolomites", "it": "Maratona dles Dolomites", "en": "Maratona dles Dolomites", "ld": "Maratona dles Dolomites"},
+      "von": "2027-07-04", "bis": "2027-07-04",
+      "ort": "Start La Ila / La Villa, Ziel Corvara",
+      "farbe": "#2f7fb8", "symbol": "🚴",
+      "text": {
+        "de": "Das größte Rennrad-Event der Dolomiten feiert 2027 seine 40. Ausgabe – Motto „Müjiga“ (ladinisch für Musik). Start um 6:30 Uhr in La Ila; die Pässe rund um die Sella sind für Autos gesperrt. Startplätze werden zum Teil verlost.",
+        "it": "La più grande granfondo delle Dolomiti festeggia nel 2027 la 40ª edizione con il tema „Müjiga“ (musica in ladino). Partenza alle 6:30 a La Villa; i passi sono chiusi al traffico.",
+        "en": "The Dolomites' biggest road cycling event celebrates its 40th edition in 2027 with the theme 'Müjiga' (Ladin for music). Start at 6:30 am in La Villa; the passes are closed to cars."
+      },
+      "programm": [
+        {"datum": "2027-07-04", "text": "40. Maratona dles Dolomites – Start 6:30 Uhr"}
+      ],
+      "hinweis_verkehr": "Am Renntag sind die Dolomitenpässe rund um die Sella und weitere Straßen im Tal gesperrt.",
+      "stichworte": ["maratona"],
+      "link": "https://www.maratona.it"
+    },
+    {
+      "id": "sellaronda-bike-day",
+      "name": {"de": "Sellaronda Bike Day", "it": "Sellaronda Bike Day", "en": "Sellaronda Bike Day", "ld": "Sellaronda Bike Day"},
+      "von": "2027-06-05", "bis": "2027-09-11",
+      "termine": ["2027-06-05", "2027-09-11"],
+      "ort": "Corvara – Pässe rund um die Sella",
+      "farbe": "#2b9a77", "symbol": "🚲",
+      "text": {
+        "de": "Zweimal im Jahr gehören Grödner Joch, Sellajoch, Pordoijoch und Campolongo von 9 bis 16 Uhr nur den Radfahrern. Kein Rennen, keine Anmeldung, Teilnahme frei. Runde ca. 53 km, gegen den Uhrzeigersinn.",
+        "it": "Due volte all'anno Passo Gardena, Sella, Pordoi e Campolongo sono riservati alle bici dalle 9 alle 16. Nessuna gara, partecipazione libera senza iscrizione.",
+        "en": "Twice a year the Gardena, Sella, Pordoi and Campolongo passes are reserved for cyclists from 9 am to 4 pm. Not a race, free, no registration."
+      },
+      "programm": [
+        {"datum": "2027-06-05", "text": "Sellaronda Bike Day (Sommeranfang), 9–16 Uhr"},
+        {"datum": "2027-09-11", "text": "Sellaronda Bike Day (Sommerende), 9–16 Uhr"}
+      ],
+      "hinweis_verkehr": "Pässe von 9 bis 16 Uhr für Autos und Motorräder gesperrt.",
+      "stichworte": ["sellaronda"],
+      "link": "https://www.altabadia.org/de/sommer-urlaub-suedtirol/radfahren/sellaronda-bike-day.html"
+    },
+    {
+      "id": "pilgerfahrt-saeben",
+      "name": {"de": "Ladinische Wallfahrt nach Säben", "it": "Pellegrinaggio ladino a Sabiona", "en": "Ladin pilgrimage to Säben", "ld": "Pelegrinaje a Sabiun"},
+      "von": "2027-06-10", "bis": "2027-06-12",
+      "ort": "Gadertal – Villnöss – Klausen",
+      "farbe": "#9b7a2f", "symbol": "⛪",
+      "pruefen": true,
+      "text": {
+        "de": "Alle drei Jahre Mitte Juni ziehen Männer aus den Pfarreien des Gadertals singend und betend über die Dolomitenjöcher nach Villnöss und weiter zum Kloster Säben – eine der größten Wallfahrten Südtirols.",
+        "it": "Ogni tre anni, a metà giugno, gli uomini delle parrocchie della Val Badia attraversano a piedi i passi dolomitici fino al monastero di Sabiona.",
+        "en": "Every three years in mid-June, men from the Gadertal parishes walk over the Dolomite passes to Säben Abbey, singing and praying."
+      },
+      "stichworte": ["säben", "sabiona", "wallfahrt", "pelegrin"],
+      "link": ""
+    }
+  ],
+
+  "kultur": {
+    "sagen": [
+      {
+        "titel": {"de": "Das Reich der Fanes", "it": "Il regno dei Fanes", "en": "The Kingdom of Fanes", "ld": "Le Rëgn de Fanes"},
+        "text": {
+          "de": "Auf der weiten Hochfläche von Fanes, so erzählen die Alten, lag einst ein Königreich, das mit den Murmeltieren im Bund stand. Die Königstochter Dolasilla zog in silberner Rüstung und mit Pfeilen, die nie ihr Ziel verfehlten, in die Schlacht und schützte das Volk. Doch der König tauschte das Glück seines Volkes gegen Gold und Macht und verriet es an die Feinde. Das Reich ging unter. Die letzten Fanes zogen sich mit den Murmeltieren ins Innere der Berge zurück – dort warten sie bis heute auf die „verheißene Zeit“, in der die silbernen Trompeten erklingen und ihr Reich wieder aufersteht.",
+          "it": "Sull'altopiano di Fanes, raccontano gli anziani, sorgeva un regno alleato con le marmotte. La principessa Dolasilla combatteva con un'armatura d'argento e frecce infallibili. Ma il re tradì il suo popolo per l'oro e il potere, e il regno cadde. Gli ultimi Fanes si ritirarono con le marmotte dentro la montagna, dove attendono il „tempo promesso“ in cui suoneranno le trombe d'argento.",
+          "en": "On the high plateau of Fanes, the elders say, there once was a kingdom allied with the marmots. Princess Dolasilla rode into battle in silver armour with arrows that never missed. But the king betrayed his people for gold and power, and the kingdom fell. The last Fanes withdrew with the marmots into the mountain, where they still wait for the 'promised time' when the silver trumpets will sound."
+        },
+        "ort": "Naturpark Fanes-Sennes-Prags"
+      },
+      {
+        "titel": {"de": "Ganes und Salvans", "it": "Ganes e Salvans", "en": "Ganes and Salvans", "ld": "Ganes y Salvans"},
+        "text": {
+          "de": "In vielen ladinischen Sagen leben in Wäldern und an Quellen die Ganes – geheimnisvolle Frauen, die mit dem Wasser verbunden sind – und die Salvans, wilde Waldmenschen. Sie gelten als scheu und weise; wer ihnen mit Respekt begegnete, dem halfen sie, wer sie verspottete, dem brachten sie Unglück.",
+          "it": "Nelle leggende ladine i boschi e le sorgenti sono abitati dalle Ganes, donne misteriose legate all'acqua, e dai Salvans, uomini selvatici del bosco: aiutano chi li rispetta e puniscono chi li deride.",
+          "en": "Ladin legends tell of the Ganes, mysterious women linked to springs and water, and the Salvans, wild people of the woods. They help those who treat them with respect and punish those who mock them."
+        },
+        "ort": "Ganze Ladinia"
+      }
+    ],
+    "traditionen": [
+      {"titel": {"de": "Rait de San Linert – Leonardiritt", "it": "Rait de San Linert – cavalcata di San Leonardo", "en": "Rait de San Linert – St. Leonard's ride", "ld": "Rait de San Linert"},
+       "text": {"de": "Anfang November reiten geschmückte Pferde und Reiter in Badia zur Kirche San Linert und werden gesegnet.", "it": "A inizio novembre cavalli e cavalieri addobbati salgono a Badia alla chiesa di San Leonardo per la benedizione.", "en": "In early November decorated horses and riders ride to the church of San Linert in Badia for a blessing."},
+       "wann": "November", "ort": "Badia"},
+      {"titel": {"de": "San Micurá – der Nikolaus kommt", "it": "San Micurá – arriva San Nicolò", "en": "San Micurá – St. Nicholas visits", "ld": "San Micurá"},
+       "text": {"de": "Am 5. und 6. Dezember besucht San Micurá die Dörfer und beschenkt die Kinder.", "it": "Il 5 e 6 dicembre San Micurá visita i paesi e porta doni ai bambini.", "en": "On 5 and 6 December San Micurá visits the villages and brings gifts to the children."},
+       "wann": "5./6. Dezember", "ort": "alle Dörfer"},
+      {"titel": {"de": "Adöm te plaza – gemeinsam auf dem Dorfplatz", "it": "Adöm te plaza – insieme in piazza", "en": "Adöm te plaza – together on the square", "ld": "Adöm te plaza"},
+       "text": {"de": "In der Adventszeit treffen sich Einheimische und Gäste auf den Dorfplätzen zu Musik, Glühwein und Weihnachtsstimmung.", "it": "Durante l'Avvento locali e ospiti si ritrovano nelle piazze per musica e atmosfera natalizia.", "en": "During Advent locals and guests meet on the village squares for music and Christmas atmosphere."},
+       "wann": "Advent", "ort": "Badia, La Val, San Ciascian, Calfosch, La Ila"}
+    ],
+    "sprachkarten": [
+      {"ld": "Bun dé", "de": "Guten Tag", "it": "Buongiorno", "en": "Good day"},
+      {"ld": "Giulan", "de": "Danke", "it": "Grazie", "en": "Thank you"},
+      {"ld": "Manifestaziuns", "de": "Veranstaltungen", "it": "Manifestazioni", "en": "Events"},
+      {"ld": "Calënder", "de": "Kalender", "it": "Calendario", "en": "Calendar"},
+      {"ld": "Müjiga", "de": "Musik", "it": "Musica", "en": "Music"},
+      {"ld": "Marcé da Nadé", "de": "Weihnachtsmarkt", "it": "Mercatino di Natale", "en": "Christmas market"},
+      {"ld": "Adöm te plaza", "de": "Gemeinsam auf dem Platz", "it": "Insieme in piazza", "en": "Together on the square"},
+      {"ld": "Nosc lingaz, nosc tesur", "de": "Unsere Sprache, unser Schatz", "it": "La nostra lingua, il nostro tesoro", "en": "Our language, our treasure"},
+      {"ld": "Sonns y tradiziuns", "de": "Klänge und Traditionen", "it": "Suoni e tradizioni", "en": "Sounds and traditions"},
+      {"ld": "Momënc ladins", "de": "Ladinische Momente", "it": "Momenti ladini", "en": "Ladin moments"},
+      {"ld": "San Micurá", "de": "Heiliger Nikolaus", "it": "San Nicolò", "en": "St. Nicholas"},
+      {"ld": "Cianté y soné sön munt", "de": "Singen und Spielen auf der Alm", "it": "Cantare e suonare in malga", "en": "Singing and playing on the mountain"}
+    ],
+    "sprachkarten_pruefen": true
+  },
+
+  "notrufnummern": [
+    {"name": {"de": "Notruf (Rettung, Feuerwehr, Polizei, Bergrettung)", "it": "Numero unico di emergenza", "en": "Emergency (all services)", "ld": "Numer de emergënza"}, "nummer": "112"}
+  ],
+
+  "gemeinden": [
+    {"name": "Badia / Abtei", "amt": {"adresse": "", "tel": "", "web": "", "zeiten": ""}, "recyclinghof": {"adresse": "", "zeiten": ""}},
+    {"name": "Corvara", "amt": {"adresse": "", "tel": "", "web": "", "zeiten": ""}, "recyclinghof": {"adresse": "", "zeiten": ""}},
+    {"name": "La Val / Wengen", "amt": {"adresse": "", "tel": "", "web": "", "zeiten": ""}, "recyclinghof": {"adresse": "", "zeiten": ""}},
+    {"name": "San Martin de Tor", "amt": {"adresse": "", "tel": "", "web": "", "zeiten": ""}, "recyclinghof": {"adresse": "", "zeiten": ""}},
+    {"name": "Mareo / Enneberg", "amt": {"adresse": "", "tel": "", "web": "", "zeiten": ""}, "recyclinghof": {"adresse": "", "zeiten": ""}}
+  ],
+
+  "muellkalender": {
+    "_hilfe": "Je Gemeinde/Zone: 'regeln' fuer woechentliche Abholung (wochentag 0=Mo … 6=So, alle=1 jede Woche, 2 = alle zwei Wochen ab 'ab') und/oder feste 'termine'.",
+    "zonen": []
+  },
+
+  "geschaefte": [],
+  "parkplaetze": [],
+  "hoflaeden": [],
+
+  "schlechtwetter_fix": [
+    {"name": "Museum Ladin Ciastel de Tor", "dorf": "San Martin de Tor", "text": {"de": "Museum zur ladinischen Kultur im Schloss Thurn. Geöffnet 1. Mai bis 1. November, Di–So 10–18 Uhr.", "it": "Museo della cultura ladina nel castello. Aperto 1 maggio – 1 novembre, mar–dom 10–18.", "en": "Museum of Ladin culture in Thurn castle. Open 1 May – 1 November, Tue–Sun 10am–6pm."}, "web": "https://museumladin.it"},
+    {"name": "Museum Ladin Ursus ladinicus", "dorf": "San Ciascian", "text": {"de": "Museum zum Höhlenbären aus den Conturines. Eigene Winteröffnungszeiten – bitte auf der Website prüfen.", "it": "Museo dell'orso delle caverne delle Conturines. Orari invernali sul sito.", "en": "Cave bear museum. Winter opening times on the website."}, "web": "https://museumladin.it"}
+  ],
+
+  "sponsoren": [],
+
+  "app": {
+    "name": "Val Badia",
+    "untertitel": {"ld": "La valada te na app", "de": "Das Gadertal in einer App", "it": "La Val Badia in un'app", "en": "The Gadertal in one app"},
+    "untertitel_pruefen": true,
+    "kontakt": ""
+  }
+}

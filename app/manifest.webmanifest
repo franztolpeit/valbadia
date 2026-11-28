@@ -1,0 +1,25 @@
+{
+  "name": "Val Badia – Gadertal",
+  "short_name": "Val Badia",
+  "description": "Veranstaltungen, Wetter, Lawinen, Lifte, Pässe, Busse, Hütten, Touren, News und Community im Gadertal.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#141b30",
+  "theme_color": "#1b2340",
+  "lang": "de",
+  "categories": ["travel", "lifestyle", "news", "weather"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ],
+  "shortcuts": [
+    {"name": "Veranstaltungen heute", "url": "./#/", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Wetter & Lawinen", "url": "./#/info", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Termin eintragen", "url": "./#/einreichen/termin", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}

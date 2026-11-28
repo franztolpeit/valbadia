@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Val Badia</title>
+<meta name="description" content="Das Gadertal in einer App: Veranstaltungen, Wetter, Lawinen, Lifte, Pässe, Busse, Hütten, Touren, News und Community.">
+<meta name="theme-color" content="#1b2340">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Val Badia">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+(function(){try{var t=JSON.parse(localStorage.getItem('vb_design')||'"auto"'),u=JSON.parse(localStorage.getItem('vb_ui')||'"system"');
+var h=new Date().getHours(),m=new Date().getMonth();
+if(t==='auto')t=(h>=20||h<6)?'nacht':(h>=16||h<8)?'enrosadira':(m<=2||m===11)?'winter':'tag';
+var d=u==='dunkel'||(u==='system'&&(t==='nacht'||matchMedia('(prefers-color-scheme: dark)').matches));
+document.documentElement.dataset.theme=t;document.documentElement.dataset.ui=d?'dark':'light';}catch(e){}})();
+</script>
+</head>
+<body>
+<div id="app">
+  <header class="hero" id="hero">
+    <div class="hero-fade"></div>
+    <div class="sky"></div>
+    <svg class="stars" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true" id="stars"></svg>
+    <svg class="mountains" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--r1)"/><stop offset=".35" style="stop-color:var(--r2)"/>
+          <stop offset=".75" style="stop-color:var(--r3)"/><stop offset="1" style="stop-color:var(--r4)"/>
+        </linearGradient>
+        <linearGradient id="rockShade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--rs1)"/><stop offset="1" style="stop-color:var(--rs2)"/>
+        </linearGradient>
+        <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--far1)"/><stop offset="1" style="stop-color:var(--far2)"/>
+        </linearGradient>
+        <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff2ea"/><stop offset="1" stop-color="#f7c9bb" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <!-- ferne Kette -->
+      <path fill="url(#far)" opacity=".55" d="M0 300 L60 250 L110 268 L170 215 L230 250 L300 205 L360 240 L420 222 L470 190 L540 236 L600 214 L660 250 L720 232 L780 196 L850 238 L910 226 L980 255 L1040 214 L1110 246 L1170 205 L1240 238 L1300 222 L1360 252 L1440 230 L1440 420 L0 420Z"/>
+      <!-- Seitliche Berge (Sella/Puez im Westen, Fanes im Osten), niedriger -->
+      <path fill="url(#rockShade)" opacity=".85" d="M0 300 L50 282 L90 262 L118 232 L132 236 L150 206 L168 212 L190 250 L230 268 L280 286 L330 300 L330 420 L0 420Z"/>
+      <path fill="url(#rockShade)" opacity=".8" d="M1180 290 L1230 262 L1262 240 L1290 214 L1310 220 L1334 196 L1352 204 L1380 240 L1410 256 L1440 262 L1440 420 L1180 420Z"/>
+
+      <!-- SAS DLA CRUSC / Heiligkreuzkofel: lange senkrechte Wand, links L'Ciaval, rechts Sas dles Diesc -->
+      <path fill="url(#rock)" d="M150 420 L190 370 L250 340 L300 318 L340 300 L372 282 L398 258 L420 240 L440 222 L456 206 L468 188 L480 170 L492 150 L504 132 L516 122 L528 126
+        L548 121 L572 128 L598 122 L624 129 L652 121 L680 127 L708 119 L736 125 L764 117 L792 123 L820 115 L846 121 L866 116 L880 124
+        L888 138 L896 136 L906 120 L920 104 L936 94 L952 89 L968 92 L982 101 L994 98 L1006 108 L1018 104 L1030 120 L1044 150
+        L1062 172 L1084 200 L1112 228 L1150 256 L1200 282 L1250 302 L1300 318 L1360 340 L1420 380 L1440 420Z"/>
+      <!-- Schattenseite rechts (Abendsonne kommt von links) -->
+      <path style="fill:var(--shadow)" opacity=".42" d="M968 92 L982 101 L994 98 L1006 108 L1018 104 L1030 120 L1044 150 L1062 172 L1084 200 L1112 228 L1150 256 L1200 282 L1250 302 L1300 318 L1360 340 L1400 380 L1100 300 L1020 250 L990 160Z"/>
+      <!-- Felsstruktur: senkrechte Rinnen und waagrechte Bänder -->
+      <g style="stroke:var(--strata)" stroke-opacity=".13" stroke-width="2" fill="none" stroke-linecap="round">
+        <path d="M540 126 L536 250 M566 128 L562 246 M596 124 L600 252 M626 130 L622 244 M654 122 L658 250 M684 128 L680 246 M712 120 L716 252 M742 126 L738 248 M768 118 L772 250 M798 124 L794 246 M826 116 L830 252 M852 122 L848 248 M878 124 L884 250 M912 112 L916 254 M944 96 L940 250 M972 96 L978 252 M1004 110 L1000 248"/>
+        <path stroke-width="1.4" stroke-opacity=".1" d="M500 170 C620 166 760 172 1030 160 M470 205 C620 200 800 208 1060 196"/>
+      </g>
+      <path style="fill:var(--crest)" opacity=".55" d="M516 122 L528 126 L548 121 L572 128 L598 122 L624 129 L652 121 L680 127 L708 119 L736 125 L764 117 L792 123 L820 115 L846 121 L866 116 L880 124 L880 129 L846 126 L792 128 L736 130 L680 132 L624 134 L572 133 L528 131Z M936 94 L952 89 L968 92 L966 98 L950 96 L938 100Z"/>
+      <!-- Schuttkegel am Wandfuß -->
+      <path style="fill:var(--scree)" opacity=".55" d="M470 300 L540 248 L600 300Z M590 300 L660 246 L740 300Z M720 302 L800 248 L880 302Z M860 304 L930 250 L1000 304Z M980 306 L1040 258 L1110 306Z"/>
+      <!-- Almwiese von Santa Crusc -->
+      <path style="fill:var(--meadow)" d="M0 352 C120 340 240 320 380 306 C500 296 600 298 680 304 C780 310 880 298 1010 304 C1130 312 1260 328 1440 336 L1440 420 L0 420Z"/>
+      <!-- Kirchlein Santa Crusc (Heiligkreuz) mit Hospiz -->
+      <g transform="translate(700 300)">
+        <rect x="-26" y="-5" width="22" height="14" fill="#f3dfd6"/><path d="M-28 -5 L-15 -13 L-2 -5Z" fill="#8a4f62"/>
+        <rect x="-2" y="-10" width="26" height="19" fill="#fbeee7"/><path d="M-4 -10 L11 -21 L26 -10Z" fill="#8a4f62"/>
+        <rect x="18" y="-26" width="8" height="35" fill="#fbeee7"/><path d="M16.5 -26 L22 -40 L27.5 -26Z" fill="#8a4f62"/>
+        <path d="M22 -40 L22 -47 M19.5 -44.5 L24.5 -44.5" stroke="#fbeee7" stroke-width="1.4"/>
+        <rect x="8" y="-4" width="4" height="6" rx="2" fill="#c98a7c"/><circle cx="22" cy="-19" r="1.6" fill="#c98a7c"/>
+      </g>
+      <!-- Almwiesen / Hügel vorne -->
+      <path style="fill:var(--hill)" d="M0 370 C120 346 220 360 330 352 C450 344 560 366 690 358 C820 350 930 364 1060 352 C1190 342 1320 360 1440 350 L1440 420 L0 420Z"/>
+      <g id="forest" style="fill:var(--forest)"></g>
+      <text x="1420" y="336" text-anchor="end" fill="#fff" fill-opacity=".6" font-family="Inter,system-ui,sans-serif" font-size="12" letter-spacing="2">SAS DLA CRUSC · 2907 m</text>
+    </svg>
+    <div class="hero-inner">
+      <div class="brand">
+        <div class="brand-top" data-i="tal">Gadertal · Val Badia</div>
+        <h1>Val Badia</h1>
+        <div class="brand-sub" id="brand-sub">La valada te na app</div>
+      </div>
+      <div class="hero-actions">
+        <button class="now-weather" id="now-weather" onclick="go('#/info')" aria-label="Wetter"></button>
+        <button class="design-btn" onclick="designWahl()" aria-label="Design wählen" title="Design">🎨</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="Hauptnavigation">
+    <a href="#/" data-tab="events"><span class="ic">📅</span><span data-i="nav_events">Manifestaziuns</span></a>
+    <a href="#/info" data-tab="info"><span class="ic">⛅</span><span data-i="nav_info">Al dé</span></a>
+    <a href="#/freizeit" data-tab="freizeit"><span class="ic">🥾</span><span data-i="nav_freizeit">Fora</span></a>
+    <a href="#/news" data-tab="news"><span class="ic">📰</span><span data-i="nav_news">Atualité</span></a>
+    <a href="#/mehr" data-tab="mehr"><span class="ic">☰</span><span data-i="nav_mehr">Deplü</span></a>
+  </nav>
+
+  <main id="view" tabindex="-1"></main>
+  <div id="offline-bar" hidden>⚡ <span data-i="offline">Offline – gespeicherte Daten</span></div>
+</div>
+
+<div id="sheet-bg" hidden onclick="closeSheet()"></div>
+<section id="sheet" hidden role="dialog" aria-modal="true"></section>
+<div id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
