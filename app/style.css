@@ -406,3 +406,131 @@ h2.sec{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em}
 .lang-btn:hover{transform:scale(1.04)}
 .now-weather .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
 @media (max-width:520px){.now-weather .s{max-width:110px}.hero-inner{padding-top:16px}.brand-sub{max-width:200px}}
+
+/* ---------- Schnee & Lawinen ---------- */
+.snow-kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.snow-kpi .tile{min-height:104px;display:flex;flex-direction:column;justify-content:space-between}
+.snow-kpi .big{font-family:var(--serif);font-weight:800;font-size:40px;line-height:1}
+.snow-kpi .big.sm{font-size:28px}.snow-kpi .big small{font-size:.42em;margin-left:3px;opacity:.7}
+.snow-kpi .k-hs,.snow-kpi .k-saison{background:linear-gradient(150deg,#e9f3ff,#cfe3f7);color:#12324f}
+[data-ui=dark] .snow-kpi .k-hs,[data-ui=dark] .snow-kpi .k-saison{background:linear-gradient(150deg,#1d3550,#12253a);color:#e6f1ff}
+.sbalken{display:flex;gap:6px;align-items:flex-end;height:180px;margin:14px 0 4px}
+.sb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;min-width:0}
+.sb i{display:block;width:70%;max-width:44px;border-radius:9px 9px 3px 3px;background:linear-gradient(180deg,#bfe0ff,#5aa3e6);box-shadow:0 4px 12px rgba(70,140,210,.25)}
+.sb .w{font-weight:700;font-size:13px;min-height:16px}.sb .d{font-size:12px;opacity:.7}.sb .ic{font-size:16px}.sb .sg{font-size:10px;opacity:.6}
+.sb i{max-height:110px}
+.stab{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0;display:block;overflow-x:auto;white-space:nowrap}
+.stab th,.stab td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line,rgba(0,0,0,.07))}
+.stab.st td:first-child,.stab.st th:first-child{text-align:left}
+.stab tr:first-child th{font-weight:600;opacity:.75}
+.lw-kopf{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.berg{position:relative;width:200px;flex:none}.berg svg{width:100%;display:block}
+.berg .b-lab{position:absolute;right:-4px;display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600}
+.berg .b-lab.o{top:12px}.berg .b-lab.u{bottom:6px}
+.berg .b-lab .stufe{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:13px}
+.berg path.s0{fill:#c9d1d9}.berg path.s1{fill:#7dbb54}.berg path.s2{fill:#e6cd2e}.berg path.s3{fill:#ee8b2c}.berg path.s4{fill:#d72d2d}.berg path.s5{fill:#5b1111}
+.berg path.b-oben{opacity:.95}.berg path.b-unten{opacity:.6}
+.probs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.prob{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:rgba(127,127,127,.08)}
+.kompass{width:58px;height:58px;flex:none}.kompass path{fill:rgba(127,127,127,.22);stroke:var(--card,#fff);stroke-width:1}
+.kompass path.an{fill:#2a6fdb}.kompass text{font-size:6px;text-anchor:middle;fill:currentColor;opacity:.7;font-weight:700}
+.card h4{margin:16px 0 4px;font-size:14px}
+.slinie{width:100%;height:110px;display:block;margin:6px 0 4px}.slinie .ln{fill:none;stroke:#3b8be0;stroke-width:2;vector-effect:non-scaling-stroke}
+.slinie .fl{fill:rgba(90,163,230,.18)}.slinie text{font-size:10px;fill:currentColor;opacity:.6}
+.schnee-kurz{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:10px;padding:10px 12px;border-radius:14px;background:rgba(90,163,230,.1)}
+.schnee-kurz small{opacity:.65}
+.slinie-w{position:relative;margin:6px 0 8px}.slinie-w .slinie{height:100px;margin:0}.sl-max{position:absolute;left:4px;top:0;font-size:11px;opacity:.6}.sl-x{display:flex;justify-content:space-between;font-size:11px;opacity:.6}
+
+/* =================== Titelbild als Foto =================== */
+.hero-foto,.foto-info{display:none}
+[data-hero=foto] .hero{height:clamp(300px,46vw,480px);background:#2b3240}
+[data-hero=foto] .sky,[data-hero=foto] .stars,[data-hero=foto] .mountains,[data-hero=foto] .glow{display:none}
+[data-hero=foto] .hero-foto{display:block;position:absolute;inset:-4% 0 0;background-size:cover;background-repeat:no-repeat;transform-origin:60% 40%;
+  animation:kenburns 38s ease-in-out infinite alternate;will-change:transform}
+[data-hero=foto] .hero-foto::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(8,12,24,.55) 0%,rgba(8,12,24,.12) 38%,rgba(8,12,24,0) 60%,rgba(8,12,24,.25) 82%,rgba(8,12,24,.45) 100%)}
+@keyframes kenburns{from{transform:scale(1.02)}to{transform:scale(1.12) translate(-1.5%,1%)}}
+[data-hero=foto] .hero h1{text-shadow:0 2px 24px rgba(0,0,0,.45);background:none;-webkit-text-fill-color:#fff;color:#fff}
+[data-hero=foto] .brand-top,[data-hero=foto] .brand-sub{text-shadow:0 1px 10px rgba(0,0,0,.5)}
+[data-hero=foto] .foto-info{display:flex;position:absolute;z-index:4;left:0;right:0;bottom:78px;max-width:1180px;margin:0 auto;padding:0 20px;
+  justify-content:space-between;align-items:flex-end;gap:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.foto-info span{font-weight:700;opacity:.9}
+.foto-info a{letter-spacing:0;text-transform:none;opacity:.7;text-decoration:none;color:#fff;font-size:10.5px}
+[data-hero=foto] .hero-fade{height:110px}
+[data-hero=foto][data-theme=winter] .now-weather,[data-hero=foto] .now-weather{color:#fff;background:rgba(10,14,26,.35);border-color:rgba(255,255,255,.25)}
+[data-hero=foto] .design-btn svg,[data-hero=foto] .lang-btn b{color:#fff!important}
+@media (prefers-reduced-motion:reduce){[data-hero=foto] .hero-foto{animation:none}}
+@media (max-width:640px){[data-hero=foto] .foto-info{bottom:64px}[data-hero=foto] .foto-info a{max-width:52%;text-align:right}}
+
+/* Vorschau-Kärtchen im Design-Menü */
+.design .pv.sv{display:grid;place-items:center;overflow:hidden}
+.sv-fade{position:absolute;inset:0}
+.sv-card{position:relative;width:64%;padding:7px 8px;box-shadow:0 6px 16px -8px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:4px}
+.sv-card i{display:block;height:4px;border-radius:3px}
+.sv-card b{display:block;height:9px;width:46%;padding:0!important;margin-top:2px}
+.vorschlaege .design .pv{height:92px}
+label.design{display:block}
+
+/* =================== Stile =================== */
+/* Ladinisch – Tracht & Tradition */
+html[data-stil=ladin]{--fels:#f3ead8;--fels2:#ebdfc8;--karte:#fffaf0;--ink:#2a1b12;--mute:#7a6a58;--linie:#e0d2b8;--akz1:#a4232f;--akz2:#c4502f;--nacht:#3b1d19;--rosa:#a4232f;--radius:8px;
+  --sans:"Inter",system-ui,sans-serif;--schatten:0 1px 0 rgba(90,50,20,.08),0 10px 24px -16px rgba(90,50,20,.35)}
+html[data-stil=ladin][data-ui=dark]{--fels:#1b1410;--fels2:#251b15;--karte:#2a1f18;--ink:#f6ecdc;--mute:#b9a690;--linie:#3d2e23;--akz1:#d9434f;--akz2:#e07a3c}
+html[data-stil=ladin] .card,html[data-stil=ladin] .tile{border-radius:8px;position:relative}
+html[data-stil=ladin] .card::before{content:"";position:absolute;left:12px;right:12px;top:0;height:3px;border-radius:0 0 3px 3px;
+  background:repeating-linear-gradient(90deg,#a4232f 0 14px,transparent 14px 18px,#1f6047 18px 32px,transparent 32px 36px,#d9a425 36px 42px,transparent 42px 46px);opacity:.85}
+html[data-stil=ladin] h2.sec{font-family:var(--serif);font-weight:800}
+html[data-stil=ladin] h2.sec::after{content:"";display:block;width:68px;height:6px;margin-top:6px;
+  background:radial-gradient(circle,#a4232f 2.2px,transparent 2.6px) 0 0/12px 6px,linear-gradient(#1f6047,#1f6047) 0 50%/100% 1px no-repeat}
+html[data-stil=ladin] .ober{color:#1f6047}
+html[data-stil=ladin][data-ui=dark] .ober{color:#7fc4a2}
+html[data-stil=ladin] .chip,html[data-stil=ladin] .btn{border-radius:6px}
+
+/* Alpin pur – weiß, schwarz, rot */
+html[data-stil=minimal]{--fels:#ffffff;--fels2:#f3f3f3;--karte:#ffffff;--ink:#111111;--mute:#6b6b6b;--linie:#e6e6e6;--akz1:#111111;--akz2:#111111;--nacht:#111;--rosa:#e30613;--radius:4px;
+  --serif:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--schatten:none}
+html[data-stil=minimal][data-ui=dark]{--fels:#0b0b0b;--fels2:#161616;--karte:#121212;--ink:#f5f5f5;--mute:#9a9a9a;--linie:#262626;--akz1:#f5f5f5;--akz2:#f5f5f5}
+html[data-stil=minimal][data-ui=dark] .chip.on,html[data-stil=minimal][data-ui=dark] .btn.prim,html[data-stil=minimal][data-ui=dark] .tabs a.on{color:#111!important}
+html[data-stil=minimal] .card,html[data-stil=minimal] .tile{border-radius:4px;box-shadow:none}
+html[data-stil=minimal] h1,html[data-stil=minimal] h2.sec,html[data-stil=minimal] h3{letter-spacing:-.03em;font-weight:800}
+html[data-stil=minimal] .ober{color:#e30613;letter-spacing:.2em}
+html[data-stil=minimal] .chip,html[data-stil=minimal] .btn,html[data-stil=minimal] .tabs a{border-radius:3px}
+html[data-stil=minimal] .tabs{border-radius:6px}
+html[data-stil=minimal] h2.sec::before{content:"";display:inline-block;width:10px;height:10px;background:#e30613;margin-right:10px;vertical-align:.12em}
+html[data-stil=minimal] .chat-fab{background:#e30613;box-shadow:0 10px 24px -10px #e30613}
+
+/* Gran Risa Nacht – Neon */
+html[data-stil=neon]{--fels:#07080d;--fels2:#10121b;--karte:#11131c;--ink:#f2f4ff;--mute:#8d92ab;--linie:#22253a;--akz1:#00d9f5;--akz2:#ff2bd6;--nacht:#000;--rosa:#ff2bd6;--radius:16px;
+  --schatten:0 0 0 1px rgba(0,217,245,.06),0 14px 34px -18px rgba(0,0,0,.9)}
+html[data-stil=neon] body{background:radial-gradient(1200px 600px at 80% -10%,rgba(255,43,214,.12),transparent 60%),radial-gradient(900px 500px at 0% 20%,rgba(0,217,245,.10),transparent 60%),#07080d;background-attachment:fixed}
+html[data-stil=neon] .card,html[data-stil=neon] .tile{border-color:rgba(0,217,245,.14)}
+html[data-stil=neon] .card:hover,html[data-stil=neon] .tile:hover{border-color:rgba(255,43,214,.45);box-shadow:0 0 24px -6px rgba(255,43,214,.45)}
+html[data-stil=neon] h2.sec{text-shadow:0 0 18px rgba(0,217,245,.45)}
+html[data-stil=neon] .ober{color:#00d9f5;text-shadow:0 0 10px rgba(0,217,245,.7)}
+html[data-stil=neon] .chip.on,html[data-stil=neon] .btn.prim,html[data-stil=neon] .tabs a.on{box-shadow:0 0 18px -2px rgba(255,43,214,.7)}
+html[data-stil=neon][data-hero=foto] .hero-foto{filter:saturate(1.25) contrast(1.08) brightness(.8) hue-rotate(-8deg)}
+html[data-stil=neon][data-hero=foto] .hero-foto::after{background:linear-gradient(180deg,rgba(7,8,13,.6),rgba(40,0,60,.15) 45%,rgba(0,40,60,.25) 75%,rgba(7,8,13,.7))}
+html[data-stil=neon] .hero h1{-webkit-text-fill-color:#fff;text-shadow:0 0 22px rgba(0,217,245,.8),0 0 46px rgba(255,43,214,.5)}
+
+/* Lärchengold – Herbst */
+html[data-stil=laric]{--fels:#f8f0e1;--fels2:#efe2c9;--karte:#fffcf6;--ink:#2d2213;--mute:#7d6c52;--linie:#ead9bb;--akz1:#e08a16;--akz2:#b3471b;--nacht:#3a2410;--rosa:#c8621b;--radius:20px;
+  --schatten:0 1px 2px rgba(120,70,10,.06),0 12px 28px -16px rgba(150,80,10,.35)}
+html[data-stil=laric][data-ui=dark]{--fels:#17110a;--fels2:#21180e;--karte:#261b10;--ink:#f8ecd8;--mute:#c0a983;--linie:#3a2b18;--akz1:#f0a12c;--akz2:#d9602a}
+html[data-stil=laric] body{background:radial-gradient(900px 420px at 100% 0%,rgba(224,138,22,.14),transparent 60%),var(--fels)}
+html[data-stil=laric] .ober{color:#b3471b}
+html[data-stil=laric][data-hero=foto] .hero-foto{filter:sepia(.28) saturate(1.2) hue-rotate(-6deg) brightness(1.02)}
+
+/* Gletscher – Glas & Licht */
+html[data-stil=glatsch]{--fels:#e6f0f8;--fels2:#d8e6f2;--karte:rgba(255,255,255,.66);--ink:#0f2a44;--mute:#5a7590;--linie:rgba(15,42,68,.10);--akz1:#2b7de9;--akz2:#36c5d8;--nacht:#0f2a44;--rosa:#2b7de9;--radius:22px;
+  --schatten:0 1px 0 rgba(255,255,255,.8) inset,0 16px 36px -20px rgba(30,80,140,.45)}
+html[data-stil=glatsch][data-ui=dark]{--fels:#0a1726;--fels2:#102236;--karte:rgba(30,55,85,.45);--ink:#e8f3ff;--mute:#93aecb;--linie:rgba(180,220,255,.12);--akz1:#4c9bff;--akz2:#4fe0f0}
+html[data-stil=glatsch] body{background:radial-gradient(1000px 500px at 10% 10%,rgba(54,197,216,.22),transparent 60%),radial-gradient(900px 600px at 90% 30%,rgba(43,125,233,.18),transparent 60%),var(--fels);background-attachment:fixed}
+html[data-stil=glatsch] .card,html[data-stil=glatsch] .tile{backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.55)}
+html[data-stil=glatsch][data-ui=dark] .card,html[data-stil=glatsch][data-ui=dark] .tile{border-color:rgba(180,220,255,.14)}
+html[data-stil=glatsch] .ober{color:#2b7de9}
+html[data-stil=glatsch][data-hero=foto] .hero-foto{filter:saturate(.85) brightness(1.05) hue-rotate(8deg)}
+html[data-stil=minimal] .t-wetter{background:#111!important;color:#fff}
+html[data-stil=ladin] .t-wetter{background:linear-gradient(150deg,#7d1a24,#a4232f 55%,#c4502f)!important;color:#fff}
+html[data-stil=laric] .t-wetter{background:linear-gradient(150deg,#8a3a12,#c86414 55%,#e9a23a)!important;color:#fff}
+html[data-stil=glatsch] .t-wetter{background:linear-gradient(150deg,#1d5fbf,#2b7de9 50%,#36c5d8)!important;color:#fff}
+html[data-stil=neon] .t-wetter{background:linear-gradient(150deg,#0b1830,#141030 60%,#2a0a35)!important;color:#fff;border:1px solid rgba(0,217,245,.35)!important;box-shadow:0 0 28px -8px rgba(0,217,245,.5)}

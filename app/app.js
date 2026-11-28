@@ -196,8 +196,8 @@ let parallaxTick = false;
 window.addEventListener('scroll', () => {
   if (parallaxTick || matchMedia('(prefers-reduced-motion: reduce)').matches) return; parallaxTick = true;
   requestAnimationFrame(() => {
-    const y = Math.min(window.scrollY, 420); const m = document.querySelector('.mountains'), h = document.querySelector('.hero-inner');
-    if (m) m.style.transform = `translateY(${y * 0.16}px)`; if (h) { h.style.transform = `translateY(${y * 0.32}px)`; h.style.opacity = String(Math.max(0, 1 - y / 300)); }
+    const y = Math.min(window.scrollY, 420); const m = document.querySelector('.mountains'), h = document.querySelector('.hero-inner'), hf = document.querySelector('.hero-foto');
+    if (m) m.style.transform = `translateY(${y * 0.16}px)`; if (hf) hf.style.translate = `0 ${y * 0.3}px`; if (h) { h.style.transform = `translateY(${y * 0.32}px)`; h.style.opacity = String(Math.max(0, 1 - y / 300)); }
     parallaxTick = false;
   });
 }, {passive: true});
@@ -296,6 +296,7 @@ const L3 = (de, it, en, ld) => S.lang === 'it' ? it : S.lang === 'en' ? en : S.l
 function heuteImTal() {
   const o = ((S.d.wetter || {}).orte || [])[0];
   const lw = (S.d.lawinen || {}).regionen || []; const lmax = lw.length ? Math.max(...lw.map(x => x.max || 0)) : 0;
+  const hsTop = ((S.d.schnee || {}).stationen || []).filter(x => x.HS != null).sort((a, b) => b.HS - a.HS)[0];
   const pa = (S.d.paesse || {}).paesse || []; const gesperrt = pa.filter(x => x.status === 'gesperrt').length;
   const cams = (S.d.webcams || []); const ci = Math.max(0, cams.findIndex(c => camLive(c))); const cam = cams[ci];
   const heute = S.d.events.filter(e => isoDay(e._s) === isoDay(new Date()) || (e._e && e._s <= new Date() && e._e >= new Date())).length;
@@ -309,7 +310,8 @@ function heuteImTal() {
       <div class="ov"><div class="lab" style="color:rgba(255,255,255,.8)">📷 Webcam</div><b>${esc(cam.name)}</b></div></a>` : ''}
     <a class="tile t-klein" href="#/"><span class="lab">${L3('Termine', 'Eventi', 'Events', 'Manif.')}</span><span class="big">${heute}</span><span class="sub">${L3('heute', 'oggi', 'today', 'incö')}</span></a>
     <a class="tile t-klein" href="#/info" id="t-lifte"><span class="lab">${L3('Lifte', 'Impianti', 'Lifts', 'Implanc')}</span><span class="big">…</span><span class="sub">${L3('offen', 'aperti', 'open', 'daurc')}</span></a>
-    ${lw.length ? `<a class="tile t-klein" href="#/info"><span class="lab">${t('lawinen')}</span><span class="big"><span class="stufe s${lmax}" style="display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#fff;font-size:28px">${lmax}</span></span><span class="sub">${esc(lnam[lmax] || '')}</span></a>`
+    ${hsTop ? `<a class="tile t-klein" href="#/schnee"><span class="lab">❄️ ${L3('Schnee', 'Neve', 'Snow', 'Nëi')}</span><span class="big">${Math.round(hsTop.HS)}<small style="font-size:.45em">cm</small></span><span class="sub">${hsTop.d24 > 0.5 ? '+' + Math.round(hsTop.d24) + ' cm 24h' : esc(hsTop.name)}</span></a>` : ''}
+    ${lw.length ? `<a class="tile t-klein" href="#/schnee"><span class="lab">${t('lawinen')}</span><span class="big"><span class="stufe s${lmax}" style="display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#fff;font-size:28px">${lmax}</span></span><span class="sub">${esc(lnam[lmax] || '')}</span></a>`
       : `<a class="tile t-klein" href="#/info"><span class="lab">${t('paesse')}</span><span class="big">${pa.length - gesperrt}/${pa.length}</span><span class="sub">${L3('ohne Sperre', 'senza chiusura', 'no closure')}</span></a>`}
     <a class="tile t-ki" href="#/chat"><span style="font-size:30px">💬</span><div style="flex:1"><div class="lab">${L3('Frag Val Badia', 'Chiedi a Val Badia', 'Ask Val Badia', 'Dumanda a Val Badia')}</div>
       <div class="frage">${L3('„Was ist am Wochenende los?“', '«Cosa c’è nel weekend?»', '“What’s on this weekend?”')}</div></div></a>
@@ -469,6 +471,12 @@ route(/^\/gross\/(.+)$/, id => {
 }, 'events');
 
 /* ================================================================== HEUTE / PRAKTISCH */
+function schneeKurz() {
+  const st = ((S.d.schnee || {}).stationen || []).filter(x => x.HS != null).sort((a, b) => b.HS - a.HS)[0];
+  const v = ((S.d.schnee || {}).vorschau || [])[0];
+  if (!st && !v) return '';
+  return `<div class="schnee-kurz">${st ? `<span>📏 <b>${Math.round(st.HS)} cm</b> <small>${esc(st.name)}</small></span>${st.d24 != null ? `<span>🆕 <b>${Math.max(0, Math.round(st.d24))} cm</b> <small>24 h</small></span>` : ''}` : ''}${v ? `<span>🌨️ <b>${v.summe7} cm</b> <small>${L3('nächste 7 Tage', 'prossimi 7 gg', 'next 7 days')}</small></span>` : ''}</div>`;
+}
 function lawinenKarte() {
   const lw = S.d.lawinen || {}; const regs = lw.regionen || [];
   if (!regs.length) return `<p class="mute">${S.lang === 'it' ? 'Nessun bollettino disponibile.' : S.lang === 'en' ? 'No bulletin available.' : 'Aktuell kein Lawinenbericht für die Region (außerhalb der Saison).'}</p>`;
@@ -558,7 +566,7 @@ function renderInfo() {
   view(`${ms.length ? `<h2 class="sec">${t('mitteilungen')}</h2>${ms.slice(0, 6).map(m => `<div class="mitteilung ${m.art === 'warnung' ? 'warnung' : ''}"><b>${m.art === 'warnung' ? '⚠️' : '📢'} ${esc(m.titel)}</b><span class="small mute">${esc(m.gemeinde || '')} · ${esc((m.am || '').slice(0, 10))}</span><div>${esc(m.text)}</div></div>`).join('')}` : ''}
   <div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
     <div class="card" style="grid-column:1/-1"><h3>⛅ ${t('wetter')}</h3>${wetterKarte()}</div>
-    <div class="card"><h3>🏔️ ${t('lawinen')}</h3>${lawinenKarte()}</div>
+    <div class="card"><h3>🏔️ ${t('lawinen')} & ❄️ ${L3('Schnee', 'Neve', 'Snow', 'Nëi')}</h3>${schneeKurz()}${lawinenKarte()}<a class="btn prim klein" style="margin:10px 0 0 6px" href="#/schnee">${L3('Alle Schnee-Infos', 'Tutto sulla neve', 'All snow info', 'Dut sun la nëi')} →</a></div>
     <div class="card"><h3>🛣️ ${t('paesse')}</h3>${paesseKarte()}</div>
     <div class="card"><h3>🚡 ${t('lifte')}</h3><div id="liftkarte">${liftKarte()}</div></div>
     <div class="card bus"><div class="row"><h3>🚌 ${t('bus')}</h3><span class="spacer"></span><button class="btn klein" onclick="busLaden()">↻</button></div>
@@ -575,6 +583,105 @@ function renderInfo() {
   if (!S.orte) orteLaden().then(() => { const a = $('#liftkarte'); if (a) a.innerHTML = liftKarte(); const b = $('#ladenkarte'); if (b) b.innerHTML = ladenKarte(); });
 }
 route(/^\/info$/, renderInfo, 'info');
+// ---------------------------------------------------------------- SCHNEE & LAWINEN
+const LW_NAMEN = {0: ['–', '–', '–', '–'], 1: ['gering', 'debole', 'low', 'debl'], 2: ['mäßig', 'moderato', 'moderate', 'moderé'], 3: ['erheblich', 'marcato', 'considerable', 'marcé'], 4: ['groß', 'forte', 'high', 'grand'], 5: ['sehr groß', 'molto forte', 'very high', 'dër grand']};
+const lwName = s => { const n = LW_NAMEN[s] || LW_NAMEN[0]; return L3(n[0], n[1], n[2], n[3]); };
+const PROBLEM = {
+  new_snow: ['❄️', 'Neuschnee', 'Neve fresca', 'New snow'], wind_slab: ['🌬️', 'Triebschnee', 'Neve ventata', 'Wind slab'],
+  persistent_weak_layers: ['⚠️', 'Altschnee', 'Strati deboli persistenti', 'Persistent weak layers'], wet_snow: ['💧', 'Nassschnee', 'Neve bagnata', 'Wet snow'],
+  gliding_snow: ['🧊', 'Gleitschnee', 'Valanghe di slittamento', 'Gliding snow'], favourable_situation: ['🙂', 'Günstige Situation', 'Situazione favorevole', 'Favourable situation']};
+const probName = p => { const x = PROBLEM[p] || ['•', p, p, p]; return x[0] + ' ' + L3(x[1], x[2], x[3]); };
+const hoeheTxt = v => v == null || v === '' ? '' : v === 'treeline' ? L3('Waldgrenze', 'limite del bosco', 'treeline') : v + ' m';
+const cm = v => v == null ? '–' : (Math.round(v) + ' cm');
+function kompass(aspekte) {
+  const R = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']; const an = new Set((aspekte || []).map(a => String(a).toUpperCase()));
+  const seg = R.map((r, i) => { const a0 = (i * 45 - 22.5 - 90) * Math.PI / 180, a1 = (i * 45 + 22.5 - 90) * Math.PI / 180;
+    const p = (a, rr) => `${(30 + rr * Math.cos(a)).toFixed(1)},${(30 + rr * Math.sin(a)).toFixed(1)}`;
+    return `<path d="M${p(a0, 8)} L${p(a0, 27)} A27 27 0 0 1 ${p(a1, 27)} L${p(a1, 8)} A8 8 0 0 0 ${p(a0, 8)}Z" class="${an.has(r) ? 'an' : ''}"/>`; }).join('');
+  return `<svg class="kompass" viewBox="0 0 60 60" aria-label="${esc([...an].join(', '))}">${seg}<text x="30" y="5.5">N</text></svg>`;
+}
+function hoehenStufen(stufen) {
+  if (!stufen || !stufen.length) return '';
+  const am = (stufen.filter(s => !s.zeit || s.zeit === 'all_day' || s.zeit === 'earlier').length ? stufen.filter(s => !s.zeit || s.zeit === 'all_day' || s.zeit === 'earlier') : stufen);
+  const oben = am.find(s => s.ueber) || am[0]; const unten = am.find(s => s.unter) || am[am.length - 1];
+  const grenze = oben.ueber || unten.unter || '';
+  return `<div class="berg"><svg viewBox="0 0 160 90"><path d="M0 90 L60 18 L80 30 L100 8 L160 90Z" class="b-unten s${unten.stufe}"/>
+    <path d="M38 44 L60 18 L80 30 L100 8 L128 46Z" class="b-oben s${oben.stufe}"/><line x1="20" x2="145" y1="45" y2="45" stroke="#fff" stroke-dasharray="3 3" opacity=".8"/></svg>
+    <div class="b-lab o"><span class="stufe s${oben.stufe}">${oben.stufe}</span>${grenze ? '> ' + esc(hoeheTxt(grenze)) : esc(lwName(oben.stufe))}</div>
+    <div class="b-lab u"><span class="stufe s${unten.stufe}">${unten.stufe}</span>${grenze && oben !== unten ? '< ' + esc(hoeheTxt(grenze)) : esc(lwName(unten.stufe))}</div></div>`;
+}
+function schneeBalken(tage, key, einheit) {
+  const max = Math.max(1, ...tage.map(d => d[key] || 0));
+  return `<div class="sbalken">${tage.map(d => { const v = d[key] || 0; const dd = new Date(d.datum + 'T12:00');
+    return `<div class="sb"><span class="w">${v >= 0.5 ? Math.round(v) : ''}</span><i style="height:${Math.max(2, v / max * 100)}%"></i><span class="d">${esc(wd(dd))}</span><span class="ic">${esc(d.icon || '')}</span>${d.sgrenze != null ? `<span class="sg">${(d.sgrenze / 1000).toFixed(1)}k</span>` : ''}</div>`; }).join('')}</div>
+    <div class="small mute" style="margin-top:4px">${einheit}</div>`;
+}
+function schneeLinie(verlauf) {
+  if (!verlauf || verlauf.length < 3) return '';
+  const W = 320, H = 90, max = Math.max(10, ...verlauf.map(x => x[1]));
+  const pts = verlauf.map((x, i) => [i / (verlauf.length - 1) * W, H - x[1] / max * (H - 12)]);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return `<div class="slinie-w"><span class="sl-max">${Math.round(max)} cm</span><svg class="slinie" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d} L${W} ${H} L0 ${H}Z" class="fl"/><path d="${d}" class="ln"/></svg>
+    <div class="sl-x"><span>${esc(verlauf[0][0].slice(8, 10) + '.' + verlauf[0][0].slice(5, 7))}</span><span>${L3('heute', 'oggi', 'today', 'incö')}</span></div></div>`;
+}
+function renderSchnee() {
+  const lw = S.d.lawinen || {}; const regs = lw.regionen || []; const sn = S.d.schnee || {};
+  const st = (sn.stationen || []).filter(x => x.HS != null); const vs = sn.vorschau || [];
+  const lg = S.lang === 'it' ? 'it' : S.lang === 'en' ? 'en' : 'de';
+  S.svOrt = Math.min(S.svOrt || 0, Math.max(0, vs.length - 1)); const v = vs[S.svOrt];
+  const ref = st.slice().sort((a, b) => (b.HS || 0) - (a.HS || 0))[0];
+  const neu = k => { const w = st.map(x => x[k]).filter(x => x != null); return w.length ? Math.max(0, Math.max(...w)) : null; };
+  const max = regs.length ? Math.max(...regs.map(r => r.max || 0)) : 0;
+  const regAkt = regs[S.lwReg || 0] || regs[0];
+  const tx = regAkt ? ((regAkt.texte || {})[lg] || (regAkt.texte || {}).de || {}) : {};
+  const tend = {increasing: ['↗', 'Gefahr steigt', 'pericolo in aumento', 'increasing'], steady: ['→', 'gleichbleibend', 'stabile', 'steady'], decreasing: ['↘', 'Gefahr nimmt ab', 'pericolo in diminuzione', 'decreasing']}[regAkt && regAkt.tendenz_typ];
+  const fmtZeit = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString(S.lang === 'en' ? 'en-GB' : S.lang === 'it' ? 'it-IT' : 'de-DE', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); };
+  view(`<div class="ober">${L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines')}</div>
+  <h2 class="sec">❄️ ${L3('Schneelage im Gadertal', 'Situazione neve in Val Badia', 'Snow in Val Badia', 'Nëi te Val Badia')}</h2>
+  <div class="snow-kpi">
+    <div class="tile k-hs"><span class="lab">${L3('Schneehöhe', 'Altezza neve', 'Snow depth', 'Altëza dla nëi')}${ref ? ' · ' + esc(ref.name) : ''}</span><span class="big">${ref ? Math.round(ref.HS) : '–'}<small>cm</small></span><span class="sub">${ref ? esc(ref.hoehe + ' m · ' + L3('gemessen', 'misurata', 'measured', 'mesurada')) : ''}</span></div>
+    <div class="tile"><span class="lab">${L3('Neuschnee 24 h', 'Neve fresca 24 h', 'New snow 24 h', 'Nëi nöia 24 h')}</span><span class="big">${neu('d24') == null ? '–' : Math.round(neu('d24'))}<small>cm</small></span></div>
+    <div class="tile"><span class="lab">48 h / 72 h</span><span class="big sm">${neu('d48') == null ? '–' : Math.round(neu('d48'))} / ${neu('d72') == null ? '–' : Math.round(neu('d72'))}<small>cm</small></span></div>
+    <div class="tile"><span class="lab">${L3('7 Tage', '7 giorni', '7 days', '7 dis')}</span><span class="big sm">${neu('d7') == null ? '–' : Math.round(neu('d7'))}<small>cm</small></span></div>
+    <div class="tile k-saison"><span class="lab">${L3('Neuschnee Saison', 'Neve fresca stagione', 'Season snowfall', 'Nëi dla sajun')}</span><span class="big">${ref && ref.saison_neu != null ? ref.saison_neu : (v ? v.saison_modell : '–')}<small>cm</small></span><span class="sub">${L3('seit', 'dal', 'since', 'dal')} ${esc((sn.saisonstart || '').split('-').reverse().join('.'))}${ref && ref.saison_max ? ' · max ' + Math.round(ref.saison_max) + ' cm' : ''}</span></div>
+    <div class="tile"><span class="lab">${L3('Letzter Schneefall', 'Ultima nevicata', 'Last snowfall', 'Ultima nevada')}</span><span class="big sm">${ref && ref.letzter_schnee ? esc(new Date(ref.letzter_schnee + 'T12:00').toLocaleDateString(S.lang === 'en' ? 'en-GB' : S.lang === 'it' ? 'it-IT' : 'de-DE', {day: 'numeric', month: 'short'})) : '–'}</span></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:14px">
+    <div class="card" style="grid-column:1/-1"><div class="row"><h3>🌨️ ${L3('Schneevorschau 7 Tage', 'Previsione neve 7 giorni', '7-day snow forecast', 'Previjiun dla nëi 7 dis')}</h3><span class="spacer"></span>${v ? `<b class="pill" style="background:var(--akz1);color:#fff">Σ ${v.summe7} cm</b>` : ''}</div>
+      ${vs.length ? `<div class="chips">${vs.map((x, i) => `<button class="chip ${i === S.svOrt ? 'on' : ''}" onclick="S.svOrt=${i};renderSchnee()">${esc(x.name)}</button>`).join('')}</div>
+      ${schneeBalken(v.tage || [], 'schnee', L3('Neuschnee in cm pro Tag · unten: Schneefallgrenze (k = 1000 m)', 'Neve fresca in cm al giorno · sotto: limite delle nevicate (k = 1000 m)', 'New snow in cm per day · below: snow line (k = 1000 m)'))}
+      <table class="stab"><tr><th></th>${(v.tage || []).map(d => `<th>${esc(wd(new Date(d.datum + 'T12:00')))}</th>`).join('')}</tr>
+        <tr><td>🌡️</td>${(v.tage || []).map(d => `<td>${d.max != null ? Math.round(d.max) : '–'}° / ${d.min != null ? Math.round(d.min) : '–'}°</td>`).join('')}</tr>
+        <tr><td>0°C</td>${(v.tage || []).map(d => `<td>${d.fgrenze_min != null ? Math.round(d.fgrenze_min / 100) * 100 : '–'}–${d.fgrenze_max != null ? Math.round(d.fgrenze_max / 100) * 100 : '–'} m</td>`).join('')}</tr>
+        <tr><td>💧</td>${(v.tage || []).map(d => `<td>${d.regen != null ? Math.round(d.regen) : '–'} mm</td>`).join('')}</tr></table>
+      <p class="small mute">${L3('Modellwerte (Open-Meteo) für', 'Valori di modello (Open-Meteo) per', 'Model values (Open-Meteo) for')} ${esc(v.hoehe)} m · ${L3('Saison laut Modell', 'Stagione da modello', 'Season (model)')}: ${v.saison_modell} cm</p>`
+      : `<p class="mute">${L3('Noch keine Vorschau – wird beim nächsten Sammeln geladen.', 'Nessuna previsione ancora.', 'No forecast yet.')}</p>`}</div>
+
+    <div class="card" style="grid-column:1/-1"><div class="row"><h3>🏔️ ${t('lawinen')}</h3><span class="spacer"></span>${regAkt && regAkt.gueltig ? `<span class="small mute">${L3('gültig bis', 'valido fino', 'valid until')} ${esc(fmtZeit(regAkt.gueltig))}</span>` : ''}</div>
+      ${!regs.length ? `<p class="mute">${L3('Aktuell kein Lawinenbericht für die Region (außerhalb der Saison).', 'Nessun bollettino disponibile.', 'No bulletin available.')}</p>` : `
+      ${regs.length > 1 ? `<div class="chips">${regs.map((r, i) => `<button class="chip ${r === regAkt ? 'on' : ''}" onclick="S.lwReg=${i};renderSchnee()"><span class="pill s${r.max}" style="color:#fff;padding:0 6px">${r.max}</span> ${esc(r.name)}</button>`).join('')}</div>` : ''}
+      <div class="lw-kopf">${hoehenStufen(regAkt.stufen)}<div style="flex:1;min-width:200px">
+        <div class="lw"><div class="stufe s${regAkt.max}">${regAkt.max || '–'}</div><div><b>${esc(lwName(regAkt.max))}</b><div class="small mute">${esc(regAkt.name)}</div>${tend ? `<div class="small">${tend[0]} ${L3('Tendenz', 'Tendenza', 'Trend')}: ${esc(L3(tend[1], tend[2], tend[3]))}</div>` : ''}</div></div>
+        ${tx.titel ? `<p style="margin:10px 0 0"><b>${esc(tx.titel)}</b></p>` : ''}</div></div>
+      ${(regAkt.probleme || []).length ? `<h4>${L3('Lawinenprobleme', 'Problemi valanghivi', 'Avalanche problems', 'Problems de lavines')}</h4><div class="probs">${regAkt.probleme.map(p => `<div class="prob">${kompass(p.aspekte)}<div><b>${esc(probName(p.typ))}</b>
+        <div class="small mute">${p.ueber ? '> ' + esc(hoeheTxt(p.ueber)) : ''}${p.unter ? ' < ' + esc(hoeheTxt(p.unter)) : ''}${!p.ueber && !p.unter ? L3('alle Höhen', 'tutte le quote', 'all elevations') : ''}${p.zeit && p.zeit !== 'all_day' ? ' · ' + esc(p.zeit === 'later' ? L3('Nachmittag', 'pomeriggio', 'afternoon') : L3('Vormittag', 'mattina', 'morning')) : ''}</div>
+        ${p.aspekte && p.aspekte.length ? `<div class="small">${esc(p.aspekte.join(' · '))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
+      ${tx.gefahr ? `<h4>${L3('Gefahrenbeurteilung', 'Valutazione del pericolo', 'Danger assessment')}</h4><p class="small">${esc(tx.gefahr)}</p>` : ''}
+      ${tx.schneedecke ? `<h4>${L3('Schneedecke', 'Manto nevoso', 'Snowpack', 'Manto de nëi')}</h4><p class="small">${esc(tx.schneedecke)}</p>` : ''}
+      ${tx.tendenz ? `<h4>${L3('Tendenz', 'Tendenza', 'Tendency')}</h4><p class="small">${esc(tx.tendenz)}</p>` : ''}
+      <p class="small mute">${L3('Herausgegeben', 'Pubblicato', 'Published')} ${esc(fmtZeit(regAkt.veroeffentlicht || lw.stand))} · Lawinenwarndienst Euregio</p>`}
+      <a class="btn klein" href="https://avalanche.report" target="_blank" rel="noopener">avalanche.report ↗</a></div>
+
+    ${st.length ? `<div class="card" style="grid-column:1/-1"><h3>📏 ${L3('Messstationen', 'Stazioni di misura', 'Measuring stations', 'Stazions de mesuraziun')}</h3>
+      ${ref && ref.verlauf ? `<div class="small mute">${L3('Schneehöhe seit Saisonbeginn', 'Altezza neve da inizio stagione', 'Snow depth since season start')} · ${esc(ref.name)}</div>${schneeLinie(ref.verlauf)}` : ''}
+      <table class="stab st"><tr><th>${L3('Station', 'Stazione', 'Station')}</th><th>${L3('Höhe', 'Quota', 'Alt.')}</th><th>${L3('Schnee', 'Neve', 'Snow')}</th><th>24h</th><th>72h</th><th>7d</th><th>🌡️</th><th>💨</th></tr>
+      ${(sn.stationen || []).map(x => `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.hoehe)} m</td><td><b>${cm(x.HS)}</b></td><td>${x.d24 != null ? (x.d24 > 0 ? '+' : '') + Math.round(x.d24) : '–'}</td><td>${x.d72 != null ? (x.d72 > 0 ? '+' : '') + Math.round(x.d72) : '–'}</td><td>${x.d7 != null ? (x.d7 > 0 ? '+' : '') + Math.round(x.d7) : '–'}</td><td>${x.LT != null ? Math.round(x.LT * 10) / 10 + '°' : '–'}</td><td>${x.WG != null ? Math.round(x.WG * 3.6) + ' km/h' : '–'}</td></tr>`).join('')}</table>
+      <p class="small mute">${L3('Messwerte: Wetterdienst Südtirol', 'Misure: Meteo Alto Adige', 'Measurements: South Tyrol weather service')} · ${esc(fmtZeit(sn.stand))} · <a href="https://meteo.provincia.bz.it" target="_blank" rel="noopener">meteo.provincia.bz.it ↗</a></p></div>` : ''}
+  </div>${foot()}`);
+}
+route(/^\/schnee$/, renderSchnee, 'info');
+
 
 
 /* ================================================================== WEBCAMS */
@@ -829,6 +936,7 @@ route(/^\/mehr$/, () => {
       ${STATISCH ? '' : item('#/einreichen/termin', '＋', t('einreichen'), S.lang === 'it' ? 'Evento, annuncio, lavoro, associazione' : 'Termin, Anzeige, Job, Verein – wird geprüft')}</div>
     <h2 class="sec">${t('tal')}</h2><div class="card menu" style="padding:0 6px">
       ${item('#/chat', '💬', S.lang === 'it' ? 'Chiedi a Val Badia' : S.lang === 'en' ? 'Ask Val Badia' : 'Frag Val Badia', S.lang === 'it' ? 'Assistente IA con ricerca' : 'KI-Assistent, sucht für dich')}
+      ${item('#/schnee', '❄️', L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines'), L3('Schneehöhe, Neuschnee, Vorschau, Lawinenbericht', 'Altezza neve, neve fresca, previsioni, bollettino', 'Depth, new snow, forecast, avalanche report'))}
       ${item('#/webcams', '📷', t('webcams'), 'Corvara · Colfosco · La Villa · San Cassiano · Badia · La Val')}
       ${item('#/freizeit/touren', '🥾', S.lang === 'it' ? 'Escursioni' : S.lang === 'en' ? 'Hiking' : 'Wandern', S.lang === 'it' ? 'Consigli, mappe, GPX' : 'Empfehlungen, Karten, GPX')}
       ${item('#/grosse', '🏆', t('grosse'), grosseEvents(true).map(g => L(g.name)).join(' · '))}
@@ -1125,21 +1233,107 @@ function designAktiv() {
   return t;
 }
 function designAnwenden() {
-  const t = designAktiv(), u = store.get('ui', 'system');
-  const dunkel = u === 'dunkel' || (u === 'system' && (t === 'nacht' || matchMedia('(prefers-color-scheme: dark)').matches));
-  document.documentElement.dataset.theme = t; document.documentElement.dataset.ui = dunkel ? 'dark' : 'light';
+  const t = designAktiv(), u = store.get('ui', 'system'), stil = store.get('stil', 'dolomiti');
+  const dunkel = stil === 'neon' || u === 'dunkel' || (u === 'system' && (t === 'nacht' || matchMedia('(prefers-color-scheme: dark)').matches));
+  document.documentElement.dataset.theme = t; document.documentElement.dataset.ui = dunkel ? 'dark' : 'light'; document.documentElement.dataset.stil = stil;
+  heroFoto();
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--sky2').trim() || '#1b2340';
 }
 function designVorschau(d) {
   return `<div class="pv" style="background:linear-gradient(180deg,${d.sky.join(',')})"><svg viewBox="0 0 120 50" preserveAspectRatio="none"><path d="M0 50 L10 42 L22 30 L30 16 L36 12 L70 10 L76 14 L82 6 L90 8 L100 24 L120 40 L120 50Z" fill="${d.r}"/><path d="M0 50 C30 42 70 44 120 42 L120 50Z" fill="rgba(0,0,0,.35)"/></svg></div>`;
 }
+const WM = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
+const FOTOS = [
+  {k: 'lacrusc', d: 'c/ce/La_Crusc.jpg', n: {ld: 'La Crusc', de: 'La Crusc', it: 'La Crusc', en: 'La Crusc'}, s: {ld: 'Dlijia y parëi', de: 'Kirchlein vor der Wand', it: 'santuario e parete', en: 'chapel & wall'}, pos: 'center 40%', by: 'Karin Valentini', lic: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:La_Crusc.jpg'},
+  {k: 'invern', d: '7/74/Sas_Dla_Crusc_%28144622689%29.jpeg', n: {ld: 'D\'invern', de: 'Im Winter', it: 'D\'inverno', en: 'In winter'}, s: {ld: 'Nëi y ciel cetrin', de: 'Schnee & Tiefblau', it: 'neve e blu', en: 'snow & deep blue'}, pos: 'center 42%', by: 'Wrobell', lic: 'CC BY-SA 3.0', page: 'https://commons.wikimedia.org/wiki/File:Sas_Dla_Crusc_(144622689).jpeg'},
+  {k: 'parei', d: '0/06/Sas_dla_Crusc.jpg', n: {ld: 'La parëi', de: 'Die Wand', it: 'La parete', en: 'The wall'}, s: {ld: 'Dal bosch', de: 'über dem Wald', it: 'sopra il bosco', en: 'above the forest'}, pos: 'center 35%', by: 'Tiia Monto', lic: 'CC BY-SA 3.0', page: 'https://commons.wikimedia.org/wiki/File:Sas_dla_Crusc.jpg'},
+  {k: 'pra', d: '0/09/Sasso_Santa_Croce.jpg', n: {ld: 'D\'isté', de: 'Im Sommer', it: 'D\'estate', en: 'In summer'}, s: {ld: 'Pra vërc', de: 'grüne Wiesen', it: 'prati verdi', en: 'green meadows'}, pos: 'center 30%', by: 'Bbruno', lic: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Sasso_Santa_Croce.jpg'},
+];
+const fotoUrl = (f, w) => WM + f.d + '/' + w + 'px-' + f.d.split('/').pop();
+const STILE = [
+  {k: 'dolomiti', n: {ld: 'Dolomites', de: 'Dolomiten', it: 'Dolomiti', en: 'Dolomites'}, s: {ld: 'L classich', de: 'der Klassiker', it: 'il classico', en: 'the classic'}, c: ['#f5f0e8', '#ffffff', '#e2768a', '#f29a7b', '#1d2333'], r: 14},
+  {k: 'ladin', n: {ld: 'Ladin', de: 'Ladinisch', it: 'Ladino', en: 'Ladin'}, s: {ld: 'Cotan y tradiziun', de: 'Tracht & Tradition', it: 'costume e tradizione', en: 'costume & tradition'}, c: ['#f3ead8', '#fffaf0', '#a4232f', '#1f6047', '#2a1b12'], r: 8, f: 'serif'},
+  {k: 'minimal', n: {ld: 'Alpin pür', de: 'Alpin pur', it: 'Alpino puro', en: 'Pure alpine'}, s: {ld: 'Blanch, nër, cöce', de: 'weiß, schwarz, rot', it: 'bianco, nero, rosso', en: 'white, black, red'}, c: ['#ffffff', '#ffffff', '#111111', '#e30613', '#111111'], r: 4},
+  {k: 'neon', n: {ld: 'Gran Risa', de: 'Gran Risa Nacht', it: 'Gran Risa notte', en: 'Gran Risa night'}, s: {ld: 'Löms neon', de: 'Neon & Flutlicht', it: 'neon e riflettori', en: 'neon floodlights'}, c: ['#07080d', '#12141f', '#00e5ff', '#ff2bd6', '#f2f4ff'], r: 16},
+  {k: 'laric', n: {ld: 'Laresc', de: 'Lärchengold', it: 'Larice d\'oro', en: 'Larch gold'}, s: {ld: 'Altonn', de: 'Herbst im Tal', it: 'autunno in valle', en: 'autumn'}, c: ['#f8f0e1', '#fffcf6', '#e08a16', '#b3471b', '#2d2213'], r: 18},
+  {k: 'glatsch', n: {ld: 'Dlacia', de: 'Gletscher', it: 'Ghiacciaio', en: 'Glacier'}, s: {ld: 'Vere y lüm', de: 'Glas & Licht', it: 'vetro e luce', en: 'glass & light'}, c: ['#e6f0f8', 'rgba(255,255,255,.7)', '#2b7de9', '#36c5d8', '#0f2a44'], r: 22},
+];
+const VORSCHLAEGE = [
+  {k: 'postkarte', n: {ld: 'Cartolina', de: 'Postkarte', it: 'Cartolina', en: 'Postcard'}, s: {ld: 'Foto La Crusc', de: 'Foto La Crusc, warm', it: 'foto La Crusc', en: 'La Crusc photo'}, stil: 'dolomiti', hero: 'lacrusc', ui: 'hell'},
+  {k: 'grannacht', n: {ld: 'Nöt dla Gran Risa', de: 'Gran-Risa-Nacht', it: 'Notte Gran Risa', en: 'Gran Risa night'}, s: {ld: 'Neon sön la nëi', de: 'Neon über Schnee', it: 'neon sulla neve', en: 'neon on snow'}, stil: 'neon', hero: 'invern', ui: 'dunkel'},
+  {k: 'tradiziun', n: {ld: 'Tradiziun', de: 'Tradition', it: 'Tradizione', en: 'Tradition'}, s: {ld: 'Ladin y enrosadira', de: 'Ladinisch & Alpenglühen', it: 'ladino ed enrosadira', en: 'Ladin & alpenglow'}, stil: 'ladin', hero: 'illu', himmel: 'enrosadira', ui: 'hell'},
+  {k: 'galeria', n: {ld: 'Galeria', de: 'Galerie', it: 'Galleria', en: 'Gallery'}, s: {ld: 'Pür y nët', de: 'klar & reduziert', it: 'chiaro e pulito', en: 'clean & calm'}, stil: 'minimal', hero: 'parei', ui: 'hell'},
+  {k: 'altonn', n: {ld: 'Altonn', de: 'Goldener Herbst', it: 'Autunno dorato', en: 'Golden autumn'}, s: {ld: 'Lareschs d\'or', de: 'Lärchen & Sommerwiese', it: 'larici e prati', en: 'larches & meadows'}, stil: 'laric', hero: 'pra', ui: 'hell'},
+  {k: 'dlacia', n: {ld: 'Dlacia', de: 'Eiskristall', it: 'Cristallo', en: 'Ice crystal'}, s: {ld: 'Invern de vere', de: 'Winter in Glas', it: 'inverno di vetro', en: 'winter in glass'}, stil: 'glatsch', hero: 'invern', ui: 'hell'},
+  {k: 'stersc', n: {ld: 'Nöt de stëres', de: 'Sternennacht', it: 'Notte stellata', en: 'Starry night'}, s: {ld: 'Illustraziun', de: 'Illustration, dunkel', it: 'illustrazione, scuro', en: 'illustration, dark'}, stil: 'dolomiti', hero: 'illu', himmel: 'nacht', ui: 'dunkel'},
+];
+function heroFoto() {
+  const h = store.get('hero', 'illu'), el = $('#hero-foto'), cr = $('#foto-credit'); if (!el) return;
+  document.documentElement.dataset.hero = h === 'illu' ? 'illu' : 'foto';
+  if (h === 'illu') { el.style.backgroundImage = ''; return; }
+  if (h === 'eigen') {
+    let src = ''; try { src = localStorage.getItem('vb_eigenfoto') || ''; } catch (e) {}
+    el.style.backgroundImage = src ? `url("${src}")` : ''; el.style.backgroundPosition = 'center 40%';
+    if (cr) { cr.textContent = L3('Eigenes Foto', 'Foto tua', 'Your photo', 'Foto tia'); cr.removeAttribute('href'); }
+    return;
+  }
+  const f = FOTOS.find(x => x.k === h) || FOTOS[0];
+  const w = (window.innerWidth * (window.devicePixelRatio || 1)) > 1100 ? 1920 : 960;
+  el.style.backgroundImage = `url("${fotoUrl(f, w)}")`; el.style.backgroundPosition = f.pos;
+  if (cr) { cr.textContent = `📷 ${f.by} · ${f.lic}`; cr.href = f.page; }
+}
+function vorschlagAktiv() {
+  const st = store.get('stil', 'dolomiti'), h = store.get('hero', 'illu');
+  return (VORSCHLAEGE.find(v => v.stil === st && v.hero === h && (!v.himmel || v.himmel === store.get('design', 'auto'))) || {}).k;
+}
+function vorschlagSetzen(k) {
+  const v = VORSCHLAEGE.find(x => x.k === k); if (!v) return;
+  store.set('stil', v.stil); store.set('hero', v.hero); store.set('ui', v.ui || 'system'); if (v.himmel) store.set('design', v.himmel);
+  designAnwenden(); designWahl();
+}
+function stilVorschau(st, foto) {
+  const [bg, karte, a1, a2, ink] = st.c;
+  return `<div class="pv sv" style="background:${foto ? `url('${foto}') center/cover` : bg}">${foto ? `<i class="sv-fade" style="background:linear-gradient(transparent 30%,${bg})"></i>` : ''}
+    <div class="sv-card" style="background:${karte};border-radius:${Math.min(st.r, 10)}px;color:${ink}"><i style="background:${ink};opacity:.75"></i><i style="background:${ink};opacity:.3;width:60%"></i>
+    <b style="background:linear-gradient(135deg,${a1},${a2});border-radius:${Math.min(st.r, 8)}px"></b></div></div>`;
+}
+function eigenesFoto(inp) {
+  const file = inp.files && inp.files[0]; if (!file) return;
+  const img = new Image(); img.onload = () => {
+    const sc = Math.min(1, 1920 / img.width); const c = document.createElement('canvas');
+    c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let q = 0.82, data = c.toDataURL('image/jpeg', q); while (data.length > 1.8e6 && q > 0.4) { q -= 0.12; data = c.toDataURL('image/jpeg', q); }
+    try { localStorage.setItem('vb_eigenfoto', data); store.set('hero', 'eigen'); designAnwenden(); designWahl(); }
+    catch (e) { alert(L3('Das Foto ist zu groß für den Speicher des Geräts.', 'La foto è troppo grande.', 'The photo is too large to store.')); }
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+}
 function designWahl() {
-  const cur = store.get('design', 'auto'), ui = store.get('ui', 'system');
+  const cur = store.get('design', 'auto'), ui = store.get('ui', 'system'), stil = store.get('stil', 'dolomiti'), hero = store.get('hero', 'illu'), vk = vorschlagAktiv();
   const uiL = {system: {ld: 'Sistem', de: 'System', it: 'Sistema', en: 'System'}, hell: {ld: 'Cler', de: 'Hell', it: 'Chiaro', en: 'Light'}, dunkel: {ld: 'Scür', de: 'Dunkel', it: 'Scuro', en: 'Dark'}};
+  let eigen = ''; try { eigen = localStorage.getItem('vb_eigenfoto') || ''; } catch (e) {}
+  const h3 = (de, it, en, ld) => `<h3 style="margin:18px 0 2px">${L3(de, it, en, ld)}</h3>`;
   openSheet(`<div class="pad"><h2>🎨 Design</h2>
-    <div class="designs">${DESIGNS.map(d => `<button class="design ${cur === d.k ? 'on' : ''}" onclick="store.set('design','${d.k}');designAnwenden();designWahl()">${designVorschau(d)}<b>${esc(L(d.n))}</b><span>${esc(L(d.s))}</span></button>`).join('')}</div>
-    <h3 style="margin:6px 0 8px">${S.lang === 'it' ? 'Aspetto' : S.lang === 'en' ? 'Appearance' : S.lang === 'ld' ? 'Aspet' : 'Darstellung'}</h3>
-    <div class="seg">${['system', 'hell', 'dunkel'].map(k => `<button class="${ui === k ? 'on' : ''}" onclick="store.set('ui','${k}');designAnwenden();designWahl()">${k === 'hell' ? '☀️' : k === 'dunkel' ? '🌙' : '🖥️'} ${esc(L(uiL[k]))}</button>`).join('')}</div></div>`);
+    ${h3('Vorschläge', 'Proposte', 'Suggestions', 'Proposć')}<p class="small mute" style="margin:0">${L3('Ein Tipp – alles passt zusammen.', 'Un tocco – tutto abbinato.', 'One tap – everything matches.', 'N tocch – dut va adöm.')}</p>
+    <div class="designs vorschlaege">${VORSCHLAEGE.map(v => { const st = STILE.find(x => x.k === v.stil); const f = FOTOS.find(x => x.k === v.hero);
+      return `<button class="design ${vk === v.k ? 'on' : ''}" onclick="vorschlagSetzen('${v.k}')">${f ? stilVorschau(st, fotoUrl(f, 960)) : designVorschau(DESIGNS.find(d => d.k === v.himmel) || DESIGNS[0])}<b>${esc(L(v.n))}</b><span>${esc(L(v.s))}</span></button>`; }).join('')}</div>
+    ${h3('Stil', 'Stile', 'Style', 'Stil')}
+    <div class="designs">${STILE.map(st => `<button class="design ${stil === st.k ? 'on' : ''}" onclick="store.set('stil','${st.k}');designAnwenden();designWahl()">${stilVorschau(st)}<b>${esc(L(st.n))}</b><span>${esc(L(st.s))}</span></button>`).join('')}</div>
+    ${h3('Titelbild', 'Immagine di testata', 'Header picture', 'Fotografia de tit')}
+    <div class="designs">
+      <button class="design ${hero === 'illu' ? 'on' : ''}" onclick="store.set('hero','illu');designAnwenden();designWahl()">${designVorschau(DESIGNS.find(d => d.k === designAktiv()) || DESIGNS[0])}<b>${L3('Illustration', 'Illustrazione', 'Illustration', 'Illustraziun')}</b><span>${L3('mit Tageszeit-Himmel', 'cielo che cambia', 'changing sky', 'cun ciel dl dé')}</span></button>
+      ${FOTOS.map(f => `<button class="design ${hero === f.k ? 'on' : ''}" onclick="store.set('hero','${f.k}');designAnwenden();designWahl()"><div class="pv" style="background:#cdd url('${fotoUrl(f, 960)}') ${f.pos}/cover"></div><b>${esc(L(f.n))}</b><span>${esc(L(f.s))}</span></button>`).join('')}
+      <label class="design ${hero === 'eigen' ? 'on' : ''}" style="cursor:pointer"><div class="pv" style="${eigen ? `background:url('${eigen}') center/cover` : 'display:grid;place-items:center;font-size:30px;background:var(--fels)'}">${eigen ? '' : '＋'}</div>
+        <b>${L3('Eigenes Foto', 'Foto tua', 'Your photo', 'Foto tia')}</b><span>${L3('aus der Galerie', 'dalla galleria', 'from your gallery', 'dala galeria')}</span>
+        <input type="file" accept="image/*" hidden onchange="eigenesFoto(this)"></label>
+      ${eigen && hero !== 'eigen' ? '' : ''}
+    </div>
+    ${hero === 'illu' ? `${h3('Himmel', 'Cielo', 'Sky', 'Ciel')}<div class="designs">${DESIGNS.map(d => `<button class="design ${cur === d.k ? 'on' : ''}" onclick="store.set('design','${d.k}');designAnwenden();designWahl()">${designVorschau(d)}<b>${esc(L(d.n))}</b><span>${esc(L(d.s))}</span></button>`).join('')}</div>` : ''}
+    ${h3('Darstellung', 'Aspetto', 'Appearance', 'Aspet')}
+    ${stil === 'neon' ? `<p class="small mute">${L3('Gran Risa Nacht ist immer dunkel.', 'Gran Risa notte è sempre scuro.', 'Gran Risa night is always dark.', 'Gran Risa é dagnora scür.')}</p>` : `<div class="seg">${['system', 'hell', 'dunkel'].map(k => `<button class="${ui === k ? 'on' : ''}" onclick="store.set('ui','${k}');designAnwenden();designWahl()">${k === 'hell' ? '☀️' : k === 'dunkel' ? '🌙' : '🖥️'} ${esc(L(uiL[k]))}</button>`).join('')}</div>`}
+    <p class="small mute" style="margin-top:18px">${L3('Fotos: Wikimedia Commons', 'Foto: Wikimedia Commons', 'Photos: Wikimedia Commons', 'Fotografies: Wikimedia Commons')} – ${FOTOS.map(f => `<a href="${f.page}" target="_blank" rel="noopener">${esc(f.by)}</a> (${f.lic})`).join(', ')}</p>
+  </div>`);
   if (!/#\/design$/.test(location.hash)) history.pushState(null, '', '#/design');
 }
 route(/^\/design$/, () => { if (!$('#view').innerHTML) ROUTES[0].fn(); designWahl(); }, 'mehr');

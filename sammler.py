@@ -87,6 +87,13 @@ DEFAULT_CONFIG = {
     "bus_haltestellen": ["Corvara", "Kolfuschg", "Stern", "St. Kassian", "Pedratsches", "Abtei",
                          "Wengen", "St. Martin in Thurn", "Pikolein", "Zwischenwasser", "St. Vigil in Enneberg"],
     "lawinen_regionen": ["gadertal", "fanes", "puez", "enneberg", "grödner dolomiten", "pragser dolomiten"],
+    # Wetterstationen des Landes Südtirol (Code, Name, Höhe); SF = Schneemessfeld
+    "schnee_stationen": [["61690SF", "Piz La Ila", 2050], ["62270SF", "Lungiarü – Kreuzkofeljoch", 2297],
+                         ["61300MS", "Corvara", 1530], ["62600MS", "San Martin de Tor", 1150],
+                         ["61720WS", "Piz Pisciadù", 2985]],
+    # Punkte für die Schneevorschau (Name, Breite, Länge, Höhe)
+    "schnee_punkte": [["Tal · Corvara", 46.5497, 11.8736, 1550], ["Berg · 2100 m", 46.5650, 11.9200, 2100],
+                      ["Hochalpin · 2700 m", 46.5320, 11.8300, 2700]],
     "quellensuche": {
         "automatisch_aktivieren": True,
         "max_seiten_pro_lauf": 30,
@@ -1694,12 +1701,18 @@ GEFAHR = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5,
 
 def collect_lawinen(cfg):
     out = {"stand": "", "regionen": [], "link": "https://avalanche.report"}
-    for lang in ("de", "it"):
+    wanted = [ascii_low(x) for x in cfg.get("lawinen_regionen", [])]
+    for lang in ("de", "it", "en"):
         try:
-            d = fetch_json(f"https://static.avalanche.report/bulletins/latest/EUREGIO_{lang}_CAAMLv6.json")
-        except Exception:
-            d = fetch_json(f"https://avalanche.report/bulletins/latest/EUREGIO_{lang}_CAAMLv6.json")
-        wanted = [ascii_low(x) for x in cfg.get("lawinen_regionen", [])]
+            try:
+                d = fetch_json(f"https://static.avalanche.report/bulletins/latest/EUREGIO_{lang}_CAAMLv6.json")
+            except Exception:
+                d = fetch_json(f"https://avalanche.report/bulletins/latest/EUREGIO_{lang}_CAAMLv6.json")
+        except Exception as ex:
+            if lang == "de":
+                raise
+            log(f"   ! Lawinen {lang}: {ex}")
+            continue
         for b in d.get("bulletins") or []:
             regs = [r for r in b.get("regions") or [] if any(w in ascii_low(r.get("name", "")) for w in wanted)]
             if not regs:
@@ -1710,19 +1723,162 @@ def collect_lawinen(cfg):
                 stufen.append({"stufe": GEFAHR.get(r.get("mainValue"), 0), "wert": r.get("mainValue"),
                                "ueber": el.get("lowerBound"), "unter": el.get("upperBound"),
                                "zeit": r.get("validTimePeriod")})
-            probleme = [p.get("problemType") for p in b.get("avalancheProblems") or [] if p.get("problemType")]
+            probleme = []
+            for pr in b.get("avalancheProblems") or []:
+                el = pr.get("elevation") or {}
+                probleme.append({"typ": pr.get("problemType"), "aspekte": pr.get("aspects") or [],
+                                 "ueber": el.get("lowerBound"), "unter": el.get("upperBound"),
+                                 "zeit": pr.get("validTimePeriod"), "stabil": pr.get("snowpackStability"),
+                                 "haeufig": pr.get("frequency"), "groesse": pr.get("avalancheSize"),
+                                 "stufe": GEFAHR.get(pr.get("dangerRatingValue"), 0)})
             act = b.get("avalancheActivity") or {}
+            sp = b.get("snowpackStructure") or {}
+            tend = (b.get("tendency") or [{}])[0] if isinstance(b.get("tendency"), list) else (b.get("tendency") or {})
+            texte = {"titel": act.get("highlights") or "", "gefahr": strip_html(act.get("comment") or ""),
+                     "schneedecke": strip_html(sp.get("comment") or ""), "tendenz": strip_html(tend.get("highlights") or ""),
+                     "wetter": strip_html(((b.get("weatherForecast") or {}).get("comment")) or "")}
             for r in regs:
-                existing = next((x for x in out["regionen"] if x["id"] == r.get("regionID")), None)
-                if existing:
-                    existing.setdefault("text", {})[lang] = act.get("highlights") or ""
+                ex = next((x for x in out["regionen"] if x["id"] == r.get("regionID")), None)
+                if ex:
+                    ex.setdefault("texte", {})[lang] = texte
+                    ex.setdefault("text", {})[lang] = texte["titel"]
                     continue
                 out["regionen"].append({"id": r.get("regionID"), "name": r.get("name"), "stufen": stufen,
-                                        "max": max([s["stufe"] for s in stufen] or [0]), "probleme": probleme,
-                                        "text": {lang: act.get("highlights") or ""},
-                                        "gueltig": (b.get("validTime") or {}).get("endTime", "")})
+                                        "max": max([x["stufe"] for x in stufen] or [0]), "probleme": probleme,
+                                        "tendenz_typ": tend.get("tendencyType") or "",
+                                        "texte": {lang: texte}, "text": {lang: texte["titel"]},
+                                        "gueltig": (b.get("validTime") or {}).get("endTime", ""),
+                                        "veroeffentlicht": b.get("publicationTime", "")})
             out["stand"] = b.get("publicationTime", out["stand"])
     return out
+
+
+# --------------------------------------------------------------------------
+# SCHNEE – Messfelder des Landes, Saisonbilanz, Schneevorschau
+# --------------------------------------------------------------------------
+
+GEO_METEO = "https://geoservices.buergernetz.bz.it/services/meteo/v1/"
+
+
+def _geo_dt(s):
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})", s or "")
+    return dt.datetime(*map(int, m.groups())) if m else None
+
+
+def _saisonstart(today=None):
+    today = today or dt.date.today()
+    return dt.date(today.year if today.month >= 10 else today.year - 1, 10, 1)
+
+
+def schnee_station(code, name, hoehe, start):
+    st = {"code": code, "name": name, "hoehe": hoehe}
+    try:
+        sensoren = fetch_json(f"{GEO_METEO}sensors?station_code={code}")
+        for x in sensoren if isinstance(sensoren, list) else [sensoren]:
+            t, v = x.get("TYPE"), x.get("VALUE")
+            if t and v is not None and t not in st:
+                st[t] = v
+                st["zeit"] = x.get("DATE", "")
+    except Exception as ex:
+        log(f"   ! Station {name}: {ex}")
+        return st
+    if "HS" not in st:
+        return st
+    morgen = dt.date.today() + dt.timedelta(days=1)
+    q = urllib.parse.urlencode({"station_code": code, "sensor_code": "HS", "date_from": start.strftime("%Y%m%d"),
+                                "date_to": morgen.strftime("%Y%m%d")})
+    try:
+        reihe = [(_geo_dt(x.get("DATE")), x.get("VALUE")) for x in fetch_json(f"{GEO_METEO}timeseries?{q}")]
+    except Exception as ex:
+        log(f"   ! Zeitreihe {name}: {ex}")
+        return st
+    reihe = sorted((d, float(v)) for d, v in reihe if d and v is not None and -5 < float(v) < 1500)
+    if not reihe:
+        return st
+    jetzt_t, jetzt = reihe[-1]
+    st["HS"] = round(jetzt, 1)
+
+    def vor(stunden):
+        ziel = jetzt_t - dt.timedelta(hours=stunden)
+        kand = [v for d, v in reihe if abs((d - ziel).total_seconds()) <= 3600]
+        return kand[0] if kand else None
+    for h, k in ((24, "d24"), (48, "d48"), (72, "d72"), (168, "d7")):
+        v = vor(h)
+        if v is not None:
+            st[k] = round(jetzt - v, 1)
+    # Tageswerte (Maximum je Tag) für Verlauf und Saisonbilanz
+    tage = {}
+    for d, v in reihe:
+        tage[d.date()] = max(v, tage.get(d.date(), -99))
+    folge = sorted(tage.items())
+    neu, letzter = 0.0, None
+    for (d0, v0), (d1, v1) in zip(folge, folge[1:]):
+        if v1 - v0 >= 1.5:
+            neu += v1 - v0
+            letzter = d1
+    st["verlauf"] = [[d.isoformat(), round(v, 1)] for d, v in folge][-75:]
+    st["saison_neu"] = round(neu)
+    st["saison_max"] = round(max(v for _, v in folge), 1)
+    st["saison_max_tag"] = max(folge, key=lambda x: x[1])[0].isoformat()
+    st["letzter_schnee"] = letzter.isoformat() if letzter else ""
+    return st
+
+
+def schnee_vorschau(name, lat, lon, hoehe, start):
+    vergangen = (dt.date.today() - start).days
+    q = {"latitude": lat, "longitude": lon, "elevation": hoehe, "timezone": "Europe/Rome", "forecast_days": 7,
+         "past_days": min(92, max(0, vergangen)),
+         "daily": "snowfall_sum,precipitation_sum,temperature_2m_max,temperature_2m_min,weather_code",
+         "hourly": "freezing_level_height,snow_depth"}
+    d = fetch_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q))
+    dy, hr = d.get("daily") or {}, d.get("hourly") or {}
+    heute = dt.date.today().isoformat()
+    fl = {}
+    sd = {}
+    for t, f, s_ in zip(hr.get("time") or [], hr.get("freezing_level_height") or [], hr.get("snow_depth") or []):
+        if f is not None:
+            fl.setdefault(t[:10], []).append(f)
+        if s_ is not None and t[11:13] == "12":
+            sd[t[:10]] = s_
+    tage, saison = [], 0.0
+    for i, day in enumerate(dy.get("time") or []):
+        sf = (dy.get("snowfall_sum") or [0])[i] or 0
+        if day < heute:
+            saison += sf
+            continue
+        f = fl.get(day) or []
+        code = (dy.get("weather_code") or [None])[i]
+        tage.append({"datum": day, "schnee": round(sf, 1), "regen": (dy.get("precipitation_sum") or [0])[i],
+                     "max": (dy.get("temperature_2m_max") or [None])[i], "min": (dy.get("temperature_2m_min") or [None])[i],
+                     "fgrenze_min": round(min(f)) if f else None, "fgrenze_max": round(max(f)) if f else None,
+                     "sgrenze": max(0, round((min(f) - 300) / 100) * 100) if f else None,
+                     "hoehe_modell": round((sd.get(day) or 0) * 100), "icon": WMO.get(code, ("", ""))[0]})
+    if vergangen > 92:   # ältere Tage der Saison aus dem Archiv
+        try:
+            a = fetch_json("https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode({
+                "latitude": lat, "longitude": lon, "elevation": hoehe, "timezone": "Europe/Rome",
+                "start_date": start.isoformat(),
+                "end_date": (dt.date.today() - dt.timedelta(days=93)).isoformat(), "daily": "snowfall_sum"}))
+            saison += sum(x or 0 for x in (a.get("daily") or {}).get("snowfall_sum") or [])
+        except Exception as ex:
+            log(f"   ! Archiv {name}: {ex}")
+    return {"name": name, "hoehe": hoehe, "tage": tage, "summe7": round(sum(t["schnee"] for t in tage)),
+            "saison_modell": round(saison)}
+
+
+def collect_schnee(cfg):
+    start = _saisonstart()
+    stationen = [schnee_station(c, n, h, start) for c, n, h in cfg.get("schnee_stationen", [])]
+    vorschau = []
+    for n, la, lo, h in cfg.get("schnee_punkte", []):
+        try:
+            vorschau.append(schnee_vorschau(n, la, lo, h, start))
+        except Exception as ex:
+            log(f"   ! Schneevorschau {n}: {ex}")
+        time.sleep(0.2)
+    return {"stationen": stationen, "vorschau": vorschau, "saisonstart": start.isoformat(),
+            "stand": dt.datetime.now().isoformat(timespec="minutes"),
+            "quelle": "Wetterdienst Südtirol (Messfelder) · Open-Meteo (Vorschau, Modell)"}
 
 
 SPERRE_WORTE = ["gesperrt", "sperre", "chiuso", "chiusura", "closed", "closure", "lawinengefahr", "wintersperre"]
@@ -1924,7 +2080,7 @@ def daten_dir():
 # Gesamtlauf
 # --------------------------------------------------------------------------
 
-ALLE_TEILE = ("events", "news", "wetter", "lawinen", "paesse", "orte", "webcams", "laden", "notdienst")
+ALLE_TEILE = ("events", "news", "wetter", "lawinen", "schnee", "paesse", "orte", "webcams", "laden", "notdienst")
 
 
 def ev_id(ev):
@@ -1981,6 +2137,7 @@ def sammle(cfg, teile=ALLE_TEILE, suche=False):
     teil("news", lambda: collect_news(cfg, gef.get("gefunden", [])), "📰 News")
     teil("wetter", lambda: collect_weather(cfg), "⛅ Wetter")
     teil("lawinen", lambda: collect_lawinen(cfg), "🏔️ Lawinenbericht")
+    teil("schnee", lambda: collect_schnee(cfg), "❄️ Schnee")
     teil("paesse", lambda: collect_paesse(cfg), "🛣️ Pässe & Straßen")
     teil("orte", lambda: collect_pois(cfg), "🗺️ Lifte, Pisten, Hütten, Touren")
     teil("webcams", lambda: collect_webcams(cfg), "📷 Webcams")

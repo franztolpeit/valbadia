@@ -22,7 +22,8 @@
 var h=new Date().getHours(),m=new Date().getMonth();
 if(t==='auto')t=(h>=20||h<6)?'nacht':(h>=16||h<8)?'enrosadira':(m<=2||m===11)?'winter':'tag';
 var d=u==='dunkel'||(u==='system'&&(t==='nacht'||matchMedia('(prefers-color-scheme: dark)').matches));
-document.documentElement.dataset.theme=t;document.documentElement.dataset.ui=d?'dark':'light';}catch(e){}})();
+var st=JSON.parse(localStorage.getItem('vb_stil')||'"dolomiti"'),hf=JSON.parse(localStorage.getItem('vb_hero')||'"illu"');if(st==='neon')d=true;
+document.documentElement.dataset.theme=t;document.documentElement.dataset.ui=d?'dark':'light';document.documentElement.dataset.stil=st;document.documentElement.dataset.hero=hf==='illu'?'illu':'foto';}catch(e){}})();
 </script>
 </head>
 <body>
@@ -30,6 +31,8 @@ document.documentElement.dataset.theme=t;document.documentElement.dataset.ui=d?'
   <header class="hero" id="hero">
     <div class="hero-fade"></div>
     <div class="sky"></div>
+    <div class="hero-foto" id="hero-foto" aria-hidden="true"></div>
+    <div class="foto-info"><span>Sas dla Crusc · 2907 m</span><a id="foto-credit" target="_blank" rel="noopener"></a></div>
     <div class="glow"></div>
     <svg class="stars" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true" id="stars"></svg>
     <svg class="mountains" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">

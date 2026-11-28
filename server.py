@@ -281,6 +281,7 @@ def baue_daten():
         "news": [{"t": n["title"], "u": n["url"], "src": n.get("source", ""), "d": n.get("date") or "",
                   "sn": n.get("snippet", ""), "img": n.get("image", ""), "l": n.get("lang", "")} for n in news],
         "wetter": st.get("wetter") or {}, "lawinen": st.get("lawinen") or {}, "paesse": st.get("paesse") or {},
+        "schnee": st.get("schnee") or {},
         "webcams": st.get("webcams") or [], "laden": st.get("laden") or [], "notdienst": st.get("notdienst") or {},
         "inhalte": inh, "mitteilungen": sorted(mitteilungen, key=lambda m: m.get("am", ""), reverse=True),
         "brett": [oeffentlich(e) for e in frei if e["typ"] == "brett"],
@@ -765,7 +766,7 @@ def zeitplan():
                 lauf(suche=bool(cfg["dienst"].get("quellensuche", True)))
                 last_full = last_quick = dt.datetime.now()
             elif last_quick is None or now - last_quick >= every:
-                lauf(teile=("news", "wetter", "lawinen", "paesse", "notdienst"))
+                lauf(teile=("news", "wetter", "lawinen", "schnee", "paesse", "notdienst"))
                 last_quick = dt.datetime.now()
             erinnerungen_senden()
         except Exception as ex:

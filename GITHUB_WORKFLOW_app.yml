@@ -40,7 +40,7 @@ jobs:
       - name: Daten sammeln und App bauen
         env:
           QUELLENSUCHE: ${{ github.event.schedule == '30 4 * * *' }}
-          TEILE: ${{ github.event.schedule == '15 7-22/3 * * *' && 'news,wetter,lawinen,paesse,notdienst' || '' }}
+          TEILE: ${{ github.event.schedule == '15 7-22/3 * * *' && 'news,wetter,lawinen,schnee,paesse,notdienst' || '' }}
         run: python statisch_bauen.py
 
       - uses: actions/configure-pages@v5
