@@ -1494,3 +1494,10 @@ html[data-stil=modern] .filterbar.voll .search input[type=date]{background:var(-
 html[data-ui=dark] .filterbar.voll,html[data-ui=dark] .filterbar.offen{background-color:var(--fels,#000)!important;box-shadow:0 0 0 100vmax var(--fels,#000)!important}
 .filterbar.voll .chip,.filterbar.offen .chip{position:relative}
 .filterbar.voll .chip::before,.filterbar.voll .chip::after{display:none!important}
+/* Bildnachweis direkt am Foto */
+.foto-credit{position:absolute;top:12px;right:14px;z-index:3;font-size:10.5px;line-height:1;padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff!important;text-decoration:none}
+.cam-link{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--karte,#fff);color:inherit;text-decoration:none;box-shadow:0 0 0 1px var(--linie,#e5e5e5)}
+.cam-link span:last-child{display:flex;flex-direction:column}.cam-link small{color:var(--mute,#666)}
+.cams-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gem-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.btn.melden{opacity:.8}

@@ -131,3 +131,32 @@ app/             Die App (index.html, app.js, style.css, sw.js, Icons)
 vorlagen/        Start-Inhalte (große Events, Kultur, Sprachkarten …)
 daten/           Wird automatisch angelegt: gesammelte Daten, Einreichungen
 ```
+
+## Rechtssicherer Modus (Standard)
+
+Die App übernimmt nur Daten mit offener Lizenz:
+
+| Quelle | Lizenz | Was die App zeigt |
+|---|---|---|
+| Open Data Hub Südtirol | je Datensatz CC0 / CC BY | Termine, Lifte, Hütten, Pässe, E-Laden; Texte und Bilder nur bei offener Lizenz |
+| Landeswetterdienst Südtirol | CC0 | Prognose, Messstationen, Schneehöhen |
+| Open-Meteo | CC BY 4.0, kostenlos nur nicht-kommerziell | Wettermodelle, Schneevorschau |
+| Euregio-Lawinenreport | frei zugänglich, mit Quelle | Lawinenbericht |
+| OpenStreetMap | ODbL, Kacheln ohne Offline-Speicherung | Karten |
+| Wikimedia Commons | CC BY / CC BY-SA / CC0, mit Namensnennung | Titelfotos, Symbolbilder |
+
+**Nur verlinkt, nicht übernommen:** Amtstafeln und Mitteilungen der Gemeinden, Nachrichten (La Usc, Zeitungen), Webcam-Bilder, Veranstaltungskalender anderer Webseiten (altabadia.org, manif.it, La Usc, Museum Ladin), Notdienste. Google News ist dauerhaft abgeschaltet, die automatische Quellensuche ebenso.
+
+### Eine Quelle wieder einschalten
+Nur mit **schriftlicher Erlaubnis** des Betreibers (E-Mail genügt, aufbewahren!). Dann in `config.json` unter `erlaubnisse` den Wert auf `true` setzen, z. B.:
+
+```json
+"erlaubnisse": {"manif": true, "altabadia": false, "museumladin": false, "lausc": false, "lausc_news": false, "webcam_bilder": false}
+```
+
+Bei eigenen Quellen unter `weitere_quellen` den Eintrag `"erlaubnis": true` ergänzen.
+
+### Vor der Veröffentlichung unbedingt
+1. In `vorlagen/inhalte.json` unter `betreiber` **Name, Adresse und E-Mail** eintragen. Ohne diese Angaben sind Impressum und Datenschutzerklärung unvollständig, und „Inhalt melden“ funktioniert nicht.
+2. Die App bleibt **nicht-kommerziell** (keine Werbung, keine Bezahlinhalte). Sonst braucht es einen Bezahltarif bei Open-Meteo und eine neue rechtliche Prüfung.
+3. Gemeldete Inhalte (Schwarzes Brett, Jobs, eingereichte Termine) zügig prüfen und bei Bedarf in der Verwaltung löschen.

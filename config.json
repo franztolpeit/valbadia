@@ -11,7 +11,7 @@
     "port": 8765,
     "sammeln_um": "05:30",
     "news_wetter_alle_stunden": 3,
-    "quellensuche": true
+    "quellensuche": false
   },
   "_push_hilfe": "Fuer Push-Benachrichtigungen: 'pip install pywebpush' und hier eine Kontakt-Adresse eintragen.",
   "push_kontakt": "mailto:info@example.com",
@@ -30,54 +30,62 @@
       "url": "https://kyrios-badia.it/site",
       "kategorie": "events",
       "ort": "Badia",
-      "aktiv": true
+      "aktiv": true,
+      "erlaubnis": false
     },
     {
       "name": "Sorvisc ai Jogn Val Badia (jogn.org)",
       "type": "textseite",
       "url": "https://www.jogn.org",
-      "aktiv": true
+      "aktiv": true,
+      "erlaubnis": false
     },
     {
       "name": "Movimënt – Events Winter",
       "type": "textseite",
       "url": "https://www.moviment.it/it/eventi-moviment-alta-badia.php",
       "ort": "Alta Badia",
-      "aktiv": true
+      "aktiv": true,
+      "erlaubnis": false
     },
     {
       "name": "Movimënt – Events Sommer",
       "type": "textseite",
       "url": "https://www.moviment.it/it/eventi-moviment-alta-badia-estate.php",
       "ort": "Alta Badia",
-      "aktiv": true
+      "aktiv": true,
+      "erlaubnis": false
     },
     {
       "name": "Istitut Ladin Micurá de Rü",
       "type": "textseite",
       "url": "https://www.micura.it/en/activities/events",
       "ort": "San Martin de Tor",
-      "aktiv": true
+      "aktiv": true,
+      "erlaubnis": false
     },
     {
       "name": "LadinArt (EPL – Ert por i Ladins)",
       "type": "textseite",
       "url": "https://www.ladinart.org/index.html",
-      "aktiv": true
+      "aktiv": true,
+      "erlaubnis": false
     },
     {
       "name": "Bosch Bar – Camping Sass Dlacia",
       "type": "textseite",
       "url": "https://campingsassdlacia.it/en/dining/bosch-bar",
       "ort": "San Ciascian",
-      "aktiv": true
+      "aktiv": true,
+      "erlaubnis": false
     },
     {
       "name": "Beispiel: Kalender-Link (.ics) eines Musikers",
       "type": "ics",
       "url": "https://beispiel.it/kalender.ics",
       "ort": "",
-      "aktiv": false
+      "aktiv": false,
+      "erlaubnis": false
     }
   ],
   "bus_haltestellen": [
@@ -93,5 +101,15 @@
     "Zwischenwasser",
     "St. Vigil in Enneberg"
   ],
-  "_ki_hilfe": "KI-Assistent: API-Schluessel von https://console.anthropic.com (Kosten nach Verbrauch, ein paar Cent je Frage). Der Schluessel bleibt auf dem Server. Leer lassen = nur einfache Suche ohne KI."
+  "_ki_hilfe": "KI-Assistent: API-Schluessel von https://console.anthropic.com (Kosten nach Verbrauch, ein paar Cent je Frage). Der Schluessel bleibt auf dem Server. Leer lassen = nur einfache Suche ohne KI.",
+  "rechtssicher": true,
+  "_rechtssicher_hilfe": "Rechtssicher: nur offen lizenzierte Daten. Eine fremde Quelle erst einschalten (erlaubnis: true), wenn der Betreiber schriftlich zugestimmt hat.",
+  "erlaubnisse": {
+    "manif": false,
+    "altabadia": false,
+    "museumladin": false,
+    "lausc": false,
+    "lausc_news": false,
+    "webcam_bilder": false
+  }
 }

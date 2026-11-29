@@ -40,6 +40,11 @@ DEFAULT_CONFIG = {
     # Sicherer Modus: von fremden Webseiten nur Eckdaten (Titel, Datum, Ort) + Link,
     # Texte und Bilder nur aus offen lizenzierten Daten (Open Data Hub mit CC0/CC-BY)
     "sicherer_modus": True,
+    # Rechtssicherer Modus: nur offen lizenzierte Quellen (Open Data Hub, Landeswetterdienst, Euregio, Open-Meteo).
+    # Fremde Webseiten, Google News, Webcam-Bilder und Amtstafeln werden nicht übernommen, sondern nur verlinkt.
+    # Eine Quelle lässt sich erst wieder einschalten, wenn bei ihr "erlaubnis": true steht (schriftliche Erlaubnis des Betreibers!).
+    "rechtssicher": True,
+    "erlaubnisse": {"manif": False, "altabadia": False, "museumladin": False, "lausc": False, "lausc_news": False, "webcam_bilder": False},
     "sprachen": ["de", "it", "en", "ld"],
     "ausgabe_ordner": "ausgabe",
     "gemeinden": {
@@ -53,7 +58,7 @@ DEFAULT_CONFIG = {
     "weitere_quellen": [],
     "news": {
         "lausc_val_badia": True,
-        "google_news": True,
+        "google_news": False,   # Google-News-Bedingungen erlauben keine öffentliche Anzeige – nicht einschalten
         "suchbegriffe": [
             "Gadertal", "\"Alta Badia\"", "\"Val Badia\"", "Corvara", "\"St. Vigil\" Enneberg",
             "\"San Vigilio di Marebbe\"", "\"San Martino in Badia\"", "\"La Valle\" Badia",
@@ -1609,7 +1614,7 @@ def collect_webcams(cfg):
     page, pages, cams = 1, 1, []
     while page <= pages and page <= 20:
         q = urllib.parse.urlencode({"pagenumber": page, "pagesize": 300, "active": "true",
-                                    "fields": "Id,Webcamname,Detail,GpsInfo,GpsPoints,WebCamProperties,ImageGallery,Shortname"})
+                                    "fields": "Id,Webcamname,Detail,GpsInfo,GpsPoints,WebCamProperties,ImageGallery,Shortname,LicenseInfo"})
         d = fetch_json(f"{ODH}/WebcamInfo?{q}")
         for it in d.get("Items") or []:
             pos = ((it.get("GpsPoints") or {}).get("position") or {})
@@ -1620,6 +1625,8 @@ def collect_webcams(cfg):
                     break
             if not im_gebiet(cfg, lat, lon):
                 continue
+            if cfg.get("rechtssicher", True) and not lizenz_offen(it.get("LicenseInfo")):
+                continue   # nur Webcam-Einträge mit offener Lizenz im Open Data Hub
             p = it.get("WebCamProperties") or {}
             gal = it.get("ImageGallery") or []
             bild = p.get("WebcamUrl") or (gal[0].get("ImageUrl") if gal and isinstance(gal[0], dict) else "")
@@ -1634,6 +1641,12 @@ def collect_webcams(cfg):
         c.setdefault("gruppe", "Weitere")
         c.setdefault("dorf", "")
         c.setdefault("text", "")
+    if not cfg.get("_webcam_bilder", not cfg.get("rechtssicher", True)):
+        # rechtssicher: nur Name, Ort und Link zum Betreiber – die Bilder gehören den Webcam-Betreibern
+        for c in cams:
+            c["link"] = c.get("stream") or c.get("bild") or ""
+            c["bild"] = ""
+        return [c for c in cams if c["link"]]
     try:
         ab = collect_webcams_altabadia()
     except Exception as ex:
@@ -2131,9 +2144,42 @@ def ev_id(ev):
 SICHER = True   # wird in sammle() aus der Konfiguration gesetzt
 
 
+
+def _ev_quelle_ok(e, erlaubte):
+    q = " ".join(str(x) for x in (e.get("sources") or e.get("source") or e.get("src") or [])).lower() if isinstance(e.get("sources") or e.get("source") or e.get("src"), list) else str(e.get("sources") or e.get("source") or e.get("src") or "").lower()
+    if not q:
+        return True
+    alias = {"museumladin": "museum ladin", "lausc": "usc di ladins", "altabadia": "altabadia", "manif": "manif"}
+    return any(k in q for k in ("open data hub", "opendatahub", "eingereicht", "einreich", "community", "app")) or \
+        any(alias.get(k, k) in q for k in erlaubte if k != "opendatahub")
+
+
+def rechtssicher_filtern(cfg):
+    """Schaltet alles ab, was nicht offen lizenziert ist oder für das keine schriftliche Erlaubnis eingetragen wurde."""
+    if not cfg.get("rechtssicher", True):
+        return cfg
+    c = json.loads(json.dumps(cfg))
+    erl = c.get("erlaubnisse") or {}
+    q = c.setdefault("quellen", {})
+    for k in list(q):
+        if k != "opendatahub":
+            q[k] = bool(q[k]) and bool(erl.get(k))
+    c["weitere_quellen"] = [x for x in c.get("weitere_quellen") or [] if x.get("erlaubnis") is True]
+    n = c.setdefault("news", {})
+    n["google_news"] = False
+    n["lausc_val_badia"] = bool(n.get("lausc_val_badia")) and bool(erl.get("lausc_news"))
+    n["weitere_feeds"] = [x for x in n.get("weitere_feeds") or [] if x.get("erlaubnis") is True]
+    c["_webcam_bilder"] = bool(erl.get("webcam_bilder"))
+    return c
+
 def sammle(cfg, teile=ALLE_TEILE, suche=False):
     global SICHER
     SICHER = bool(cfg.get("sicherer_modus", True))
+    RECHT = bool(cfg.get("rechtssicher", True))
+    cfg = rechtssicher_filtern(cfg)
+    if RECHT:
+        SICHER = True
+        suche = False
     dd = daten_dir()
     path = os.path.join(dd, "sammlung.json")
     st = load_json(path, {})
@@ -2167,8 +2213,10 @@ def sammle(cfg, teile=ALLE_TEILE, suche=False):
             stats[name] = {"Fehler": str(ex)[:200]}
             log(f"   ! {label}: {ex}")
 
+    gefunden = [] if RECHT else gef.get("gefunden", [])
+
     def ev_job():
-        evs, s, raw = collect_events(cfg, gef.get("gefunden", []))
+        evs, s, raw = collect_events(cfg, gefunden)
         for ev in evs:
             ev["kat"] = kategorisieren(ev)
             if ev.get("kat_hint") and ev["kat_hint"] not in ev["kat"]:
@@ -2185,8 +2233,12 @@ def sammle(cfg, teile=ALLE_TEILE, suche=False):
         return evs, s
 
     teil("events", ev_job, "📅 Veranstaltungen")
-    teil("news", lambda: collect_news(cfg, gef.get("gefunden", [])), "📰 News")
-    teil("gemeinden", lambda: collect_gemeindeseiten(cfg), "🏛️ Gemeinden (Amtstafel)")
+    teil("news", lambda: collect_news(cfg, gefunden), "📰 News")
+    if RECHT:   # Amtstafeln enthalten personenbezogene Daten -> nur Links zu den Gemeindeseiten
+        st["gemeinden"] = gemeinde_links(cfg); stats["gemeinden"] = {"nur Links": len(st["gemeinden"]["gemeinden"])}
+        st.pop("gemeindeseiten", None)
+    else:
+        teil("gemeinden", lambda: collect_gemeindeseiten(cfg), "🏛️ Gemeinden (Amtstafel)")
     teil("wetter", lambda: collect_weather(cfg), "⛅ Wetter")
     teil("lawinen", lambda: collect_lawinen(cfg), "🏔️ Lawinenbericht")
     teil("schnee", lambda: collect_schnee(cfg), "❄️ Schnee")
@@ -2194,14 +2246,26 @@ def sammle(cfg, teile=ALLE_TEILE, suche=False):
     teil("orte", lambda: collect_pois(cfg), "🗺️ Lifte, Pisten, Hütten, Touren")
     teil("webcams", lambda: collect_webcams(cfg), "📷 Webcams")
     teil("laden", lambda: collect_laden(cfg), "🔌 E-Ladestationen")
-    teil("notdienst", lambda: collect_notdienst(cfg), "⚕️ Notdienst")
+    if RECHT and not (cfg.get("erlaubnisse") or {}).get("lausc"):
+        st["notdienst"] = []; stats["notdienst"] = {"nur Links": "lausc.it"}
+    else:
+        teil("notdienst", lambda: collect_notdienst(cfg), "⚕️ Notdienst")
+    if RECHT:   # Reste aus früheren Läufen ohne rechtssicheren Modus entfernen
+        st["gefunden"] = []
+        if not cfg.get("_webcam_bilder"):
+            st["webcams"] = [dict(c, link=c.get("link") or c.get("stream") or c.get("bild") or "", bild="") for c in st.get("webcams") or [] if c.get("quelle") != "altabadia.org"]
+        erl = cfg.get("erlaubnisse") or {}
+        erlaubte = {"opendatahub"} | {k for k, v in erl.items() if v}
+        st["events"] = [e for e in st.get("events") or [] if not isinstance(e, dict) or _ev_quelle_ok(e, erlaubte)]
+        if not (cfg.get("erlaubnisse") or {}).get("lausc_news"):
+            st["news"] = [x for x in st.get("news") or [] if "google" not in str(x.get("source", x.get("quelle", ""))).lower() and "usc" not in str(x.get("source", x.get("quelle", ""))).lower()]
 
     # abgelaufene Termine entfernen
     today = dt.datetime.combine(dt.date.today(), dt.time())
     evs = events_from_json(json.loads(json.dumps(st.get("events", []), default=_ser)))
     st["events"] = [e for e in evs if (e["end"] or e["start"]) >= today]
     st["stats"] = stats
-    st["gefunden"] = gef.get("gefunden", [])
+    st["gefunden"] = [] if RECHT else gef.get("gefunden", [])
     st["letzte_quellensuche"] = gef.get("letzte_quellensuche", "")
     st["stand"] = dt.datetime.now().isoformat(timespec="minutes")
     save_json(path, st)
@@ -2466,6 +2530,15 @@ def amtstafel(host, heute=None):
                     f"https://{host}/system/web/amtstafel_sgv.aspx"})
     out.sort(key=lambda x: (x["von"], x["datum"]), reverse=True)
     return out
+
+
+def gemeinde_links(cfg):
+    """Rechtssicher: keine Inhalte der Amtstafel übernehmen, nur auf die offiziellen Seiten verlinken."""
+    res = [{"name": n, "name_de": nd, "web": f"https://{h}/", "amtstafel_url": f"https://{h}/system/web/amtstafel_sgv.aspx?sprache=1",
+            "news_url": f"https://{h}/", "amtstafel": [], "news": [], "nur_links": True}
+           for n, nd, h in cfg.get("gemeinde_seiten", [])]
+    return {"gemeinden": res, "stand": dt.datetime.now().isoformat(timespec="minutes"), "nur_links": True,
+            "hinweis": "Amtstafel und Mitteilungen direkt auf den offiziellen Seiten der Gemeinden."}
 
 
 def collect_gemeindeseiten(cfg):

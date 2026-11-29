@@ -1,13 +1,13 @@
 /* Service Worker: Offline-Modus, Push, Erinnerungen */
-const V = 'vb-v28';
-const SHELL = ['./', 'index.html', 'style.css?v=28', 'app.js?v=28', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const V = 'vb-v30';
+const SHELL = ['./', 'index.html', 'style.css?v=30', 'app.js?v=30', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_MAX = 1500;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('vb-v') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('vb-v') && k !== V) || k === 'vb-tiles').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 async function networkFirst(req, cacheName, max) {
@@ -48,7 +48,8 @@ self.addEventListener('fetch', e => {
     // App-Hülle: zuerst Netz (für Updates), sonst Cache
     return e.respondWith(networkFirst(req, V).catch(() => caches.match('index.html')));
   }
-  if (u.hostname.endsWith('tile.openstreetmap.org')) return e.respondWith(cacheFirst(req, 'vb-tiles', TILE_MAX));
+  // Kartenkacheln von OpenStreetMap werden nicht gespeichert (Nutzungsregeln: keine Offline-Nutzung)
+  if (u.hostname.endsWith('tile.openstreetmap.org')) return;
   if (u.hostname === 'unpkg.com' || u.hostname.includes('fonts.g')) return e.respondWith(cacheFirst(req, 'vb-lib'));
   if (req.destination === 'image') return e.respondWith(networkFirst(req, 'vb-img', 300).catch(() => Response.error()));
 });
