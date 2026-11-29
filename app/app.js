@@ -1236,7 +1236,7 @@ function menueGruppen() {
     {t: G('App', 'App', 'App', 'App'), e: [
       ['ki', G('Assistent', 'Assistente', 'Assistant', 'Assistënt'), G('frag alles übers Tal – gratis', 'chiedi tutto sulla valle – gratis', 'ask anything – free', 'domanda dut – de bant')],
       ['#/einstellungen', t('einstellungen'), G('Benachrichtigungen, Installieren, Offline', 'notifiche, installazione, offline', 'notifications, install, offline')],
-      ['design', 'Design', G('Stil und Titelbild', 'stile e immagine', 'style and header picture', 'stil y fotografia')],
+      ['design', G('Farben & Nachtmodus', 'Colori e modalità notte', 'Colours & night mode', 'Corús y modalité nöt'), G('Hintergrundfarbe, hell/dunkel, Stil, Titelbild', 'sfondo, chiaro/scuro, stile', 'background, light/dark, style')],
       ['sprache', t('sprache'), LANG_NAMES[S.lang]]]},
     {t: G('Rechtliches', 'Note legali', 'Legal', 'Dert'), e: [
       ['zust', G('Datenschutz-Einstellungen', 'Impostazioni privacy', 'Privacy settings', 'Impostaziuns privacy'), G('Einwilligungen ändern', 'modifica consensi', 'change consents')],
@@ -1829,7 +1829,7 @@ const istNachts = () => { const h = new Date().getHours(); return h >= 20 || h <
 function designAnwenden() {
   const t = designAktiv(), u = store.get('ui', 'system'), stil = store.get('stil', 'modern');
   const dunkel = stil === 'neon' || u === 'dunkel' || (u === 'nachts' && istNachts()) || (u === 'system' && ((t === 'nacht' && store.get('hero', 'lacrusc') === 'illu') || matchMedia('(prefers-color-scheme: dark)').matches));
-  document.documentElement.dataset.theme = t; document.documentElement.dataset.ui = dunkel ? 'dark' : 'light'; document.documentElement.dataset.stil = stil; document.documentElement.dataset.farbe = store.get('farbe', 'standard');
+  document.documentElement.dataset.theme = t; document.documentElement.dataset.ui = dunkel ? 'dark' : 'light'; document.documentElement.dataset.stil = stil; document.documentElement.dataset.farbe = store.get('farbe', 'standard'); document.documentElement.dataset.schrift = store.get('schrift', 'normal');
   schriftLaden(stil); heroFoto();
   const m = document.querySelector('meta[name=theme-color]'); if (m) { const cs = getComputedStyle(document.documentElement); m.content = (stil === 'modern' ? cs.getPropertyValue('--fels') : cs.getPropertyValue('--sky2')).trim() || '#1b2340'; }
 }
@@ -1936,6 +1936,8 @@ function designWahl() {
     <div class="farben">${FARBEN.map(f => `<button class="farbe ${farbe === f.k ? 'on' : ''}" onclick="store.set('farbe','${f.k}');designAnwenden();designWahl()" aria-label="${esc(f.n())}"><span class="fb" style="--h:${f.h};--d:${f.d}"><i></i></span><small>${esc(f.n())}</small></button>`).join('')}</div>
     <h3 style="margin:16px 0 8px">${L3('Nachtmodus', 'Modalità notte', 'Night mode', 'Modalité nöt')}</h3>
     <div class="modi">${modi.map(([k, n, ic]) => `<button class="${ui === k ? 'on' : ''}" onclick="store.set('ui','${k}');designAnwenden();designWahl()"><span>${ic}</span>${esc(n)}</button>`).join('')}</div>
+    <h3 style="margin:16px 0 8px">${L3('Schriftgröße', 'Dimensione testo', 'Text size', 'Grandëza dla scritöra')}</h3>
+    <div class="modi">${[['normal', L3('Normal', 'Normale', 'Normal', 'Normal'), '16px'], ['gross', L3('Groß', 'Grande', 'Large', 'Gran'), '19px'], ['sehrgross', L3('Sehr groß', 'Molto grande', 'Extra large', 'Dër gran'), '22px']].map(([k, n, fs]) => `<button class="${store.get('schrift', 'normal') === k ? 'on' : ''}" onclick="store.set('schrift','${k}');designAnwenden();designWahl()"><span style="font-size:${fs};font-weight:700">Aa</span>${esc(n)}</button>`).join('')}</div>
     ${ui === 'nachts' ? `<p class="small mute" style="margin:6px 2px 0">${L3('Von 20 bis 7 Uhr dunkel, sonst hell.', 'Scuro dalle 20 alle 7.', 'Dark from 8 pm to 7 am.', 'Scür dales 20 ales 7.')}</p>` : ''}
     ${stil !== 'modern' ? `<p class="small mute" style="margin:6px 2px 0">${L3('Die Hintergrundfarben gelten für den Stil „Modern“.', 'I colori valgono per lo stile „Modern“.', 'Colours apply to the “Modern” style.')}</p>` : ''}</div>`;
   openSheet(`<div class="pad"><h2>🎨 Design</h2>${farbBlock}
