@@ -1079,6 +1079,11 @@ def collect_weather(cfg):
         time.sleep(0.2)
     stats["Open-Meteo (Dörfer)"] = ok if ok else "Fehler"
     w["stand"] = dt.datetime.now().isoformat(timespec="minutes")
+    try:
+        w["mix"] = wetter_mix(cfg)
+        stats["Wetter-Mix"] = len(w["mix"]["tage"])
+    except Exception as ex:
+        log(f"   ! Wetter-Mix: {ex}")
     return w, stats
 
 
@@ -2251,6 +2256,122 @@ def write_ics(events, path, alarm=False):
 
 
 
+
+
+# --------------------------------------------------------------------------
+# WETTER-MIX – Landeswetterdienst Südtirol + freie Wettermodelle, selbst gerechnet
+# --------------------------------------------------------------------------
+
+MIX_MODELLE = [("italia_meteo_arpae_icon_2i", "ItaliaMeteo (ICON-2I)"), ("icon_seamless", "DWD ICON"), ("ecmwf_ifs025", "ECMWF IFS")]
+MIX_KAT = ["sonne", "heiter", "wolkig", "bedeckt", "nebel", "regen", "schnee", "gewitter"]
+MIX_WMO = {"sonne": 0, "heiter": 1, "wolkig": 2, "bedeckt": 3, "nebel": 45, "regen": 61, "schnee": 71, "gewitter": 95}
+
+
+def _kat_wmo(c):
+    c = int(c or 0)
+    if c == 0: return "sonne"
+    if c == 1: return "heiter"
+    if c == 2: return "wolkig"
+    if c == 3: return "bedeckt"
+    if c in (45, 48): return "nebel"
+    if 71 <= c <= 77 or c in (85, 86): return "schnee"
+    if c >= 95: return "gewitter"
+    return "regen"
+
+
+def _kat_text(t):
+    t = ascii_low(t or "")
+    for k, worte in (("gewitter", ("gewitter", "temporal")), ("schnee", ("schnee", "neve", "nev")), ("regen", ("regen", "schauer", "pioggia", "rovesc")),
+                     ("nebel", ("nebel", "nebbia")), ("bedeckt", ("bedeckt", "stark bew", "coperto")), ("wolkig", ("wolkig", "bewolkt", "nuvol")),
+                     ("heiter", ("heiter", "sereno o poco", "poco nuvol")), ("sonne", ("sonnig", "sonne", "sereno", "klar"))):
+        if any(w in t for w in worte):
+            return k
+    return "wolkig"
+
+
+def wetter_mix(cfg):
+    lat, lon, hoehe = cfg.get("wetter_mix_punkt", [46.56, 11.90, 1550])
+    quellen, tage = [], {}
+    # 1) Landeswetterdienst Südtirol – Bezirk „Ladinien – Dolomiten“ (offizielle Prognose, CC0)
+    try:
+        bez = fetch_json(f"{ODH}/Weather/District?language=de")
+        bez = bez if isinstance(bez, list) else (bez.get("Items") or [bez])
+        b = next((x for x in bez if "ladin" in ascii_low(x.get("DistrictName") or "") or x.get("Id") == 7), None)
+        for f in (b or {}).get("BezirksForecast") or []:
+            d = (f.get("Date") or f.get("date") or "")[:10]
+            ns = ((f.get("RainFrom") or 0) + (f.get("RainTo") or 0)) / 2
+            tage.setdefault(d, {})["prov"] = {"min": f.get("MinTemp"), "max": f.get("MaxTemp"), "ns": round(ns, 1),
+                                               "kat": _kat_text(f.get("WeatherDesc") or f.get("Weatherdesc")), "text": f.get("WeatherDesc") or ""}
+        if b:
+            quellen.append({"k": "prov", "name": "Landeswetterdienst Südtirol", "teil": b.get("DistrictName", ""), "lizenz": "CC0",
+                            "url": "https://wetter.provinz.bz.it", "gewicht": 2.0})
+    except Exception as ex:
+        log(f"   ! Wetter-Mix Land: {ex}")
+    # 2) Freie Wettermodelle über Open-Meteo (CC BY 4.0)
+    try:
+        q = {"latitude": lat, "longitude": lon, "elevation": hoehe, "timezone": "Europe/Rome", "forecast_days": 7,
+             "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,weather_code",
+             "models": ",".join(m for m, _ in MIX_MODELLE)}
+        d = fetch_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q)).get("daily") or {}
+        for m, name in MIX_MODELLE:
+            n = 0
+            for i, day in enumerate(d.get("time") or []):
+                def v(k):
+                    arr = d.get(f"{k}_{m}") or []
+                    return arr[i] if i < len(arr) else None
+                if v("temperature_2m_max") is None:
+                    continue
+                n += 1
+                tage.setdefault(day, {})[m] = {"min": round(v("temperature_2m_min")), "max": round(v("temperature_2m_max")),
+                                                "ns": round(v("precipitation_sum") or 0, 1), "schnee": round(v("snowfall_sum") or 0, 1),
+                                                "kat": _kat_wmo(v("weather_code"))}
+            if n:
+                quellen.append({"k": m, "name": name, "lizenz": "CC BY 4.0 · Open-Meteo", "url": "https://open-meteo.com", "gewicht": 1.0})
+    except Exception as ex:
+        log(f"   ! Wetter-Mix Modelle: {ex}")
+    gew = {q["k"]: q["gewicht"] for q in quellen}
+    heute = dt.date.today().isoformat()
+    aus = []
+    for day in sorted(tage):
+        if day < heute:
+            continue
+        w = tage[day]
+        if len(w) < 2:   # ein Mix braucht mindestens zwei Quellen
+            continue
+        def mittel(k):
+            werte = [(w[q][k], gew.get(q, 1)) for q in w if w[q].get(k) is not None]
+            g = sum(x[1] for x in werte)
+            return sum(a * b for a, b in werte) / g if g else None
+        tmin, tmax = mittel("min"), mittel("max")
+        maxs = [w[q]["max"] for q in w if w[q].get("max") is not None]
+        nass = sum(gew.get(q, 1) for q in w if (w[q].get("ns") or 0) >= 1 or w[q]["kat"] in ("regen", "schnee", "gewitter"))
+        wahrsch = round(100 * nass / sum(gew.get(q, 1) for q in w))
+        modelle = [q for q in w if q != "prov"]
+        schnee = round(sum(w[q].get("schnee") or 0 for q in modelle) / len(modelle), 1) if modelle else 0
+        ns = sorted(w[q].get("ns") or 0 for q in w)
+        ns_mix = ns[len(ns) // 2]
+        stimmen = {}
+        for q in w:
+            stimmen[w[q]["kat"]] = stimmen.get(w[q]["kat"], 0) + gew.get(q, 1)
+        if wahrsch >= 50:   # Niederschlag wahrscheinlich: Art aus der Mehrheit der „nassen“ Quellen, Schnee wenn kalt genug
+            nasse = {k: v for k, v in stimmen.items() if k in ("regen", "schnee", "gewitter")}
+            kat = max(nasse, key=nasse.get) if nasse else ("schnee" if (tmax or 0) <= 2 else "regen")
+            if kat == "regen" and (schnee >= 1 or (tmax is not None and tmax <= 1)):
+                kat = "schnee"
+        else:
+            trocken = {k: v for k, v in stimmen.items() if k not in ("regen", "schnee", "gewitter")} or {"wolkig": 1}
+            kat = max(trocken, key=trocken.get)
+        spanne = (max(maxs) - min(maxs)) if maxs else 0
+        einig = max(wahrsch, 100 - wahrsch)
+        sicher = "hoch" if spanne <= 3 and einig >= 75 else "mittel" if spanne <= 6 and einig >= 60 else "gering"
+        aus.append({"datum": day, "min": round(tmin) if tmin is not None else None, "max": round(tmax) if tmax is not None else None,
+                    "ns_wahrsch": wahrsch, "ns_mm": ns_mix, "schnee_cm": schnee, "kat": kat, "wmo": MIX_WMO[kat],
+                    "sicherheit": sicher, "spanne": spanne, "quellen": w})
+    return {"tage": aus[:7], "quellen": quellen, "punkt": f"Gadertal, {hoehe} m", "stand": dt.datetime.now().isoformat(timespec="minutes"),
+            "vergleich": [{"name": "3B Meteo", "url": "https://www.3bmeteo.com/meteo/corvara+in+badia"},
+                          {"name": "iLMeteo", "url": "https://www.ilmeteo.it/meteo/Corvara+in+Badia"}],
+            "methode": "Gewichteter Mittelwert (Landeswetterdienst doppelt gewichtet), Niederschlags-Wahrscheinlichkeit = Anteil der Quellen mit Niederschlag, "
+                       "Wetterlage per Mehrheitsentscheid, Sicherheit aus der Streuung der Höchstwerte und der Einigkeit beim Niederschlag."}
 
 # --------------------------------------------------------------------------
 # GEMEINDEN – digitale Amtstafel und Neuigkeiten (Plattform Gem2Go / Gemeindenverband)

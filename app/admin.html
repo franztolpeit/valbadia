@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Val Badia – Verwaltung</title>
+<link rel="icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .hero{height:150px}.hero h1{font-size:40px}
+  .eintrag{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start}
+  .eintrag pre{white-space:pre-wrap;font:13px/1.45 var(--sans);margin:6px 0 0;color:var(--mute)}
+  .status{font-size:12px;font-weight:700;text-transform:uppercase}
+  #inhalte{font:12.5px/1.45 ui-monospace,Consolas,monospace;min-height:420px}
+  .tabsA{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+</style>
+</head>
+<body>
+<header class="hero"><div class="sky"></div><div class="hero-inner"><div class="brand"><div class="brand-top">Val Badia App</div><h1>Verwaltung</h1></div></div></header>
+<main id="m">
+  <form class="card form" id="login" onsubmit="return login(event)" style="max-width:380px;margin:30px auto">
+    <h3>Anmelden</h3>
+    <label>Passwort<input class="inp" type="password" name="pw" autocomplete="current-password" required></label>
+    <button class="btn prim">Anmelden</button>
+    <p class="small mute">Das Passwort steht beim ersten Start in <code>daten/ZUGANG_VERWALTUNG.txt</code>.</p>
+  </form>
+  <div id="panel" hidden>
+    <div class="tabsA" id="tabsA"></div>
+    <div id="inhalt"></div>
+  </div>
+</main>
+<div id="toast" hidden></div>
+<script>
+'use strict';
+let TOK = sessionStorage.getItem('vbtok') || '', D = null, TAB = 'offen';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,3000)}
+async function api(p, body){
+  const r = await fetch('/api/admin/'+p, {method: body?'POST':'GET', headers:{'Content-Type':'application/json','X-Token':TOK}, body: body?JSON.stringify(body):undefined});
+  if (r.status === 401) { sessionStorage.removeItem('vbtok'); location.reload(); }
+  const j = await r.json(); if (!r.ok) throw new Error(j.fehler||r.status); return j;
+}
+async function login(e){
+  e.preventDefault();
+  const r = await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({passwort:e.target.pw.value})});
+  const j = await r.json(); if (!r.ok) return toast('Falsches Passwort'), false;
+  TOK = j.token; sessionStorage.setItem('vbtok', TOK); start(); return false;
+}
+async function start(){ $('#login').hidden = true; $('#panel').hidden = false; D = await api('liste'); render(); }
+const TYPEN = {termin:'📅 Termin', brett:'📌 Brett', job:'💼 Job', verein:'🤝 Verein'};
+function tabs(){
+  const n = s => D.eintraege.filter(e => e.status === s && TYPEN[e.typ]).length;
+  const T = [['offen',`Zu prüfen (${n('offen')})`],['frei',`Freigeschaltet (${n('frei')})`],['abgelehnt','Abgelehnt'],['mitteilung','📢 Mitteilung senden'],['inhalte','✏️ Inhalte'],['quellen','🛰️ Quellen & Status']];
+  $('#tabsA').innerHTML = T.map(([k,l]) => `<button class="chip ${TAB===k?'on':''}" onclick="TAB='${k}';render()">${l}</button>`).join('');
+}
+function render(){
+  tabs(); const el = $('#inhalt');
+  if (['offen','frei','abgelehnt'].includes(TAB)) {
+    const l = D.eintraege.filter(e => e.status === TAB && TYPEN[e.typ]).reverse();
+    el.innerHTML = l.map(e => `<div class="card eintrag" style="margin:10px 0"><div><span class="status">${TYPEN[e.typ]}</span> <span class="small mute">${esc(e.am)}</span> ${e.hervorgehoben?'<span class="tag hl">★ hervorgehoben</span>':''}
+      <h3>${esc(e.felder.titel||e.felder.name)}</h3><pre>${esc(Object.entries(e.felder).filter(([k])=>!['titel','name'].includes(k)).map(([k,v])=>k+': '+v).join('\n'))}</pre></div>
+      <div style="display:grid;gap:6px">${TAB!=='frei'?`<button class="btn prim klein" onclick="ent('${e.id}','freigeben')">✓ Freigeben</button>`:''}
+      ${TAB!=='abgelehnt'?`<button class="btn klein" onclick="ent('${e.id}','ablehnen')">✕ Ablehnen</button>`:''}
+      <button class="btn klein" onclick="ent('${e.id}','hervorheben')">★ Hervorheben</button>
+      <button class="btn klein" onclick="if(confirm('Endgültig löschen?'))ent('${e.id}','loeschen')">🗑</button></div></div>`).join('') || '<p class="mute">Nichts vorhanden.</p>';
+  }
+  if (TAB === 'mitteilung') {
+    el.innerHTML = `<form class="card form" onsubmit="return mitteilung(event)">
+      <label>Art<select name="art"><option value="info">📢 Info</option><option value="warnung">⚠️ Warnung (Straßensperre, Wasser …)</option></select></label>
+      <label>Gemeinde<select name="gemeinde"><option value="">Ganzes Tal</option>${(D.inhalte.gemeinden||[]).map(g=>`<option>${esc(g.name)}</option>`).join('')}</select></label>
+      <label>Titel<input class="inp" name="titel" required maxlength="200"></label>
+      <label>Text<textarea name="text" maxlength="3000"></textarea></label>
+      <label>Anzeigen bis<input class="inp" type="date" name="bis"></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="push" ${D.push?'checked':'disabled'}> Als Push senden (${D.abos} Abos)${D.push?'':' – '+esc(D.push_info)}</label>
+      <button class="btn prim">Veröffentlichen</button></form>
+      <h3 style="margin-top:20px">Aktuelle Mitteilungen</h3>${D.mitteilungen.slice().reverse().map(m=>`<div class="mitteilung ${m.art==='warnung'?'warnung':''}"><b>${esc(m.titel)}</b><span class="small mute">${esc(m.gemeinde)} · ${esc(m.am)} ${m.bis?'· bis '+esc(m.bis):''}</span><div>${esc(m.text)}</div><button class="btn klein" onclick="mLoeschen('${m.id}')">🗑 Entfernen</button></div>`).join('')}`;
+  }
+  if (TAB === 'inhalte') {
+    el.innerHTML = `<div class="card"><p class="small">Große Events, Sagen, Sprachkarten, Notrufnummern, Öffnungszeiten der Gemeinden, Recyclinghof, <b>Müllkalender</b>, Parkplätze, Hofläden, Sponsoren. Format: JSON.</p>
+      <textarea id="inhalte" spellcheck="false">${esc(JSON.stringify(D.inhalte, null, 2))}</textarea>
+      <div class="row" style="margin-top:10px"><button class="btn prim" onclick="inhalteSpeichern()">💾 Speichern</button><span class="small mute">Beispiel Müllkalender-Zone: {"name":"Badia – Zone 1","regeln":[{"art":"Restmüll","wochentag":1,"alle":1},{"art":"Papier","wochentag":3,"alle":2,"ab":"2026-12-02"}],"termine":[{"datum":"2026-12-12","art":"Sperrmüll"}]}</span></div></div>`;
+  }
+  if (TAB === 'quellen') {
+    el.innerHTML = `<div class="card"><div class="row"><b>Letzte Sammlung: ${esc(D.stand)}</b><span class="spacer"></span><button class="btn" onclick="sammeln(false)">↻ Jetzt sammeln</button><button class="btn" onclick="sammeln(true)">🔎 Mit Quellensuche</button></div>
+      <pre class="small">${esc(JSON.stringify(D.stats,null,1))}</pre></div>
+      <h3 style="margin-top:18px">Automatisch gefundene Quellen</h3>${(D.gefunden||[]).map(g=>`<div class="card eintrag" style="margin:8px 0"><div><b>${esc(g.name)}</b> <span class="small mute">${esc(g.type)} · ${esc(g.art)} · ${esc(g.gefunden_am)} · ${g.gadertal_eintraege}/${g.eintraege} Gadertal-Einträge</span><div class="small"><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.url)}</a></div></div>
+        <button class="btn klein ${g.aktiv?'':'prim'}" onclick="quelle('${esc(g.url)}',${!g.aktiv})">${g.aktiv?'Deaktivieren':'Aktivieren'}</button></div>`).join('') || '<p class="mute">Noch keine.</p>'}`;
+  }
+}
+async function ent(id, aktion){ await api('entscheiden',{id,aktion}); D = await api('liste'); render(); toast('✓'); }
+async function mitteilung(e){ e.preventDefault(); const f=e.target;
+  try { const r = await api('mitteilung',{art:f.art.value,gemeinde:f.gemeinde.value,titel:f.titel.value,text:f.text.value,bis:f.bis.value,push:f.push.checked});
+    toast('✓ Veröffentlicht' + (r.push_gesendet?` · Push an ${r.push_gesendet}`:'')); D = await api('liste'); render(); } catch(x){ toast('⚠️ '+x.message); } return false; }
+async function mLoeschen(id){ await api('mitteilung_loeschen',{id}); D = await api('liste'); render(); }
+async function inhalteSpeichern(){ let j; try { j = JSON.parse($('#inhalte').value); } catch(x){ return toast('⚠️ JSON-Fehler: '+x.message); }
+  await api('inhalte',{inhalte:j}); D = await api('liste'); toast('✓ Gespeichert'); }
+async function sammeln(suche){ await api('sammeln',{suche}); toast('Sammeln läuft im Hintergrund (einige Minuten) …'); }
+async function quelle(url, aktiv){ await api('quelle',{url,aktiv}); D = await api('liste'); render(); }
+if (TOK) start().catch(()=>{});
+</script>
+</body>
+</html>

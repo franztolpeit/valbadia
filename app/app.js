@@ -609,6 +609,25 @@ function lawinenKarte() {
     ${regs.slice(0, 3).map(r => `<p class="small" style="margin:8px 0 0">${(r.stufen || []).map(s => `<span class="pill s${s.stufe}" style="color:#fff">${s.stufe}</span> ${s.ueber ? '> ' + esc(s.ueber) + ' m' : s.unter ? '< ' + esc(s.unter) + ' m' : ''}`).join(' &nbsp; ')}<br>${esc((r.text || {})[S.lang === 'it' ? 'it' : 'de'] || (r.text || {}).de || '')}</p>`).join('')}
     <a class="btn klein" style="margin-top:10px" href="https://avalanche.report" target="_blank" rel="noopener">avalanche.report ↗</a>`;
 }
+const MIX_IC = {sonne: '☀️', heiter: '🌤️', wolkig: '⛅', bedeckt: '☁️', nebel: '🌫️', regen: '🌧️', schnee: '🌨️', gewitter: '⛈️'};
+const mixText = k => ({sonne: L3('Sonnig', 'Soleggiato', 'Sunny', 'Soredl'), heiter: L3('Heiter', 'Poco nuvoloso', 'Mostly sunny', 'Sorëdl y ntgü'), wolkig: L3('Wolkig', 'Nuvoloso', 'Cloudy', 'Nüroles'),
+  bedeckt: L3('Bedeckt', 'Coperto', 'Overcast', 'Dut curí'), nebel: L3('Nebel', 'Nebbia', 'Fog', 'Fumata'), regen: L3('Regen', 'Pioggia', 'Rain', 'Ploia'),
+  schnee: L3('Schneefall', 'Neve', 'Snow', 'Nëi'), gewitter: L3('Gewitter', 'Temporale', 'Thunderstorm', 'Tonn')}[k] || k);
+function wetterMixKarte() {
+  const m = (S.d.wetter || {}).mix; if (!m || !(m.tage || []).length) return '';
+  const qn = Object.fromEntries((m.quellen || []).map(q => [q.k, q.name]));
+  const punkte = s2 => `<span class="mix-sicher s-${s2}" title="${L3('Sicherheit', 'Affidabilità', 'Confidence', 'Segurëza')}: ${s2}"><i></i><i></i><i></i></span>`;
+  return `<div class="mix"><div class="mix-kopf"><div><b>${L3('Wetter-Mix', 'Meteo mix', 'Weather blend', 'Tëmp mix')}</b><span class="small mute">${esc(m.punkt)} · ${L3('aus', 'da', 'from', 'da')} ${(m.quellen || []).length} ${L3('Quellen selbst berechnet', 'fonti, calcolato dall’app', 'sources, calculated by the app', 'fontanes')}</span></div></div>
+    <div class="mix-tage">${m.tage.map((d, i) => { const dd = new Date(d.datum + 'T12:00');
+      return `<details class="mix-tag"${i === 0 ? ' open' : ''}><summary><span class="mix-d">${i === 0 ? L3('Heute', 'Oggi', 'Today', 'Incö') : esc(wd(dd))}<small>${dd.getDate()}.${dd.getMonth() + 1}.</small></span>
+        <span class="mix-ic wx">${MIX_IC[d.kat] || ''}</span><span class="mix-t"><b>${d.max}°</b> ${d.min}°</span>
+        <span class="mix-ns">${d.ns_wahrsch}%${d.schnee_cm >= 1 ? ` · ${Math.round(d.schnee_cm)} cm` : d.ns_mm >= 1 ? ` · ${d.ns_mm} mm` : ''}</span>${punkte(d.sicherheit)}</summary>
+        <div class="mix-detail"><div class="small"><b>${mixText(d.kat)}</b> · ${L3('Niederschlag', 'Precipitazioni', 'Precipitation', 'Plovëta')} ${d.ns_wahrsch}% · ${L3('Sicherheit', 'Affidabilità', 'Confidence', 'Segurëza')}: ${esc({hoch: L3('hoch', 'alta', 'high', 'alta'), mittel: L3('mittel', 'media', 'medium', 'mesana'), gering: L3('gering', 'bassa', 'low', 'basa')}[d.sicherheit])}</div>
+          <table class="mix-q"><tr><th>${L3('Quelle', 'Fonte', 'Source', 'Fontana')}</th><th></th><th>max</th><th>min</th><th>mm</th></tr>${Object.entries(d.quellen).map(([k, q]) => `<tr><td>${esc(qn[k] || k)}</td><td class="wx">${MIX_IC[q.kat] || ''}</td><td>${q.max}°</td><td>${q.min}°</td><td>${q.ns}</td></tr>`).join('')}</table></div></details>`; }).join('')}</div>
+    <p class="small mute mix-fuss">${L3('So rechnet die App: Durchschnitt der Temperaturen (Landeswetterdienst doppelt gewichtet), Niederschlags-Wahrscheinlichkeit = Anteil der Quellen mit Niederschlag, Wetterlage nach Mehrheit. Die Punkte zeigen, wie einig sich die Quellen sind.', 'Media delle temperature (Ufficio meteo provinciale con peso doppio), probabilità = quota di fonti con precipitazioni, tempo a maggioranza.', 'Average of temperatures (provincial service weighted double), probability = share of sources with precipitation, conditions by majority.')}<br>
+      ${L3('Quellen', 'Fonti', 'Sources', 'Fontanes')}: ${(m.quellen || []).map(q => `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.name)}</a> (${esc(q.lizenz)})`).join(', ')}.<br>
+      ${L3('Zum Vergleich', 'A confronto', 'Compare with', 'A confrunt')}: ${(m.vergleich || []).map(v => `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.name)} ↗</a>`).join(' · ')}</p></div>`;
+}
 function wetterKarte() {
   const w = S.d.wetter || {}; const orte = w.orte || []; const o = orte[S.wxOrt] || orte[0];
   const land = w.land;
@@ -687,7 +706,7 @@ function renderInfo() {
   const cams = (S.d.webcams || []);
   view(`${ms.length ? `<h2 class="sec">${t('mitteilungen')}</h2>${ms.slice(0, 6).map(m => `<div class="mitteilung ${m.art === 'warnung' ? 'warnung' : ''}"><b>${m.art === 'warnung' ? '⚠️' : '📢'} ${esc(m.titel)}</b><span class="small mute">${esc(m.gemeinde || '')} · ${esc((m.am || '').slice(0, 10))}</span><div>${esc(m.text)}</div></div>`).join('')}` : ''}
   <div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
-    <div class="card" style="grid-column:1/-1"><h3>⛅ ${t('wetter')}</h3>${wetterKarte()}</div>
+    <div class="card" style="grid-column:1/-1"><h3>⛅ ${t('wetter')}</h3>${wetterMixKarte()}${wetterKarte()}</div>
     <div class="card"><h3>🏔️ ${t('lawinen')} & ❄️ ${L3('Schnee', 'Neve', 'Snow', 'Nëi')}</h3>${schneeKurz()}${lawinenKarte()}<a class="btn prim klein" style="margin:10px 0 0 6px" href="#/schnee">${L3('Alle Schnee-Infos', 'Tutto sulla neve', 'All snow info', 'Dut sun la nëi')} →</a></div>
     <div class="card"><h3>🛣️ ${t('paesse')}</h3>${paesseKarte()}</div>
     <div class="card"><h3>🚡 ${t('lifte')}</h3><div id="liftkarte">${liftKarte()}</div></div>
@@ -1099,7 +1118,7 @@ function externHinweis(was) {
 function zustimmungSetzen(z) {
   const alt = zust() || {};
   store.set('zustimmung', {v: ZUST_V, extern: !!z.extern, ki: !!z.ki, push: !!z.push, am: new Date().toISOString()});
-  if (alt.ki && !z.ki) store.set('groqkey', '');
+  if (alt.ki && !z.ki) { store.set('groqkey', ''); store.set('claudekey', ''); store.set('kianbieter', 'gratis'); }
   const d = $('#zust'); if (d) d.remove(); document.documentElement.classList.remove('zust-offen');
   designAnwenden(); router();
 }
@@ -1146,7 +1165,7 @@ function datenschutzDE(b, st) {
   return `
     <h3>1. Verantwortlicher</h3><p>${b.name}<br>${b.adresse}<br>E-Mail: ${b.email}</p>
     <h3>2. Das Wichtigste in Kürze</h3><ul><li>Die App setzt <b>keine Cookies</b>, nutzt <b>kein Tracking</b> und keine Werbung. Es gibt keine Benutzerkonten.</li>
-      <li>Sprache, Design, gemerkte Termine, Einwilligungen und – falls du ihn einträgst – dein Groq-Schlüssel und der Gesprächsverlauf des Assistenten werden nur im Speicher deines Browsers/Geräts abgelegt (Local Storage). Du kannst sie jederzeit über die Browser-Einstellungen oder in der App löschen.</li>
+      <li>Sprache, Design, gemerkte Termine, Einwilligungen und – falls du ihn einträgst – dein Groq- bzw. Claude-Schlüssel und der Gesprächsverlauf des Assistenten werden nur im Speicher deines Browsers/Geräts abgelegt (Local Storage). Du kannst sie jederzeit über die Browser-Einstellungen oder in der App löschen.</li>
       <li>Externe Inhalte, die optionale Gratis-KI und Benachrichtigungen werden nur mit deiner Einwilligung genutzt (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit im Menü unter „Datenschutz-Einstellungen“ widerrufen; die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung bleibt unberührt.</li></ul>
     <h3>3. Bereitstellung der App (Hosting)</h3><p>${st ? 'Die App wird über <b>GitHub Pages</b> (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA) ausgeliefert. Beim Aufruf verarbeitet GitHub technisch notwendige Daten (u. a. IP-Adresse, Zeitpunkt, aufgerufene Datei, Browserangaben) in Server-Protokollen, um die Seite sicher bereitzustellen (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Übermittlungen in die USA stützen sich auf das EU-US Data Privacy Framework bzw. Standardvertragsklauseln. Details: docs.github.com/site-policy/privacy-policies' : 'Die App wird auf einem eigenen Rechner des Betreibers betrieben. Dabei werden technisch notwendige Zugriffsdaten (IP-Adresse, Zeitpunkt, aufgerufene Seite) kurzzeitig im Server-Protokoll verarbeitet (Art. 6 Abs. 1 lit. f DSGVO) und nach spätestens 14 Tagen gelöscht.'}</p>
     <h3>4. Inhalte der App</h3><p>Veranstaltungen, Wetter, Schnee, Lawinen, Straßenmeldungen, Gemeinde-Amtstafeln und Neuigkeiten werden aus öffentlich zugänglichen Quellen gesammelt (siehe „Quellen & Lizenzen“). Von der digitalen Amtstafel der Gemeinden übernimmt die App nur Titel, Datum und den Link zum amtlichen Dokument und nur während der amtlichen Veröffentlichungsfrist; Eheaufgebote und andere personenbezogene Rubriken werden nicht übernommen.</p>
@@ -1155,6 +1174,7 @@ function datenschutzDE(b, st) {
       <p>Ohne Einwilligung zeigt die App an diesen Stellen nur einen Platzhalter.</p>
     <h3>6. Assistent</h3><p>Der Assistent ist kostenlos und arbeitet <b>direkt auf deinem Gerät</b>: Er beantwortet Fragen aus den Daten der App. Der Gesprächsverlauf bleibt nur auf deinem Gerät und lässt sich mit „Neuer Chat“ löschen. Bei allgemeinen Wissensfragen sucht er – wenn du externe Inhalte erlaubt hast – in Wikipedia; dabei wird nur der Suchbegriff an die Wikimedia Foundation übertragen.</p>
     <p><b>Optionale Gratis-KI (nur mit Einwilligung):</b> Wenn du selbst einen kostenlosen Schlüssel von Groq einträgst, werden deine Fragen zusammen mit einem Auszug der App-Daten an <b>Groq, Inc.</b> (USA) gesendet und von einem offenen Sprachmodell beantwortet. Der Schlüssel bleibt nur auf deinem Gerät. Groq verarbeitet die Daten nach den eigenen Bedingungen (groq.com/privacy-policy). Bitte gib keine sensiblen persönlichen Daten ein. Du kannst die KI jederzeit im Assistenten unter Einstellungen ausschalten.</p>
+    <p><b>Optionale Claude-KI mit eigenem Schlüssel (kostenpflichtig, nur mit Einwilligung):</b> Wenn du selbst einen Schlüssel von Anthropic einträgst, gehen deine Fragen, der Gesprächsverlauf und ein Auszug der App-Daten an <b>Anthropic PBC</b> (USA; Übermittlung auf Grundlage der EU-Standardvertragsklauseln laut Anthropic). Claude kann dafür im Internet suchen. Die Kosten rechnet Anthropic direkt mit dir ab; der Betreiber der App erhält weder Geld noch deinen Schlüssel noch deine Zahlungsdaten. Es gelten die Bedingungen und die Datenschutzerklärung von Anthropic (anthropic.com/legal/privacy). Der Schlüssel bleibt nur auf deinem Gerät und wird beim Widerruf der KI-Einwilligung gelöscht.</p>
     <h3>7. Benachrichtigungen – nur mit Einwilligung</h3><p>Für „Mein Tag“ und die Pässe-Warnung erzeugt dein Gerät ein Push-Abonnement beim Push-Dienst deines Browsers (Apple, Google oder Mozilla). ${st ? 'Dieses Abonnement hinterlegst du selbst als geheimen Eintrag (Secret) in deinem GitHub-Repository; GitHub Actions sendet damit die Nachrichten.' : 'Das Abonnement wird auf dem Server des Betreibers gespeichert, bis du die Benachrichtigungen ausschaltest.'} Du kannst Benachrichtigungen jederzeit in den Einstellungen deines Geräts abschalten.</p>
     ${st ? '' : '<h3>8. Einreichen von Terminen und Anzeigen</h3><p>Wenn du einen Termin, eine Anzeige oder einen Job einreichst, werden die eingegebenen Angaben (ggf. Name und Kontakt) auf dem Server gespeichert, vom Betreiber geprüft und nach Freigabe veröffentlicht (Art. 6 Abs. 1 lit. a DSGVO). Abgelehnte Einreichungen werden gelöscht, veröffentlichte nach Ablauf entfernt.</p>'}
     <h3>${st ? 8 : 9}. Deine Rechte</h3><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO) sowie auf Widerruf erteilter Einwilligungen. Schreib dazu an ${b.email}. Du kannst dich außerdem bei einer Aufsichtsbehörde beschweren, in Italien beim <b>Garante per la protezione dei dati personali</b> (www.garanteprivacy.it).</p>
@@ -1174,7 +1194,7 @@ route(/^\/nutzung$/, () => rechtSeite(L3('Nutzungsbedingungen', 'Condizioni d’
   <ol class="schritte"><li>${L3('Die App ist kostenlos und ohne Gewähr. Es besteht kein Anspruch auf Verfügbarkeit oder Vollständigkeit.', 'L’app è gratuita e senza garanzia.', 'The app is free and provided without warranty.')}</li>
   <li>${L3('Lawinen-, Schnee-, Wetter- und Straßeninformationen ersetzen nicht die eigene Beurteilung vor Ort und die offiziellen Berichte. Bergtouren auf eigene Gefahr; Notruf 112.', 'Le informazioni su valanghe, neve, meteo e strade non sostituiscono la propria valutazione e i bollettini ufficiali.', 'Avalanche, snow, weather and road information does not replace your own judgement and official reports.')}</li>
   <li>${L3('Antworten des Assistenten werden automatisch erzeugt und können unvollständig oder falsch sein. Wichtige Angaben (Öffnungszeiten, Preise, Sperren) bitte bei der Quelle prüfen.', 'Le risposte dell’assistente sono generate automaticamente e possono essere errate.', 'Assistant answers are generated automatically and may be wrong.')}</li>
-  <li>${L3('Der Assistent ist kostenlos. Wer die optionale Gratis-KI von Groq nutzt, hält deren Nutzungsbedingungen und Tageslimits ein.', 'L’assistente è gratuito. Chi usa l’IA gratuita di Groq ne rispetta le condizioni.', 'The assistant is free. If you use Groq’s free AI, its terms and daily limits apply.')}</li>
+  <li>${L3('Der Assistent ist kostenlos. Wer die optionale Gratis-KI von Groq oder Claude mit eigenem, kostenpflichtigem Schlüssel nutzt, schließt den Vertrag direkt mit diesem Anbieter, trägt dessen Kosten selbst und hält dessen Bedingungen ein. KI-Antworten können Fehler enthalten.', 'L’assistente è gratuito. Chi usa l’IA gratuita di Groq ne rispetta le condizioni.', 'The assistant is free. If you use Groq’s free AI, its terms and daily limits apply.')}</li>
   ${STATISCH ? '' : `<li>${L3('Eingereichte Inhalte dürfen keine Rechte Dritter verletzen; der Betreiber darf sie ohne Angabe von Gründen ablehnen oder entfernen.', 'I contenuti inviati non devono violare diritti di terzi.', 'Submitted content must not infringe third-party rights.')}</li>`}</ol>`), 'mehr');
 
 /* ================================================================== MENÜ (☰) */
@@ -1458,8 +1478,9 @@ route(/^\/quellen$/, () => {
   const row = (name, v) => `<li><span style="flex:1">${esc(name)}</span><span class="pill ${String(v).includes('Fehler') ? 'zu' : 'offen'}">${esc(typeof v === 'object' ? JSON.stringify(v).replace(/[{}"]/g, '').replace(/,/g, ', ') : v)}</span></li>`;
   const LZ = [
     ['Open Data Hub Südtirol (NOI/LTS)', L3('Termine, Orte, Webcams, Straßenmeldungen', 'eventi, luoghi, webcam, viabilità', 'events, places, webcams, roads'), L3('je Datensatz angegeben; die App übernimmt Texte/Bilder nur bei offener Lizenz (CC0/CC BY)', 'licenza per record; testi/immagini solo con licenza aperta', 'per record; texts/images only with open licence'), 'https://opendatahub.com'],
-    ['Wetterdienst Südtirol', L3('Messstationen, Schneehöhen', 'stazioni, altezza neve', 'stations, snow depth'), 'CC0 1.0', 'https://wetter.provinz.bz.it'],
-    ['Open-Meteo', L3('Vorhersage, Schneevorschau (Modell)', 'previsioni, neve (modello)', 'forecast, snow (model)'), L3('CC BY 4.0 · kostenlos nur nicht-kommerziell', 'CC BY 4.0 · gratuito solo uso non commerciale', 'CC BY 4.0 · free for non-commercial use only'), 'https://open-meteo.com'],
+    ['Wetterdienst Südtirol', L3('Bezirksprognose Ladinien–Dolomiten (über Open Data Hub), Messstationen, Schneehöhen', 'previsioni distretto Ladinia–Dolomiti, stazioni, neve', 'district forecast, stations, snow depth'), 'CC0 1.0', 'https://wetter.provinz.bz.it'],
+    ['Open-Meteo', L3('Vorhersage, Schneevorschau, Wetter-Mix-Modelle ItaliaMeteo ICON-2I, DWD ICON, ECMWF IFS', 'previsioni, neve, modelli ItaliaMeteo, DWD, ECMWF', 'forecast, snow, models ItaliaMeteo, DWD, ECMWF'), L3('CC BY 4.0 · kostenlos nur nicht-kommerziell', 'CC BY 4.0 · gratuito solo uso non commerciale', 'CC BY 4.0 · free for non-commercial use only'), 'https://open-meteo.com'],
+    ['3B Meteo · iLMeteo', L3('nur Links zum Vergleich – keine Daten übernommen', 'solo link di confronto – nessun dato ripreso', 'comparison links only – no data taken'), L3('Daten nur mit Lizenz der Anbieter', 'dati solo con licenza', 'data only under licence'), 'https://www.3bmeteo.com'],
     ['Euregio Lawinenreport', L3('Lawinenbericht', 'bollettino valanghe', 'avalanche bulletin'), L3('frei zugänglich, unverändert mit Quelle', 'libero, invariato con fonte', 'free, unaltered with source'), 'https://avalanche.report'],
     ['STA Südtiroler Transportstrukturen', L3('Busabfahrten', 'partenze bus', 'bus departures'), L3('offene Fahrplandaten', 'dati orari aperti', 'open timetable data'), 'https://www.sta.bz.it'],
     ['OpenStreetMap', L3('Karten', 'mappe', 'maps'), '© OpenStreetMap-Mitwirkende, ODbL', 'https://www.openstreetmap.org/copyright'],
@@ -1512,6 +1533,7 @@ function kiKontext(frage) {
   const w = d.wetter || {}; const o = (w.orte || [])[0];
   if (w.land) z.push(`WETTER Südtirol: ${w.land.titel}. ${w.land.text} ${w.land.temperaturen}. Entwicklung: ${w.land.entwicklung || ''}`);
   for (const x of (w.orte || []).slice(0, 7)) z.push(`WETTER ${x.name}: jetzt ${Math.round(x.temp)}°, ${x.text}; ` + (x.tage || []).slice(0, 4).map(t2 => `${t2.datum}: ${t2.text} ${Math.round(t2.min)}/${Math.round(t2.max)}°${t2.schnee ? ', Schnee ' + t2.schnee + ' cm' : ''}`).join('; '));
+  const mx = ((d.wetter || {}).mix || {}).tage || []; if (mx.length) z.push('WETTER-MIX Gadertal (Landeswetterdienst + ItaliaMeteo + ICON + ECMWF): ' + mx.map(x => `${x.datum}: ${x.kat}, ${x.min}/${x.max}°, Niederschlag ${x.ns_wahrsch}%, Schnee ${x.schnee_cm} cm, Sicherheit ${x.sicherheit}`).join('; '));
   const lw = (d.lawinen || {}).regionen || []; if (lw.length) z.push(`LAWINEN (Euregio, nächstgelegene Regionen): ` + lw.map(r2 => `${r2.name}: Stufe ${r2.max}`).join(', ') + '. ' + ((lw[0].text || {}).de || ''));
   const pa = (d.paesse || {}).paesse || []; if (pa.length) z.push('PÄSSE: ' + pa.map(x => `${x.name.split(' / ')[0]}: ${x.status === 'frei' ? 'keine Sperre gemeldet' : x.status}${(x.meldungen || []).length ? ' (' + x.meldungen[0] + ')' : ''}`).join('; '));
   if (S.orte) { const l = S.orte.filter(p => p.k.includes('lift')); if (l.length) z.push(`LIFTE: ${l.filter(p => p.offen).length} von ${l.length} offen.`); }
@@ -1547,7 +1569,9 @@ function md(txt) {
 const VORSCHAU = !!window.VB_VORSCHAU;
 const VORSCHAU_OHNE_DIALOG = false;
 const GROQ_MODELLE = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
-const groqAktiv = () => !!store.get('groqkey', '') && erlaubt('ki');
+const kiAnbieter = () => store.get('kianbieter', store.get('groqkey', '') ? 'groq' : 'gratis');
+const groqAktiv = () => kiAnbieter() === 'groq' && !!store.get('groqkey', '') && erlaubt('ki');
+const claudeAktiv = () => kiAnbieter() === 'claude' && !!store.get('claudekey', '') && erlaubt('ki');
 const kiBereit = () => true;   // der Assistent funktioniert immer – ohne Schlüssel und ohne Kosten
 
 function wissensfrage(q) { return /(was ist|was sind|wer ist|wer war|wie hoch|wie alt|wie viele|wieviel|einwohner|geschichte|bedeutet|heisst|cos.?e|che cos|chi e|chi era|quanto|storia|significa|what is|who is|who was|how high|history|meaning|sage|legende|leggenda|legend)/.test(q); }
@@ -1571,7 +1595,10 @@ async function lokalAntwort(frage) {
   const w = (S.d.wetter || {}).orte || [];
   if (hat(/(wetter|meteo|weather|temp|regen|pioggia|rain|sonne|sole|sun|grad|warm|kalt|freddo|cold|tem)/)) {
     const o = (r.dorf && w.find(x => norm(x.name).includes(norm(dorfName(r.dorf)).slice(0, 5)))) || w[0];
-    if (o) { const tg = (o.tage || []).slice(0, 4);
+    const mx = ((S.d.wetter || {}).mix || {}).tage || [];
+    if (mx.length) {
+      teile.push(`**${L3('Wetter-Mix fürs Gadertal', 'Meteo mix Val Badia', 'Weather blend for Val Badia', 'Tëmp mix')}**${o ? ` (${L3('jetzt', 'ora', 'now', 'sëgn')} ${Math.round(o.temp)}° in ${o.name})` : ''}:\n` + mx.slice(0, 4).map(d => `- ${datum(new Date(d.datum + 'T12:00'))}: ${MIX_IC[d.kat] || ''} ${mixText(d.kat)}, ${d.min}° / ${d.max}°, ${L3('Niederschlag', 'precipitazioni', 'precipitation', 'plovëta')} ${d.ns_wahrsch}%${d.schnee_cm >= 1 ? ', ' + Math.round(d.schnee_cm) + ' cm ' + L3('Schnee', 'neve', 'snow', 'nëi') : ''} (${L3('Sicherheit', 'affidabilità', 'confidence', 'segurëza')} ${d.sicherheit})`).join('\n') + `\n${L3('Berechnet aus Landeswetterdienst Südtirol, ItaliaMeteo, DWD ICON und ECMWF.', 'Calcolato da Meteo Alto Adige, ItaliaMeteo, DWD ICON ed ECMWF.', 'Calculated from South Tyrol weather service, ItaliaMeteo, DWD ICON and ECMWF.')} [${L3('Mehr zum Wetter', 'Più meteo', 'More weather', 'De plü')}](#/info/wetter)`);
+    } else if (o) { const tg = (o.tage || []).slice(0, 4);
       teile.push(`**${t('wetter')} ${o.name}:** ${L3('jetzt', 'ora', 'now', 'sëgn')} ${Math.round(o.temp)}° ${o.icon || ''} ${wxT(o.code, o.text)}.\n` + tg.map(d => `- ${datum(new Date(d.datum + 'T12:00'))}: ${d.icon || ''} ${wxT(d.code, d.text)}, ${Math.round(d.min)}° / ${Math.round(d.max)}°${d.schnee ? ', ' + L3('Schnee', 'neve', 'snow', 'nëi') + ' ' + d.schnee + ' cm' : d.regen ? ', ' + d.regen + ' mm' : ''}`).join('\n') + `\n[${L3('Mehr zum Wetter', 'Più meteo', 'More weather', 'De plü')}](#/info/wetter)`); }
   }
   const sn = S.d.schnee || {}; const st = (sn.stationen || []).filter(x => x.HS != null).sort((a, b) => b.HS - a.HS); const lw = (S.d.lawinen || {}).regionen || [];
@@ -1656,6 +1683,34 @@ async function groqStream(frage, verlauf, on) {
   }
   throw new Error(letzterFehler || 'Groq');
 }
+async function claudeStream(frage, verlauf, on, status) {
+  const system = kiSystem(frage, 24000).replace('Antworte ausschließlich auf Grundlage der APP-DATEN unten (und eines eventuell mitgelieferten Wikipedia-Auszugs). Du hast keinen weiteren Internetzugang.', 'Nutze zuerst die APP-DATEN unten. Wenn sie nicht reichen, nutze die Websuche und nenne die Quellen.');
+  const tools = [{type: 'web_search_20250305', name: 'web_search', max_uses: 5, user_location: {type: 'approximate', city: 'Corvara', region: 'Trentino-Alto Adige', country: 'IT', timezone: 'Europe/Rome'}}];
+  let msgs = verlauf; const quellen = [];
+  for (let runde = 0; runde < 4; runde++) {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {method: 'POST', signal: S.kiAbbruch && S.kiAbbruch.signal,
+      headers: {'x-api-key': store.get('claudekey', ''), 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true'},
+      body: JSON.stringify({model: store.get('claudemodell', 'claude-sonnet-5-5'), max_tokens: 3000, system, messages: msgs, stream: true, tools})});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); const m = (j.error && j.error.message) || '';
+      throw new Error(r.status === 401 ? L3('Der Claude-Schlüssel ist ungültig.', 'Chiave Claude non valida.', 'Invalid Claude key.') : /credit|balance|billing/i.test(m) ? L3('Auf deinem Anthropic-Konto ist kein Guthaben.', 'Credito Anthropic esaurito.', 'No credit on your Anthropic account.') : (m || 'Fehler ' + r.status).slice(0, 160)); }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', stop = ''; const bl = [];
+    for (;;) { const {done, value} = await rd.read(); if (done) break; buf += dec.decode(value, {stream: true}); let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) { const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+        const line = chunk.split('\n').find(l => l.startsWith('data:')); if (!line) continue; let ev; try { ev = JSON.parse(line.slice(5)); } catch (e) { continue; }
+        if (ev.type === 'error') throw new Error((ev.error && ev.error.message) || 'Fehler');
+        if (ev.type === 'message_delta' && ev.delta) stop = ev.delta.stop_reason || stop;
+        if (ev.type === 'content_block_start') { const cb = ev.content_block || {}; bl[ev.index] = JSON.parse(JSON.stringify(cb)); if (cb.type === 'text') bl[ev.index].citations = [];
+          if (cb.type === 'server_tool_use') status(L3('sucht im Web …', 'cerca sul web …', 'searching the web …', 'cëra tl web …')); }
+        if (ev.type === 'content_block_delta') { const d = ev.delta || {}, b = bl[ev.index];
+          if (d.type === 'text_delta') { if (b) b.text = (b.text || '') + d.text; on(d.text); }
+          if (d.type === 'input_json_delta' && b) b._json = (b._json || '') + (d.partial_json || '');
+          if (d.type === 'citations_delta' && d.citation) { if (b) b.citations.push(d.citation); if (d.citation.url && !quellen.some(q => q.url === d.citation.url)) quellen.push({url: d.citation.url, titel: d.citation.title || d.citation.url}); } }
+        if (ev.type === 'content_block_stop') { const b = bl[ev.index]; if (b && b.type === 'server_tool_use') { try { b.input = JSON.parse(b._json || '{}'); } catch (e) { b.input = {}; } delete b._json; } } } }
+    if (stop !== 'pause_turn') break;
+    msgs = msgs.concat([{role: 'assistant', content: bl.filter(Boolean).map(b => { if (b.type === 'text' && !b.citations.length) delete b.citations; return b; })}]);
+  }
+  return {quellen};
+}
 async function chatFrage(frage) {
   frage = (frage || '').trim(); if (!frage || S.kiLaeuft) return;
   S.chat.push({role: 'user', content: frage});
@@ -1664,7 +1719,12 @@ async function chatFrage(frage) {
   let raf = 0; const neuZeichnen = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; chatLetzte(); }); };
   try {
     if (!S.orte) await orteLaden().catch(() => {});
-    if (groqAktiv()) {
+    if (claudeAktiv()) {
+      a.status = L3('denkt nach …', 'sta pensando …', 'thinking …', 'pëia …'); chatLetzte();
+      const verlauf = S.chat.slice(0, -1).filter(m => m.content && !m.fehler).slice(-10).map(m => ({role: m.role, content: m.content}));
+      const r = await claudeStream(frage, verlauf, t2 => { a.content += t2; a.status = ''; neuZeichnen(); }, st2 => { a.status = st2; neuZeichnen(); });
+      a.quellen = r.quellen; a.modus = 'claude';
+    } else if (groqAktiv()) {
       a.status = L3('denkt nach …', 'sta pensando …', 'thinking …', 'pëia …'); chatLetzte();
       const verlauf = S.chat.slice(0, -1).filter(m => m.content && !m.fehler).slice(-8).map(m => ({role: m.role, content: m.content}));
       try { const r = await groqStream(frage, verlauf, t2 => { a.content += t2; a.status = ''; neuZeichnen(); }); a.quellen = r.quellen; a.modus = 'ki'; }
@@ -1692,23 +1752,26 @@ function chatZeichnen() {
   const vor = [L3('Was ist heute los?', 'Cosa c’è oggi?', 'What’s on today?', 'Ci é pa incö?'), L3('Konzerte am Wochenende', 'Concerti nel weekend', 'Concerts this weekend', 'Conzerc al fin dl’edema'),
     L3('Wie viel Neuschnee gab es?', 'Quanta neve fresca è caduta?', 'How much new snow?', 'Tan de nëi nöia?'), L3('Sind die Pässe offen?', 'I passi sono aperti?', 'Are the passes open?', 'É i jüs davert?'),
     L3('Leichte Wanderung mit Kindern', 'Escursione facile con bambini', 'Easy hike with kids', 'Gita sëmpla cun i mituns'), L3('Neue Baugenehmigungen', 'Nuovi permessi di costruire', 'New building permits', 'Permisc nus de fabrica')];
-  const modus = groqAktiv() ? L3('Gratis-KI (Groq) · App-Daten', 'IA gratuita (Groq) · dati app', 'Free AI (Groq) · app data', 'IA de bant (Groq)') : L3('gratis · App-Daten & Wikipedia', 'gratis · dati app e Wikipedia', 'free · app data & Wikipedia', 'de bant · dac dl’app');
+  const modus = claudeAktiv() ? L3('Claude (eigener Schlüssel) · mit Websuche', 'Claude (chiave propria) · ricerca web', 'Claude (own key) · web search', 'Claude (tla tia)') : groqAktiv() ? L3('Gratis-KI (Groq) · App-Daten', 'IA gratuita (Groq) · dati app', 'Free AI (Groq) · app data', 'IA de bant (Groq)') : L3('gratis · App-Daten & Wikipedia', 'gratis · dati app e Wikipedia', 'free · app data & Wikipedia', 'de bant · dac dl’app');
   const kopf = `<header class="ki-kopf"><div><b>${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}</b><span>${modus}</span></div>
     ${S.chat.length ? `<button class="ki-ic" title="${L3('Neuer Chat', 'Nuova chat', 'New chat')}" onclick="if(!S.kiLaeuft){S.chat=[];store.set('chat',[]);chatZeichnen()}">${ico('plus')}</button>` : ''}
     <button class="ki-ic" title="${L3('Einstellungen', 'Impostazioni', 'Settings')}" onclick="S.kiSetup=!S.kiSetup;chatZeichnen()">${ico('zahnrad')}</button>
     <button class="ki-ic" title="${L3('Schließen', 'Chiudi', 'Close')}" onclick="chatSchliessen()">${ico('plus', 'x45')}</button></header>`;
   if (S.kiSetup) {
-    const k = store.get('groqkey', '');
-    p.innerHTML = kopf + `<div class="ki-setup"><h3>${L3('So arbeitet der Assistent', 'Come funziona', 'How it works', 'Co che al lëura')}</h3>
-      <p>${L3('Er ist komplett gratis. Er antwortet aus allen Daten der App und schaut bei Wissensfragen in Wikipedia nach – ohne Konto, ohne Kosten.', 'È completamente gratuito: risponde dai dati dell’app e da Wikipedia.', 'It is completely free: it answers from the app’s data and Wikipedia.')}</p>
-      <h3 style="margin-top:20px">${L3('Optional: freie Formulierung mit Gratis-KI', 'Opzionale: IA gratuita', 'Optional: free AI', 'Opzional: IA de bant')}</h3>
-      <p>${L3('Mit einem kostenlosen Schlüssel von Groq formuliert eine KI die Antworten frei. Kostenlos, ohne Kreditkarte, mit Tageslimit (rund 1.000 Fragen).', 'Con una chiave gratuita di Groq le risposte sono formulate da un’IA. Gratis, senza carta di credito.', 'With a free Groq key an AI writes the answers. Free, no credit card, daily limit.')}</p>
-      <ol><li>${L3('Auf', 'Su', 'On')} <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a> ${L3('kostenlos anmelden (E-Mail oder Google)', 'registrati gratis', 'sign up for free')}</li><li>${L3('„Create API Key“ – Schlüssel kopieren', '„Create API Key“ – copia la chiave', '“Create API Key” – copy it')}</li><li>${L3('Hier einfügen', 'Incollala qui', 'Paste it here')}</li></ol>
-      <input class="inp" id="groq-key" type="password" autocomplete="off" placeholder="gsk_…" value="${esc(k)}">
-      <p class="hinweis">${L3('Dann werden deine Fragen und ein Auszug der App-Daten an Groq (USA) gesendet. Der Schlüssel bleibt nur auf diesem Gerät.', 'Le domande e un estratto dei dati vengono inviati a Groq (USA). La chiave resta sul dispositivo.', 'Your questions and an excerpt of app data are then sent to Groq (USA). The key stays on this device.')}</p>
-      <div class="row"><button class="btn prim" onclick="const v=$('#groq-key').value.trim();store.set('groqkey',v);if(v)zustimmungSetzen(Object.assign({},zust()||{},{ki:true}));S.kiSetup=false;chatOeffnen()">${L3('Speichern', 'Salva', 'Save', 'Salvé')}</button>
-        ${k ? `<button class="btn" onclick="store.set('groqkey','');S.kiSetup=false;chatZeichnen()">${L3('KI ausschalten', 'Disattiva IA', 'Turn off AI', 'Destodé IA')}</button>` : ''}
-        <button class="btn" onclick="S.kiSetup=false;chatZeichnen()">${L3('Zurück', 'Indietro', 'Back', 'Indô')}</button></div></div>`;
+    const an = S.kiWahl || kiAnbieter(); const gk = store.get('groqkey', ''), ck = store.get('claudekey', '');
+    const opt = (k, titel, preis, text) => `<label class="ki-opt ${an === k ? 'on' : ''}"><input type="radio" name="kian" value="${k}" ${an === k ? 'checked' : ''} onchange="S.kiWahl='${k}';chatZeichnen()"><span><b>${titel}</b><em>${preis}</em><small>${text}</small></span></label>`;
+    p.innerHTML = kopf + `<div class="ki-setup"><h3>${L3('Wie soll der Assistent antworten?', 'Come deve rispondere l’assistente?', 'How should the assistant answer?', 'Co mëss pa respone l’assistënt?')}</h3>
+      <div class="ki-opts">${opt('gratis', L3('App-Wissen', 'Dati dell’app', 'App knowledge', 'Savëi dl’app'), L3('gratis', 'gratis', 'free', 'de bant'), L3('Antworten aus allen App-Daten und Wikipedia. Ohne Konto, ohne Kosten.', 'Risposte dai dati dell’app e da Wikipedia.', 'Answers from app data and Wikipedia.'))}
+        ${opt('groq', L3('Gratis-KI (Groq)', 'IA gratuita (Groq)', 'Free AI (Groq)', 'IA de bant (Groq)'), L3('gratis mit Konto', 'gratis con account', 'free with account', 'de bant'), L3('Eine KI formuliert frei. Kostenloser Schlüssel, ohne Kreditkarte, Tageslimit.', 'Un’IA formula liberamente. Chiave gratuita.', 'An AI writes freely. Free key, daily limit.'))}
+        ${opt('claude', L3('Claude mit Websuche', 'Claude con ricerca web', 'Claude with web search', 'Claude cun nrescida'), L3('kostenpflichtig – du zahlst selbst', 'a pagamento – paghi tu', 'paid – you pay yourself', 'da paié'), L3('Beste Antworten, sucht aktuell im Internet. Eigener Schlüssel, Abrechnung direkt über dein Anthropic-Konto (wenige Cent pro Frage).', 'Risposte migliori con ricerca web. Chiave propria, addebito sul tuo account Anthropic.', 'Best answers with live web search. Own key, billed to your Anthropic account.'))}</div>
+      ${an === 'groq' ? `<ol><li><a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a> – ${L3('kostenlos anmelden', 'registrati gratis', 'sign up for free')}</li><li>${L3('„Create API Key“ und hier einfügen', '„Create API Key“ e incolla qui', '“Create API Key” and paste here')}</li></ol>
+        <input class="inp" id="ki-schluessel" type="password" autocomplete="off" placeholder="gsk_…" value="${esc(gk)}">
+        <p class="hinweis">${L3('Fragen und ein Auszug der App-Daten gehen an Groq (USA). Der Schlüssel bleibt nur auf diesem Gerät.', 'Domande ed estratto dei dati vanno a Groq (USA).', 'Questions and an excerpt of app data go to Groq (USA).')}</p>` : ''}
+      ${an === 'claude' ? `<ol><li><a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">console.anthropic.com</a> – ${L3('Konto anlegen und selbst Guthaben aufladen (Zahlung direkt bei Anthropic)', 'crea un account e ricarica tu il credito', 'create an account and add credit yourself')}</li><li>${L3('Unter „API Keys“ einen Schlüssel erstellen und hier einfügen', 'Crea una chiave in „API Keys“ e incollala qui', 'Create a key under “API Keys” and paste it here')}</li></ol>
+        <input class="inp" id="ki-schluessel" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(ck)}">
+        <div class="ki-modelle">${[['claude-sonnet-5-5', 'Claude Sonnet 5.5', L3('schnell, günstiger', 'veloce, più economico', 'fast, cheaper')], ['claude-opus-5-5', 'Claude Opus 5.5', L3('gründlichste Antworten, teurer', 'più accurato, più caro', 'most thorough, pricier')]].map(([k, n, x]) => `<label><input type="radio" name="clm" value="${k}" ${store.get('claudemodell', 'claude-sonnet-5-5') === k ? 'checked' : ''}><span><b>${n}</b><small>${x}</small></span></label>`).join('')}</div>
+        <p class="hinweis">${L3('Die App selbst verlangt nichts. Kosten entstehen nur auf deinem eigenen Anthropic-Konto; dort kannst du auch ein Ausgabenlimit setzen. Fragen und ein Auszug der App-Daten gehen an Anthropic (USA). Der Schlüssel bleibt nur auf diesem Gerät.', 'L’app non costa nulla: i costi sono solo sul tuo account Anthropic, dove puoi impostare un limite di spesa.', 'The app itself is free: costs arise only on your own Anthropic account, where you can set a spending limit.')}</p>` : ''}
+      <div class="row" style="margin-top:12px"><button class="btn prim" onclick="kiAnbieterSpeichern('${an}')">${L3('Speichern', 'Salva', 'Save', 'Salvé')}</button><button class="btn" onclick="S.kiSetup=false;S.kiWahl=null;chatZeichnen()">${L3('Zurück', 'Indietro', 'Back', 'Indô')}</button></div></div>`;
     return;
   }
   p.innerHTML = kopf + `<div class="ki-verlauf" id="ki-verlauf">${S.chat.length ? S.chat.map(chatNachricht).join('') :
@@ -1720,6 +1783,13 @@ function chatZeichnen() {
         : `<button class="ki-senden" title="${L3('Senden', 'Invia', 'Send')}"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`}</form>
     <p class="ki-fuss">${L3('Antworten können unvollständig sein. Bei Lawinen und Touren gilt der offizielle Bericht.', 'Le risposte possono essere incomplete.', 'Answers may be incomplete.', 'Les respostes po ester incompletes.')}</p>`;
   const v = $('#ki-verlauf'); if (v) v.scrollTop = v.scrollHeight;
+}
+function kiAnbieterSpeichern(an) {
+  const f = $('#ki-schluessel'); const v = f ? f.value.trim() : '';
+  if (an === 'groq') { if (!v) return toast(L3('Bitte Schlüssel einfügen', 'Inserisci la chiave', 'Please paste the key')); store.set('groqkey', v); }
+  if (an === 'claude') { if (!v) return toast(L3('Bitte Schlüssel einfügen', 'Inserisci la chiave', 'Please paste the key')); store.set('claudekey', v); const m = document.querySelector('input[name=clm]:checked'); if (m) store.set('claudemodell', m.value); }
+  store.set('kianbieter', an); if (an !== 'gratis') zustimmungSetzen(Object.assign({}, zust() || {}, {ki: true}));
+  S.kiSetup = false; S.kiWahl = null; chatOeffnen();
 }
 function chatOeffnen(frage) {
   let p = $('#ki-panel');
@@ -1745,12 +1815,23 @@ function designAktiv() {
   if (t === 'auto') { const h = new Date().getHours(), m = new Date().getMonth(); t = (h >= 20 || h < 6) ? 'nacht' : (h >= 16 || h < 8) ? 'enrosadira' : (m <= 2 || m === 11) ? 'winter' : 'tag'; }
   return t;
 }
+const FARBEN = [
+  {k: 'standard', n: L => L3('Klassisch', 'Classico', 'Classic', 'Classich'), h: '#F2F2F4', d: '#000000'},
+  {k: 'gletscher', n: L => L3('Gletscher', 'Ghiacciaio', 'Glacier', 'Glacia'), h: '#EDF3F9', d: '#0A1018'},
+  {k: 'minze', n: L => L3('Minze', 'Menta', 'Mint', 'Menta'), h: '#EAF6F2', d: '#08130F'},
+  {k: 'salbei', n: L => L3('Almwiese', 'Prato', 'Meadow', 'Pra'), h: '#EEF3EE', d: '#0B110D'},
+  {k: 'lavendel', n: L => L3('Lavendel', 'Lavanda', 'Lavender', 'Lavanda'), h: '#F1EFF9', d: '#0E0C16'},
+  {k: 'rose', n: L => L3('Enrosadira', 'Enrosadira', 'Alpenglow', 'Enrosadira'), h: '#FBEFF0', d: '#150B0D'},
+  {k: 'pfirsich', n: L => L3('Lärche', 'Larice', 'Larch', 'Larsc'), h: '#FCF1E8', d: '#140E09'},
+  {k: 'sonne', n: L => L3('Sonne', 'Sole', 'Sun', 'Sorëdl'), h: '#FBF8E6', d: '#12110A'},
+];
+const istNachts = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
 function designAnwenden() {
   const t = designAktiv(), u = store.get('ui', 'system'), stil = store.get('stil', 'modern');
-  const dunkel = stil === 'neon' || u === 'dunkel' || (u === 'system' && ((t === 'nacht' && store.get('hero', 'lacrusc') === 'illu') || matchMedia('(prefers-color-scheme: dark)').matches));
-  document.documentElement.dataset.theme = t; document.documentElement.dataset.ui = dunkel ? 'dark' : 'light'; document.documentElement.dataset.stil = stil;
+  const dunkel = stil === 'neon' || u === 'dunkel' || (u === 'nachts' && istNachts()) || (u === 'system' && ((t === 'nacht' && store.get('hero', 'lacrusc') === 'illu') || matchMedia('(prefers-color-scheme: dark)').matches));
+  document.documentElement.dataset.theme = t; document.documentElement.dataset.ui = dunkel ? 'dark' : 'light'; document.documentElement.dataset.stil = stil; document.documentElement.dataset.farbe = store.get('farbe', 'standard');
   schriftLaden(stil); heroFoto();
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--sky2').trim() || '#1b2340';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) { const cs = getComputedStyle(document.documentElement); m.content = (stil === 'modern' ? cs.getPropertyValue('--fels') : cs.getPropertyValue('--sky2')).trim() || '#1b2340'; }
 }
 function designVorschau(d) {
   return `<div class="pv" style="background:linear-gradient(180deg,${d.sky.join(',')})"><svg viewBox="0 0 120 50" preserveAspectRatio="none"><path d="M0 50 L10 42 L22 30 L30 16 L36 12 L70 10 L76 14 L82 6 L90 8 L100 24 L120 40 L120 50Z" fill="${d.r}"/><path d="M0 50 C30 42 70 44 120 42 L120 50Z" fill="rgba(0,0,0,.35)"/></svg></div>`;
@@ -1848,7 +1929,16 @@ function designWahl() {
   const uiL = {system: {ld: 'Sistem', de: 'System', it: 'Sistema', en: 'System'}, hell: {ld: 'Cler', de: 'Hell', it: 'Chiaro', en: 'Light'}, dunkel: {ld: 'Scür', de: 'Dunkel', it: 'Scuro', en: 'Dark'}};
   let eigen = ''; try { eigen = localStorage.getItem('vb_eigenfoto') || ''; } catch (e) {}
   const h3 = (de, it, en, ld) => `<h3 style="margin:18px 0 2px">${L3(de, it, en, ld)}</h3>`;
-  openSheet(`<div class="pad"><h2>🎨 Design</h2>
+  const farbe = store.get('farbe', 'standard');
+  const modi = [['system', L3('Wie Gerät', 'Come il dispositivo', 'Like device', 'Sciöch l’aparat'), '◐'], ['hell', L3('Hell', 'Chiaro', 'Light', 'Cler'), '☀'], ['dunkel', L3('Nacht', 'Notte', 'Night', 'Nöt'), '☾'], ['nachts', L3('Nachts dunkel', 'Scuro di notte', 'Dark at night', 'Scür de nöt'), '⏾']];
+  const farbBlock = stil === 'neon' ? '' : `<div class="farbwahl">
+    <h3 style="margin:14px 0 8px">${L3('Hintergrundfarbe', 'Colore di sfondo', 'Background colour', 'Corú dl fonz')}</h3>
+    <div class="farben">${FARBEN.map(f => `<button class="farbe ${farbe === f.k ? 'on' : ''}" onclick="store.set('farbe','${f.k}');designAnwenden();designWahl()" aria-label="${esc(f.n())}"><span class="fb" style="--h:${f.h};--d:${f.d}"><i></i></span><small>${esc(f.n())}</small></button>`).join('')}</div>
+    <h3 style="margin:16px 0 8px">${L3('Nachtmodus', 'Modalità notte', 'Night mode', 'Modalité nöt')}</h3>
+    <div class="modi">${modi.map(([k, n, ic]) => `<button class="${ui === k ? 'on' : ''}" onclick="store.set('ui','${k}');designAnwenden();designWahl()"><span>${ic}</span>${esc(n)}</button>`).join('')}</div>
+    ${ui === 'nachts' ? `<p class="small mute" style="margin:6px 2px 0">${L3('Von 20 bis 7 Uhr dunkel, sonst hell.', 'Scuro dalle 20 alle 7.', 'Dark from 8 pm to 7 am.', 'Scür dales 20 ales 7.')}</p>` : ''}
+    ${stil !== 'modern' ? `<p class="small mute" style="margin:6px 2px 0">${L3('Die Hintergrundfarben gelten für den Stil „Modern“.', 'I colori valgono per lo stile „Modern“.', 'Colours apply to the “Modern” style.')}</p>` : ''}</div>`;
+  openSheet(`<div class="pad"><h2>🎨 Design</h2>${farbBlock}
     ${h3('Vorschläge', 'Proposte', 'Suggestions', 'Proposć')}<p class="small mute" style="margin:0">${L3('Ein Tipp – alles passt zusammen.', 'Un tocco – tutto abbinato.', 'One tap – everything matches.', 'N tocch – dut va adöm.')}</p>
     <div class="designs vorschlaege">${VORSCHLAEGE.map(v => { const st = STILE.find(x => x.k === v.stil); const f = FOTOS.find(x => x.k === v.hero);
       return `<button class="design ${vk === v.k ? 'on' : ''}" onclick="vorschlagSetzen('${v.k}')">${f ? stilVorschau(st, fotoUrl(f, 960)) : designVorschau(DESIGNS.find(d => d.k === v.himmel) || DESIGNS[0])}<b>${esc(L(v.n))}</b><span>${esc(L(v.s))}</span></button>`; }).join('')}</div>
@@ -1864,15 +1954,13 @@ function designWahl() {
       ${eigen && hero !== 'eigen' ? '' : ''}
     </div>
     ${hero === 'illu' ? `${h3('Himmel', 'Cielo', 'Sky', 'Ciel')}<div class="designs">${DESIGNS.map(d => `<button class="design ${cur === d.k ? 'on' : ''}" onclick="store.set('design','${d.k}');designAnwenden();designWahl()">${designVorschau(d)}<b>${esc(L(d.n))}</b><span>${esc(L(d.s))}</span></button>`).join('')}</div>` : ''}
-    ${h3('Darstellung', 'Aspetto', 'Appearance', 'Aspet')}
-    ${stil === 'neon' ? `<p class="small mute">${L3('Gran Risa Nacht ist immer dunkel.', 'Gran Risa notte è sempre scuro.', 'Gran Risa night is always dark.', 'Gran Risa é dagnora scür.')}</p>` : `<div class="seg">${['system', 'hell', 'dunkel'].map(k => `<button class="${ui === k ? 'on' : ''}" onclick="store.set('ui','${k}');designAnwenden();designWahl()">${k === 'hell' ? '☀️' : k === 'dunkel' ? '🌙' : '🖥️'} ${esc(L(uiL[k]))}</button>`).join('')}</div>`}
     <p class="small mute" style="margin-top:18px">${L3('Fotos: Wikimedia Commons', 'Foto: Wikimedia Commons', 'Photos: Wikimedia Commons', 'Fotografies: Wikimedia Commons')} – ${FOTOS.map(f => `<a href="${f.page}" target="_blank" rel="noopener">${esc(f.by)}</a> (${f.lic})`).join(', ')}</p>
   </div>`);
   if (!/#\/design$/.test(location.hash)) history.pushState(null, '', '#/design');
 }
 route(/^\/design$/, () => { if (!$('#view').innerHTML) ROUTES[0].fn(); designWahl(); }, 'mehr');
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', designAnwenden);
-setInterval(() => { if (store.get('design', 'auto') === 'auto') designAnwenden(); }, 10 * 60000);
+setInterval(() => { if (store.get('design', 'auto') === 'auto' || store.get('ui', 'system') === 'nachts') designAnwenden(); }, 5 * 60000);
 
 function foot() {
   return `<div class="foot">Daten: Open Data Hub Südtirol (IDM/LTS) · Landeswetterdienst · Open-Meteo · Euregio avalanche.report · STA südtirolmobil · La Usc di Ladins · altabadia.org · Museum Ladin · Google News · Karten © OpenStreetMap<br>Val Badia App · ${esc((S.d && S.d.stand || '').replace('T', ' '))}</div>`;

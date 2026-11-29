@@ -19,9 +19,9 @@
 (function(){try{var t=JSON.parse(localStorage.getItem('vb_design')||'"auto"'),u=JSON.parse(localStorage.getItem('vb_ui')||'"system"');
 var h=new Date().getHours(),m=new Date().getMonth();
 if(t==='auto')t=(h>=20||h<6)?'nacht':(h>=16||h<8)?'enrosadira':(m<=2||m===11)?'winter':'tag';
-var hh=JSON.parse(localStorage.getItem('vb_hero')||'"lacrusc"');var d=u==='dunkel'||(u==='system'&&((t==='nacht'&&hh==='illu')||matchMedia('(prefers-color-scheme: dark)').matches));
+var hh=JSON.parse(localStorage.getItem('vb_hero')||'"lacrusc"');var d=u==='dunkel'||(u==='nachts'&&(h>=20||h<7))||(u==='system'&&((t==='nacht'&&hh==='illu')||matchMedia('(prefers-color-scheme: dark)').matches));
 var st=JSON.parse(localStorage.getItem('vb_stil')||'"modern"'),hf=JSON.parse(localStorage.getItem('vb_hero')||'"lacrusc"');if(st==='neon')d=true;
-document.documentElement.dataset.theme=t;document.documentElement.dataset.ui=d?'dark':'light';document.documentElement.dataset.stil=st;var zu=JSON.parse(localStorage.getItem('vb_zustimmung')||'null');if(!(zu&&zu.extern)&&hf!=='eigen')hf='illu';document.documentElement.dataset.hero=hf==='illu'?'illu':'foto';}catch(e){}})();
+document.documentElement.dataset.theme=t;document.documentElement.dataset.ui=d?'dark':'light';document.documentElement.dataset.stil=st;document.documentElement.dataset.farbe=JSON.parse(localStorage.getItem('vb_farbe')||'"standard"');var zu=JSON.parse(localStorage.getItem('vb_zustimmung')||'null');if(!(zu&&zu.extern)&&hf!=='eigen')hf='illu';document.documentElement.dataset.hero=hf==='illu'?'illu':'foto';}catch(e){}})();
 </script>
 </head>
 <body>
