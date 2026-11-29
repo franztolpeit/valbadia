@@ -2,9 +2,11 @@ name: Val Badia App aktualisieren
 
 on:
   schedule:
-    - cron: "30 4 * * *"      # täglich ca. 5:30 Uhr (Winterzeit): alles + Quellensuche
-    - cron: "15 7-22/3 * * *" # tagsüber alle 3 Stunden: News, Wetter, Lawinen, Pässe, Notdienst
-  workflow_dispatch:          # Knopf "Run workflow" zum sofortigen Aktualisieren
+    - cron: "30 4 * * *"       # täglich ca. 5:30 Uhr (Winterzeit): alles + Quellensuche
+    - cron: "45 5 * * *"       # ca. 6:45 Uhr: Wetter, Schnee, Lawinen, Pässe → „Mein Tag“
+    - cron: "15 7-22/3 * * *"  # tagsüber alle 3 Stunden: News, Wetter, Lawinen, Schnee, Pässe, Notdienst
+    - cron: "*/30 5-21 * * *"  # alle 30 Minuten: Pässe prüfen → Warnung bei Sperre/Öffnung
+  workflow_dispatch:           # Knopf "Run workflow": alles aktualisieren + Test-Benachrichtigung
   push:
     branches: [main]
 
@@ -37,11 +39,26 @@ jobs:
           key: daten-${{ github.run_id }}
           restore-keys: daten-
 
+      - name: Was wird diesmal gemacht?
+        run: |
+          case "${{ github.event.schedule }}" in
+            "30 4 * * *")      echo "TEILE=" >> $GITHUB_ENV; echo "QUELLENSUCHE=true" >> $GITHUB_ENV; echo "MODUS=paesse" >> $GITHUB_ENV ;;
+            "45 5 * * *")      echo "TEILE=wetter,schnee,lawinen,paesse,notdienst" >> $GITHUB_ENV; echo "MODUS=meintag" >> $GITHUB_ENV ;;
+            "15 7-22/3 * * *") echo "TEILE=news,gemeinden,wetter,lawinen,schnee,paesse,notdienst" >> $GITHUB_ENV; echo "MODUS=paesse" >> $GITHUB_ENV ;;
+            "*/30 5-21 * * *") echo "TEILE=paesse" >> $GITHUB_ENV; echo "MODUS=paesse" >> $GITHUB_ENV ;;
+            *)                 echo "TEILE=" >> $GITHUB_ENV
+                               if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "MODUS=test" >> $GITHUB_ENV; else echo "MODUS=paesse" >> $GITHUB_ENV; fi ;;
+          esac
+
       - name: Daten sammeln und App bauen
-        env:
-          QUELLENSUCHE: ${{ github.event.schedule == '30 4 * * *' }}
-          TEILE: ${{ github.event.schedule == '15 7-22/3 * * *' && 'news,wetter,lawinen,schnee,paesse,notdienst' || '' }}
         run: python statisch_bauen.py
+
+      - name: Benachrichtigungen senden (nur wenn in der App eingerichtet)
+        env:
+          PUSH_EINSTELLUNG: ${{ secrets.PUSH_EINSTELLUNG }}
+        run: |
+          if [ -n "$PUSH_EINSTELLUNG" ]; then pip install --quiet pywebpush; fi
+          python benachrichtigen.py "$MODUS"
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

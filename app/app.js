@@ -184,14 +184,26 @@ async function router() {
   for (const r of ROUTES) {
     const m = h.match(r.re);
     if (m) {
-      document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === r.tab));
+      document.querySelectorAll('.dock [data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === r.tab));
       await r.fn(...m.slice(1).map(decodeURIComponent));
       return;
     }
   }
   go('#/');
 }
-function view(html) { const v = $('#view'); v.innerHTML = html; v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); try { wegweiserFuellen(); } catch (e) {} }
+const EMOJI_RE = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u20E3|\u200D(?:\p{Extended_Pictographic}))*\s?/gu;
+function ruhig(root) {
+  // Stil „klar“: Emojis aus Überschriften, Beschriftungen, Knöpfen und Schlagworten entfernen – Inhalte (z. B. Wettersymbole) bleiben.
+  if (!root || !['klar', 'modern'].includes(document.documentElement.dataset.stil)) return;
+  root.querySelectorAll('h2, h3, h4, .lab, .chip, .tag, .btn, summary, .k, .day, .seg button, .ober, .menu .ic, .pill, .lw b, .item-t, label.small').forEach(el => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) { if (n.parentElement && n.parentElement.closest('.wx, .wx-ic, .stufe')) continue; const t = n.nodeValue.replace(EMOJI_RE, ''); if (t !== n.nodeValue) n.nodeValue = t.replace(/^\s+/, n.previousSibling ? ' ' : ''); }
+  });
+}
+let ruhigT = 0;
+new MutationObserver(() => { if (!['klar', 'modern'].includes(document.documentElement.dataset.stil) || ruhigT) return; ruhigT = requestAnimationFrame(() => { ruhigT = 0; ruhig($('#view')); }); })
+  .observe(document.getElementById('view'), {childList: true, subtree: true});
+function view(html) { const v = $('#view'); v.innerHTML = html; v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); try { wegweiserFuellen(); } catch (e) {} ruhig(v); }
 let parallaxTick = false;
 window.addEventListener('scroll', () => {
   if (parallaxTick || matchMedia('(prefers-reduced-motion: reduce)').matches) return; parallaxTick = true;
@@ -254,7 +266,7 @@ function evCard(e) {
   return `<article class="ev ${e.x ? 'cancelled' : ''}" style="--c:${esc(e.c)}" onclick="go('#/termin/${esc(e.id)}')">
     <div class="date"><div class="m">${esc(mon(d))}</div><div class="d">${d.getDate()}</div><div class="h">${esc(time)}</div></div>
     <div class="body"><h3>${esc(titel(e))}</h3><div class="meta">${esc([dorf, e.p].filter(Boolean).join(' · '))}</div><div class="tags">${tags.join('')}</div></div>
-    ${safeUrl(e.img) ? `<img class="thumb" loading="lazy" src="${esc(e.img)}" alt="">` : ''}
+    ${extUrl(e.img) ? `<img class="thumb" loading="lazy" src="${esc(e.img)}" alt="">` : ''}
     <button class="star ${fav ? 'on' : ''}" onclick="event.stopPropagation();toggleFav('${esc(e.id)}',this)" aria-label="${t('merken')}">${fav ? '★' : '☆'}</button>
   </article>`;
 }
@@ -301,10 +313,98 @@ function wegweiserFuellen() {
   const jetzt = new Date(); const heute = (S.d.events || []).filter(e => e._s && (isoDay(e._s) === isoDay(jetzt) || (e._e && e._s <= jetzt && e._e >= jetzt))).length;
   const schild = (href, ziel, wert, extra) => `<a class="schild" href="${href}"><span class="ziel">${ziel}</span><span class="wert">${wert}</span>${extra || ''}</a>`;
   el.innerHTML = `<span class="pfahl"></span>
-    ${schild('#/', L3('Heute im Tal', 'Oggi in valle', 'Today', 'Incö'), `${heute} ${L3(heute === 1 ? 'Termin' : 'Termine', heute === 1 ? 'evento' : 'eventi', heute === 1 ? 'event' : 'events', 'manif.')}`)}
+    ${schild('#/termine', L3('Heute im Tal', 'Oggi in valle', 'Today', 'Incö'), `${heute} ${L3(heute === 1 ? 'Termin' : 'Termine', heute === 1 ? 'evento' : 'eventi', heute === 1 ? 'event' : 'events', 'manif.')}`)}
     ${o ? schild('#/info', esc(o.name), `${esc(o.icon || '')} ${Math.round(o.temp)}°`) : ''}
     ${hs ? schild('#/schnee', L3('Schnee', 'Neve', 'Snow', 'Nëi'), `${Math.round(hs.HS)} cm`) : ''}
     ${lw.length ? schild('#/schnee', L3('Lawinen', 'Valanghe', 'Avalanches', 'Lavines'), `${L3('Stufe', 'grado', 'level', 'grad')} ${lmax}`, `<i class="lw-pkt s${lmax}"></i>`) : ''}`;
+}
+
+/* ================================================================== SYMBOLE (Linien, 24px) */
+const IC = {
+  kalender: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  stern: '<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z"/>',
+  herz: '<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 3c0 5.6-7.5 10-7.5 10z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', abo: '<path d="M4 6h11M4 12h8M4 18h6"/><path d="M17 13v8M13 17h8"/>',
+  wetter: '<circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.6M3.6 4.4l1.1 1.1M2.5 9h1.6"/><path d="M8.5 19.5h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.4 1.5A2.8 2.8 0 0 0 8.5 19.5z"/>',
+  schnee: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
+  kamera: '<rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/>',
+  strasse: '<path d="M8 3L5 21M16 3l3 18M12 4v3M12 10.5v3M12 17v3"/>', lift: '<path d="M3 5l18-2"/><path d="M12 4v5"/><rect x="7" y="9" width="10" height="9" rx="2.5"/><path d="M7 13h10"/>',
+  bus: '<rect x="4.5" y="3.5" width="15" height="14" rx="3"/><path d="M4.5 11h15M8 20.5v-3M16 20.5v-3"/><circle cx="8.5" cy="14.3" r=".6"/><circle cx="15.5" cy="14.3" r=".6"/>',
+  kreuz: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/>',
+  wandern: '<path d="M2.5 19.5L8.5 9l3.5 5 2.5-3.5 7 9z"/><circle cx="17.5" cy="5.5" r="2"/>', huette: '<path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+  regen: '<path d="M7 15.5h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.4 1.8A3.2 3.2 0 0 0 7 15.5z"/><path d="M8 18.5l-1 2M12 18.5l-1 2M16 18.5l-1 2"/>',
+  kind: '<circle cx="12" cy="6" r="2.5"/><path d="M12 9v6M8 11.5l4-1.5 4 1.5M9.5 20.5L12 15l2.5 5.5"/>', kaese: '<path d="M3 15l11-9 7 5v8H3z"/><path d="M3 15h18"/><circle cx="9" cy="17.3" r="1"/><circle cx="15" cy="16.8" r="1.2"/>',
+  karte: '<path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>', zeitung: '<rect x="3.5" y="4.5" width="13" height="15" rx="2"/><path d="M16.5 8.5h2.5a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-3 0M7 8.5h6M7 12h6M7 15.5h4"/>',
+  pin: '<path d="M12 21s6.5-6.2 6.5-11.2a6.5 6.5 0 0 0-13 0C5.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/>', job: '<rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17"/>',
+  gruppe: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.5 14.3a4.5 4.5 0 0 1 5 4.2"/>',
+  muell: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>', gemeinde: '<path d="M3.5 20.5h17M5 20.5V10M19 20.5V10M3.5 10L12 4l8.5 6z"/><path d="M9 20.5v-6h6v6"/>',
+  laden: '<rect x="5.5" y="3.5" width="9" height="17" rx="2"/><path d="M10.5 8l-2 4h3l-2 4M14.5 9h2.5a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 0 3 0v-7l-2-2"/>',
+  buch: '<path d="M4 5.5A2 2 0 0 1 6 3.5h13.5v15H6a2 2 0 0 0-2 2z"/><path d="M4 20.5a2 2 0 0 1 2-2h13.5"/>', concierge: '<path d="M4 17.5h16M5.5 17.5a6.5 6.5 0 0 1 13 0M12 8.5v2.5M10 8.5h4M3 20.5h18"/>',
+  zahnrad: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  pinsel: '<path d="M14.5 4.5l5 5-8 8-5-5z"/><path d="M6.5 12.5c-2 1-2.5 4.5-3 7 2.5-.5 6-1 7-3"/>', sprache: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>', schild: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  paragraph: '<path d="M15 4.5H9.5a3 3 0 0 0 0 6H15M13 4.5v15M16.5 4.5v15"/>', pfeil: '<path d="M5 12h14M13 6l6 6-6 6"/>', zurueck: '<path d="M15 5l-7 7 7 7"/>', suche: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/>',
+  regler: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', bau: '<path d="M3 20.5h18M5 20.5V9l7-5 7 5v11.5"/><path d="M9.5 20.5V14h5v6.5"/><path d="M15.5 3.5l3 2"/>',
+  beschluss: '<path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 12h7M9 15.5h7M9 8.5h3"/>', glocke: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+};
+const ico = (k, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || IC.info}</svg>`;
+const istModern = () => document.documentElement.dataset.stil === 'modern';
+
+/* ---- Startseite im Stil „Modern“: Begrüßung, Suche, große Bildkarten */
+function gruss() {
+  const h = new Date().getHours();
+  return h < 11 ? L3('Guten Morgen', 'Buongiorno', 'Good morning', 'Bun dé') : h < 17 ? L3('Hallo', 'Ciao', 'Hello', 'Bun dé') : L3('Guten Abend', 'Buonasera', 'Good evening', 'Bona sëra');
+}
+function modernKopf() {
+  const o = ((S.d.wetter || {}).orte || [])[0]; const heute = new Date();
+  const hs = ((S.d.schnee || {}).stationen || []).filter(x => x.HS != null).sort((a, b) => b.HS - a.HS)[0];
+  const lw = (S.d.lawinen || {}).regionen || []; const lmax = lw.length ? Math.max(...lw.map(x => x.max || 0)) : 0;
+  const nHeute = (S.d.events || []).filter(e => isoDay(e._s) === isoDay(heute)).length;
+  const foto = fotoErlaubt() ? fotoUrl(FOTOS.find(f => f.k === store.get('hero', 'lacrusc')) || FOTOS[0], 960) : '';
+  const hl = (S.d.events || []).filter(e => !e.x && e._s >= new Date(heute.toDateString()) && e._s <= new Date(+heute + 21 * 864e5))
+    .sort((a, b) => (b.hl - a.hl) || (!!b.img - !!a.img) || (a._s - b._s)).slice(0, 8).sort((a, b) => a._s - b._s);
+  const schnell = [['heute', t('heute')], ['wochenende', t('wochenende')], ['k:musik', t('kat_musik')], ['k:sport', t('kat_sport')], ['k:kinder', t('kat_kinder')], ['k:kulinarik', t('kat_kulinarik')]];
+  const karte = e => { const bild = fotoErlaubt() && safeUrl(e.img);
+    return `<article class="mx-karte" style="--c:${esc(e.c)}">${bild ? `<img loading="lazy" src="${esc(e.img)}" alt="">` : `<div class="mx-muster">${ico(KAT_IC[(e.k || [])[0]] || 'kalender')}</div>`}
+      <button class="mx-rund mx-herz ${S.fav.has(e.id) ? 'on' : ''}" aria-label="${esc(t('merken'))}" onclick="event.stopPropagation();toggleFav('${esc(e.id)}');this.classList.toggle('on')">${ico('herz')}</button>
+      <a class="mx-unten" href="#/termin/${esc(e.id)}"><span class="mx-klein">${esc(wd(e._s))} ${e._s.getDate()}. ${esc(mon(e._s))}${e.ad ? '' : ' · ' + hhmm(e._s)}</span><b>${esc(titel(e))}</b>
+        <span class="mx-ort">${ico('pin')}${esc(e._dorf ? dorfName(e._dorf) : e.v)}</span>
+        <span class="mx-pille"><span>${L3('Details', 'Dettagli', 'Details', 'Detais')}</span><i>${ico('pfeil')}</i></span></a></article>`; };
+  return `<section class="mx-kopf"><div><h1>${gruss()}!</h1><p>${L3('Willkommen im Gadertal', 'Benvenuti in Val Badia', 'Welcome to Val Badia', 'Bëgnodüs te Val Badia')} · ${esc(wd(heute, true))}, ${heute.getDate()}. ${esc(mon(heute))}</p></div>
+      ${o ? `<a class="mx-wetter" href="#/info/wetter" aria-label="${esc(t('wetter'))}"><span>${esc(o.icon || '')}</span>${Math.round(o.temp)}°</a>` : ''}</section>
+    <form class="mx-suche" onsubmit="event.preventDefault();const v=this.q.value.trim();if(!v)return;if(/\?$|^(wie|was|wo|wann|wer|gibt|ist|sind|cosa|come|dove|quando|what|where|when|how|is|are)\b/i.test(v)){chatOeffnen(v);return;}S.f.q=v;S.limit=60;go('#/termine')">
+      ${ico('suche')}<input name="q" type="search" placeholder="${esc(L3('Termine, Orte, Hütten suchen', 'Cerca eventi, luoghi, rifugi', 'Search events, places, huts', 'Chirí manifestaziuns, lerc'))}" value="${esc(S.f.q)}">
+      <button type="button" class="mx-filterknopf" aria-label="Filter" onclick="go('#/termine')">${ico('regler')}</button></form>
+    <h2 class="mx-h">${L3('Was möchtest du erleben?', 'Cosa vuoi fare?', 'What would you like to do?', 'Ci ôste pa fà?')}</h2>
+    <div class="mx-chips">${schnell.map(([k, l]) => `<button class="${(k.startsWith('k:') ? S.f.kat === k.slice(2) : S.f.zeit === k) ? 'on' : ''}" onclick="mxSchnell('${k}')">${esc(l)}</button>`).join('')}</div>
+    <div class="mx-stapel">
+      <article class="mx-karte mx-tal">${foto ? `<img src="${esc(foto)}" alt="Sas dla Crusc" style="object-position:${(FOTOS.find(f => f.k === store.get('hero', 'lacrusc')) || FOTOS[0]).pos}">` : `<div class="mx-berg">${BERG_SVG}</div>`}
+        <a class="mx-unten" href="#/info"><span class="mx-klein">Val Badia · ${L3('heute', 'oggi', 'today', 'incö')}</span><b>${L3('Heute im Tal', 'Oggi in valle', 'Today in the valley', 'Incö te val')}</b>
+          <span class="mx-werte">${o ? `<span>${esc(o.icon || '')} ${Math.round(o.temp)}°</span>` : ''}${hs ? `<span>${ico('schnee')} ${Math.round(hs.HS)} cm</span>` : ''}${lw.length ? `<span><i class="stufe s${lmax}">${lmax}</i> ${L3('Lawinen', 'Valanghe', 'Avalanches', 'Lavines')}</span>` : ''}<span>${ico('kalender')} ${nHeute}</span></span>
+          <span class="mx-pille"><span>${L3('Mehr sehen', 'Vedi di più', 'See more', 'Odëi de plü')}</span><i>${ico('pfeil')}</i></span></a></article>
+      ${hl.map(karte).join('')}</div>`;
+}
+const BERG_SVG = `<svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path d="M0 520V300l40-22 34-40 22-62 30-30 46-8 60-4 52 6 30 18 22 48 30 40 34 26v248z" fill="#E7D3C4"/>
+  <path d="M96 176l30-30 46-8 60-4 52 6 30 18 22 48-34-10-30-26-40 8-30-14-44 10-34 20-26 38-24 4z" fill="#F6E8DC" opacity=".9"/>
+  <path d="M126 146l8 120M172 138l-4 150M232 134l6 140M284 140l-6 120M314 158l10 96" stroke="#C9AE9C" stroke-width="3" opacity=".6"/>
+  <path d="M0 380c60-30 120-36 200-20s150 10 200-10v170H0z" fill="#7E9A86"/>
+  <path d="M0 430c80-24 150-20 230-6s120 4 170-8v104H0z" fill="#4F6B5A"/>
+  <g fill="#F7F4EE"><rect x="236" y="352" width="34" height="22" rx="2"/><path d="M232 354l21-14 21 14z" fill="#B9776B"/><rect x="262" y="330" width="10" height="44"/><path d="M260 332l7-14 7 14z" fill="#B9776B"/></g>
+  <path d="M20 520l14-56 14 56zM56 520l12-44 12 44zM330 520l14-60 14 60zM362 520l12-46 12 46z" fill="#2F4638"/></svg>`;
+const KAT_IC = {musik: 'gruppe', sport: 'wandern', kirche: 'huette', vereine: 'gruppe', kulinarik: 'kaese', kinder: 'kind', kultur: 'buch', markt: 'kaese', theater: 'buch'};
+function mxSchnell(k) {
+  if (k.startsWith('k:')) { S.f.kat = S.f.kat === k.slice(2) ? '' : k.slice(2); } else { S.f.zeit = S.f.zeit === k ? 'alle' : k; }
+  S.limit = 60; go('#/termine');
+}
+
+function bereicheRaster() {
+  const B = [['#/termine', 'kalender', L3('Termine', 'Eventi', 'Events', 'Manifestaziuns')], ['#/info/wetter', 'wetter', t('wetter')], ['#/schnee', 'schnee', L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines')],
+    ['#/webcams', 'kamera', t('webcams')], ['#/info/paesse', 'strasse', t('paesse')], ['#/info/lifte', 'lift', t('lifte')], ['#/freizeit/touren', 'wandern', L3('Wandern', 'Escursioni', 'Hiking', 'Jí a pe')],
+    ['#/freizeit/huetten', 'huette', L3('Hütten', 'Rifugi', 'Huts', 'Ütes')], ['#/gemeinde', 'gemeinde', L3('Gemeinde', 'Comune', 'Municipality', 'Comun')], ['#/news', 'zeitung', t('news')],
+    ['#/info/bus', 'bus', 'Bus'], ['#/info/notdienst', 'kreuz', L3('Notdienst', 'Farmacie', 'Pharmacy', 'Farmazies')], ['#/grosse', 'stern', t('grosse')], ['#/freizeit/familie', 'kind', L3('Familie', 'Famiglia', 'Family', 'Familia')],
+    ['#/kultur', 'buch', t('kultur')], ['#/mehr', 'regler', L3('Mehr', 'Altro', 'More', 'De plü')]];
+  return `<div class="bereiche">${B.map(([h, i, l]) => `<a href="${h}" class="bereich"><span class="b-ic">${ico(i)}</span><span>${esc(l)}</span></a>`).join('')}</div>`;
 }
 function heuteImTal() {
   const o = ((S.d.wetter || {}).orte || [])[0];
@@ -321,13 +421,11 @@ function heuteImTal() {
       <div class="tage">${(o.tage || []).slice(1, 4).map(d => `<span>${esc(wd(new Date(d.datum + 'T12:00')))} ${esc(d.icon)} ${Math.round(d.max)}°</span>`).join('')}</div></a>` : ''}
     ${cam ? `<a class="tile t-cam" href="#/webcams" onclick="setTimeout(()=>camGross(${ci}),300)"><img src="${esc(camBild(safeUrl(cam.bild)))}" alt="" onerror="this.style.opacity=.2">${camLive(cam) ? '<b class="live">● LIVE</b>' : ''}
       <div class="ov"><div class="lab" style="color:rgba(255,255,255,.8)">📷 Webcam</div><b>${esc(cam.name)}</b></div></a>` : ''}
-    <a class="tile t-klein" href="#/"><span class="lab">${L3('Termine', 'Eventi', 'Events', 'Manif.')}</span><span class="big">${heute}</span><span class="sub">${L3('heute', 'oggi', 'today', 'incö')}</span></a>
+    <a class="tile t-klein" href="#/termine"><span class="lab">${L3('Termine', 'Eventi', 'Events', 'Manif.')}</span><span class="big">${heute}</span><span class="sub">${L3('heute', 'oggi', 'today', 'incö')}</span></a>
     <a class="tile t-klein" href="#/info" id="t-lifte"><span class="lab">${L3('Lifte', 'Impianti', 'Lifts', 'Implanc')}</span><span class="big">…</span><span class="sub">${L3('offen', 'aperti', 'open', 'daurc')}</span></a>
     ${hsTop ? `<a class="tile t-klein" href="#/schnee"><span class="lab">❄️ ${L3('Schnee', 'Neve', 'Snow', 'Nëi')}</span><span class="big">${Math.round(hsTop.HS)}<small style="font-size:.45em">cm</small></span><span class="sub">${hsTop.d24 > 0.5 ? '+' + Math.round(hsTop.d24) + ' cm 24h' : esc(hsTop.name)}</span></a>` : ''}
     ${lw.length ? `<a class="tile t-klein" href="#/schnee"><span class="lab">${t('lawinen')}</span><span class="big"><span class="stufe s${lmax}" style="display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#fff;font-size:28px">${lmax}</span></span><span class="sub">${esc(lnam[lmax] || '')}</span></a>`
       : `<a class="tile t-klein" href="#/info"><span class="lab">${t('paesse')}</span><span class="big">${pa.length - gesperrt}/${pa.length}</span><span class="sub">${L3('ohne Sperre', 'senza chiusura', 'no closure')}</span></a>`}
-    <a class="tile t-ki" href="#/chat"><span style="font-size:30px">💬</span><div style="flex:1"><div class="lab">${L3('Frag Val Badia', 'Chiedi a Val Badia', 'Ask Val Badia', 'Dumanda a Val Badia')}</div>
-      <div class="frage">${L3('„Was ist am Wochenende los?“', '«Cosa c’è nel weekend?»', '“What’s on this weekend?”')}</div></div></a>
   </div>`;
 }
 function highlights() {
@@ -336,7 +434,7 @@ function highlights() {
     .sort((a, b) => (b.hl - a.hl) || (!!b.img - !!a.img) || (a._s - b._s)).slice(0, 10).sort((a, b) => a._s - b._s);
   if (l.length < 3) return '';
   return `<div class="ober">${L3('Nicht verpassen', 'Da non perdere', 'Don’t miss', 'Da no perde')}</div><h2 class="sec">✨ Highlights</h2>
-  <div class="hlrow">${l.map(e => `<a class="hlc" href="#/termin/${esc(e.id)}" style="--c:${esc(e.c)}">${safeUrl(e.img) ? `<img loading="lazy" src="${esc(e.img)}" alt="">` : `<span class="muster">${KAT_ICON[(e.k || [])[0]] || '🏔️'}</span>`}
+  <div class="hlrow">${l.map(e => `<a class="hlc" href="#/termin/${esc(e.id)}" style="--c:${esc(e.c)}">${extUrl(e.img) ? `<img loading="lazy" src="${esc(e.img)}" alt="">` : `<span class="muster">${KAT_ICON[(e.k || [])[0]] || '🏔️'}</span>`}
     <div class="dt"><small>${esc(mon(e._s))}</small><b>${e._s.getDate()}</b></div>
     <div class="ov"><div class="small" style="opacity:.85">${esc(wd(e._s))} ${e.ad ? '' : hhmm(e._s)} · ${esc(e._dorf ? dorfName(e._dorf) : e.v)}</div><h3>${esc(titel(e))}</h3></div></a>`).join('')}</div>`;
 }
@@ -344,11 +442,19 @@ function highlights() {
 route(/^\/$/, () => {
   const erst = !S.d.stand ? `<div class="card" style="display:flex;gap:14px;align-items:center"><div style="font-size:34px">⏳</div><div><b>${S.lang === 'it' ? 'Primo avvio: raccolgo i dati' : S.lang === 'en' ? 'First start: collecting data' : 'Erster Start: Die App sammelt gerade alle Daten'}</b><div class="small mute">${S.lang === 'it' ? 'Ci vogliono 2–5 minuti, la pagina si aggiorna da sola.' : S.lang === 'en' ? 'This takes 2–5 minutes, the page updates itself.' : 'Das dauert 2–5 Minuten, die Seite aktualisiert sich von selbst.'}</div></div></div>` : '';
   if (!S.d.stand) setTimeout(() => laden().then(() => { if ((location.hash || '#/') === '#/') router(); }), 20000);
-  view(`${erst}${heuteImTal()}${bannerHtml()}${highlights()}<div class="row" style="margin-top:14px"><h2 class="sec" style="margin:8px 0">${t('nav_events')}</h2><span class="spacer"></span>
-    ${STATISCH ? '' : `<a class="btn klein" href="#/einreichen/termin">＋ ${t('einreichen')}</a>`}</div>
-    <div class="filterbar" id="filter"></div><div id="evlist"></div>${foot()}`);
-  renderFilter(); renderEventList();
+  const jetzt = new Date(); const naechste = S.d.events.filter(e => !e.x && (e._e || e._s) >= jetzt).slice(0, 4);
+  view(`${erst}${istModern() ? modernKopf() : ''}${heuteImTal()}
+    <h2 class="sec">${L3('Alle Bereiche', 'Tutte le sezioni', 'Everything', 'Dötes les seziuns')}</h2>${bereicheRaster()}
+    ${bannerHtml()}${istModern() ? '' : highlights()}
+    <div class="row" style="margin-top:14px"><h2 class="sec" style="margin:8px 0">${L3('Als Nächstes', 'Prossimamente', 'Coming up', 'Sún ala orela')}</h2><span class="spacer"></span><a class="btn klein" href="#/termine">${L3('Alle Termine', 'Tutti gli eventi', 'All events', 'Dötes')}</a></div>
+    <div>${naechste.map(evCard).join('')}</div>${foot()}`);
   orteLaden().then(o => { const t2 = $('#t-lifte'); const l = (o || []).filter(p => p.k.includes('lift')); if (t2 && l.length) t2.querySelector('.big').textContent = `${l.filter(p => p.offen).length}/${l.length}`; else if (t2) t2.querySelector('.big').textContent = '–'; });
+}, 'home');
+route(/^\/termine$/, () => {
+  view(`<div class="row"><h2 class="sec" style="margin:8px 0">${t('nav_events')}</h2><span class="spacer"></span>
+    ${STATISCH ? '' : `<a class="btn klein" href="#/einreichen/termin">＋ ${t('einreichen')}</a>`}</div>
+    <div class="filterbar voll offen" id="filter"></div><div id="evlist"></div>${foot()}`);
+  renderFilter(); renderEventList();
 }, 'events');
 
 /* ---- Detail */
@@ -435,7 +541,7 @@ function lokaleErinnerungen() {
   }
   store.set('erinnerungen', rest);
 }
-function openSheet(html) { $('#sheet').innerHTML = `<div class="top"><button class="x" onclick="history.back()" aria-label="Schließen">✕</button></div>` + html; $('#sheet').hidden = false; $('#sheet-bg').hidden = false; $('#sheet').scrollTop = 0; }
+function openSheet(html) { $('#sheet').classList.remove('mit-bild'); $('#sheet').innerHTML = `<div class="griff"></div><div class="top"><button class="x" onclick="history.back()" aria-label="Schließen">${ico('zurueck')}</button></div>` + html; $('#sheet').hidden = false; $('#sheet-bg').hidden = false; $('#sheet').scrollTop = 0; ruhig($('#sheet')); }
 function closeSheet(silent) { $('#sheet').hidden = true; $('#sheet-bg').hidden = true; if (!silent && /^#\/(termin\/|ort\/|design)/.test(location.hash)) history.back(); }
 route(/^\/termin\/(.+)$/, id => {
   if (!$('#evlist')) ROUTES[0].fn();
@@ -447,7 +553,7 @@ route(/^\/termin\/(.+)$/, id => {
   const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([e.p, e.v, 'Südtirol'].filter(Boolean).join(', '));
   const g = grosseEvents(false).find(g => (g.stichworte || []).some(w => norm(e.t).includes(norm(w))));
   const verein = (S.d.vereine || []).find(v => e.o && norm(e.o).includes(norm(v.f.name)));
-  openSheet(`${safeUrl(e.img) ? `<img class="hero-img" src="${esc(e.img)}" alt="">` : ''}<div class="pad">
+  openSheet(`${fotoErlaubt() && safeUrl(e.img) ? `<img class="hero-img" src="${esc(e.img)}" alt="">` : ''}<div class="pad">
     <div class="tags" style="display:flex;gap:6px;flex-wrap:wrap">${e.x ? `<span class="tag x">${t('abgesagt')}</span>` : ''}${(e.k || []).map(k => `<span class="tag">${KAT_ICON[k]} ${t('kat_' + k)}</span>`).join('')}${e.pr === 'gratis' ? `<span class="tag gratis">${t('gratis')}</span>` : ''}</div>
     <h2>${esc(titel(e))}</h2>${titel(e) !== e.t ? `<div class="small mute" style="margin-top:-4px">${esc(e.t)}</div>` : ''}
     <div class="kv"><span>📅</span><b>${esc(wd(e._s, true))}, ${esc(fmtDay(e._s))} ${e._s.getFullYear()}${esc(bis)}</b>
@@ -466,7 +572,10 @@ route(/^\/termin\/(.+)$/, id => {
     <div id="kalwahl" class="card" hidden style="margin:-4px 0 14px">${kalenderLinks(e)}</div>
     ${g ? `<a class="banner" href="#/gross/${esc(g.id)}" style="--b:${esc(g.farbe)};min-height:0;margin:8px 0"><div class="k">${t('grosse')}</div><b>${esc(L(g.name))} →</b></a>` : ''}
     <div class="desc">${esc(e.d)}</div>
-    <p class="mute small">${esc((e.src || []).join(' · '))}</p></div>`);
+    <p class="mute small">${esc((e.src || []).join(' · '))}</p></div>
+    <div class="cta-leiste"><button class="mx-rund ${S.fav.has(e.id) ? 'on' : ''}" aria-label="${esc(t('merken'))}" onclick="toggleFav('${esc(e.id)}');this.classList.toggle('on')">${ico('herz')}</button>
+      <button class="btn prim cta" onclick="const k=document.getElementById('kalwahl');k.hidden=false;k.scrollIntoView({behavior:'smooth',block:'center'})">${L3('In den Kalender', 'Aggiungi al calendario', 'Add to calendar', 'Al calënder')}</button></div>`);
+  $('#sheet').classList.toggle('mit-bild', !!(fotoErlaubt() && safeUrl(e.img)));
 }, 'events');
 
 /* ---- Große Events */
@@ -595,7 +704,13 @@ function renderInfo() {
   busLaden();
   if (!S.orte) orteLaden().then(() => { const a = $('#liftkarte'); if (a) a.innerHTML = liftKarte(); const b = $('#ladenkarte'); if (b) b.innerHTML = ladenKarte(); });
 }
-route(/^\/info$/, renderInfo, 'info');
+const INFO_TEILE = ['wetter', 'lawinen', 'paesse', 'lifte', 'bus', 'notdienst', 'muell', 'gemeinden', 'laden'];
+route(/^\/info(?:\/(\w+))?$/, teil => {
+  renderInfo();
+  const i = INFO_TEILE.indexOf(teil); if (i < 0) return;
+  const k = document.querySelectorAll('#view .grid > .card')[i]; if (!k) return;
+  k.classList.add('ziel'); setTimeout(() => k.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}), 60);
+}, 'info');
 // ---------------------------------------------------------------- SCHNEE & LAWINEN
 const LW_NAMEN = {0: ['–', '–', '–', '–'], 1: ['gering', 'debole', 'low', 'debl'], 2: ['mäßig', 'moderato', 'moderate', 'moderé'], 3: ['erheblich', 'marcato', 'considerable', 'marcé'], 4: ['groß', 'forte', 'high', 'grand'], 5: ['sehr groß', 'molto forte', 'very high', 'dër grand']};
 const lwName = s => { const n = LW_NAMEN[s] || LW_NAMEN[0]; return L3(n[0], n[1], n[2], n[3]); };
@@ -698,7 +813,7 @@ route(/^\/schnee$/, renderSchnee, 'info');
 
 
 /* ================================================================== WEBCAMS */
-const camBild = u => u + (u.includes('?') ? '&' : '?') + '_vb=' + Math.floor(Date.now() / 300000);
+const camBild = u => !u || !erlaubt('extern') ? '' : u + (u.includes('?') ? '&' : '?') + '_vb=' + Math.floor(Date.now() / 300000);
 const WC_TABS = ['Corvara', 'Colfosco', 'La Villa', 'San Cassiano', 'Badia', 'La Val', 'Betriebe', 'Weitere'];
 const camLive = c => /^https:\/\/(webtv\.feratel\.com\/webtv\/|www\.whatsupcams\.com\/wgt\/|www\.foto-webcam\.eu\/webcam\/)/.test(c.stream || '');
 function camKachel(c, i) {
@@ -722,6 +837,7 @@ function camGross(i) {
     <p class="small mute">${esc(c.quelle || 'Open Data Hub')} · ${esc(c.dorf || '')}${live ? ' · ' + L3('Live-Bild, Zeitraffer und Archiv im Player', 'live, timelapse e archivio nel player', 'live, timelapse and archive in the player') : ''}</p></div>`);
 }
 route(/^\/webcams$/, () => {
+  if (!erlaubt('extern')) { view(`<h2 class="sec">${t('webcams')}</h2>${externHinweis(L3('Die Webcam-Bilder kommen direkt von den Betreibern (z. B. feratel, Foto-Webcam).', 'Le immagini arrivano dai gestori delle webcam.', 'Webcam images come directly from their operators.'))}${foot()}`); return; }
   const alle = camListe(); const tab = store.get('camTab', 'Alle');
   const gruppe = c => c.gruppe === 'Alta Badia' ? c.dorf : (c.gruppe || 'Weitere');
   const tabs = ['Alle', ...WC_TABS.filter(x => alle.some(c => gruppe(c) === x))];
@@ -755,7 +871,7 @@ const TOUR_TYPEN = [['wandern', '🥾', 'Wandern'], ['winterwandern', '❄️', 
 function poiCard(p) {
   const st = poiOffenJetzt(p);
   const meta = [p._dorf ? dorfName(p._dorf) : p.dorf, p.km ? (+p.km > 200 ? (p.km / 1000).toFixed(1) : (+p.km).toFixed(1)) + ' km' : '', p.h ? (+p.h).toFixed(1).replace('.0', '') + ' h' : '', p.hm ? '↑ ' + Math.round(p.hm) + ' m' : ''].filter(Boolean).join(' · ');
-  return `<div class="card poi" onclick="go('#/ort/${esc(p.id)}')">${safeUrl(p.img) ? `<img loading="lazy" src="${esc(p.img)}" alt="">` : ''}
+  return `<div class="card poi" onclick="go('#/ort/${esc(p.id)}')">${extUrl(p.img) ? `<img loading="lazy" src="${esc(p.img)}" alt="">` : ''}
     <div style="min-width:0"><h3>${esc(L(p.t))}</h3><div class="k">${esc(meta)}</div>
     ${p.stufe ? `<span class="pill" style="margin-top:6px;background:${STUFE_FARBE[p.stufe]}22;color:${STUFE_FARBE[p.stufe]}">${esc(stufeTxt(p.stufe))}</span>` : ''}
     ${st && !TOUR_TYPEN.some(([x]) => p.k.includes(x)) ? `<span class="pill ${st === 'zu' ? 'zu' : 'offen'}" style="margin-top:6px">${st === 'saison' ? 'Saison' : t(st)}</span>` : ''} ${p.gpx ? '<span class="tag">GPX</span>' : ''} ${p.tipp ? '<span class="tag hl">★ Tipp</span>' : ''}</div></div>`;
@@ -880,6 +996,7 @@ function leaflet() {
   return leafletP;
 }
 async function karte(el, punkte, track) {
+  if (!erlaubt('extern')) { el.innerHTML = externHinweis(L3('Die Karte kommt von OpenStreetMap.', 'La mappa proviene da OpenStreetMap.', 'The map comes from OpenStreetMap.')); return; }
   try {
     const Lf = await leaflet();
     const m = Lf.map(el, {scrollWheelZoom: false}).setView([46.62, 11.91], 11);
@@ -916,7 +1033,7 @@ route(/^\/ort\/(.+)$/, async id => {
   const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
   const zeiten = (p.zeiten || []).map(s => `<li>${esc(s.von ? fmtDay(new Date(s.von + 'T00:00')) : '')} – ${esc(s.bis ? fmtDay(new Date(s.bis + 'T00:00')) : '')}${s.zeiten.map(z => `<span class="small mute"> · ${esc(z.tage.map(i => WD[i]).join(','))} ${esc(z.von)}–${esc(z.bis)}</span>`).join('')}</li>`).join('');
   const maps = p.gps ? `https://www.google.com/maps/search/?api=1&query=${p.gps[0]},${p.gps[1]}` : '';
-  openSheet(`${safeUrl(p.img) ? `<img class="hero-img" src="${esc(p.img)}" alt="">` : ''}<div class="pad">
+  openSheet(`${extUrl(p.img) ? `<img class="hero-img" src="${esc(p.img)}" alt="">` : ''}<div class="pad">
     <h2>${esc(L(p.t))}</h2><div class="row">${p.stufe ? `<span class="pill" style="background:${STUFE_FARBE[p.stufe]}22;color:${STUFE_FARBE[p.stufe]}">${esc(stufeTxt(p.stufe))}</span>` : ''}${(p.saison || []).map(x => x === 'winter' ? '❄️' : '☀️').join('')}${st ? `<span class="pill ${st === 'zu' ? 'zu' : 'offen'}">${st === 'saison' ? 'Saison' : t(st)}</span>` : ''}<span class="mute small">${esc(p._dorf ? dorfName(p._dorf) : p.dorf)}</span></div>
     <div class="kv">${p.km ? `<span>📏</span><span>${esc(+p.km > 200 ? (p.km / 1000).toFixed(1) : (+p.km).toFixed(1))} km</span>` : ''}${p.h ? `<span>⏱️</span><span>${esc(p.h)} h</span>` : ''}${p.hm ? `<span>⛰️</span><span>${Math.round(p.hm)} Hm</span>` : ''}${p.schwierig && !p.stufe ? `<span>🎚️</span><span>${esc(p.schwierig)}</span>` : ''}${p.adr ? `<span>📍</span><span>${esc(p.adr)}</span>` : ''}${p.tel ? `<span>📞</span><a href="tel:${esc(p.tel)}">${esc(p.tel)}</a>` : ''}</div>
     <div class="actions">${maps ? `<a class="btn" href="${esc(maps)}" target="_blank" rel="noopener">🧭 ${t('route')}</a>` : ''}${safeUrl(p.web) ? `<a class="btn" href="${esc(p.web)}" target="_blank" rel="noopener">🌐 ${t('webseite')}</a>` : ''}
@@ -936,29 +1053,209 @@ route(/^\/news$/, () => {
   const dt = d => { if (!d) return ''; const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString(LOC(), {day: 'numeric', month: 'short'}); };
   view(`${ms.length ? `<h2 class="sec">${t('mitteilungen')}</h2>${ms.map(m => `<div class="mitteilung ${m.art === 'warnung' ? 'warnung' : ''}"><b>${m.art === 'warnung' ? '⚠️' : '📢'} ${esc(m.titel)}</b><span class="small mute">${esc(m.gemeinde || '')} · ${esc((m.am || '').slice(0, 10))}</span><div>${esc(m.text)}</div></div>`).join('')}` : ''}
     <h2 class="sec">${t('news')}</h2><div class="chips">${quellen.map(q => `<button class="chip ${S.newsSrc === q ? 'on' : ''}" onclick="S.newsSrc=S.newsSrc==='${esc(q).replace(/'/g, '')}'?'':'${esc(q).replace(/'/g, '')}';router()">${esc(q)}</button>`).join('')}</div>
-    <div class="card" style="padding:4px 16px">${liste.map(x => `<a class="news" href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener">${safeUrl(x.img) ? `<img loading="lazy" src="${esc(x.img)}" alt="">` : ''}<div><div class="src">${esc(x.src)} <span class="mute" style="font-weight:500">${esc(dt(x.d))}</span>${x.l === 'ladin' ? ' · Ladin' : ''}</div><h3>${esc(x.t)}</h3>${x.sn ? `<div class="small mute">${esc(x.sn.slice(0, 160))}</div>` : ''}</div></a>`).join('') || '<p class="mute">—</p>'}</div>${foot()}`);
+    <div class="card" style="padding:4px 16px">${liste.map(x => `<a class="news" href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener">${extUrl(x.img) ? `<img loading="lazy" src="${esc(x.img)}" alt="">` : ''}<div><div class="src">${esc(x.src)} <span class="mute" style="font-weight:500">${esc(dt(x.d))}</span>${x.l === 'ladin' ? ' · Ladin' : ''}</div><h3>${esc(x.t)}</h3>${x.sn ? `<div class="small mute">${esc(x.sn.slice(0, 160))}</div>` : ''}</div></a>`).join('') || '<p class="mute">—</p>'}</div>${foot()}`);
 }, 'news');
 
-/* ================================================================== MEHR */
-route(/^\/mehr$/, () => {
-  const item = (h, ic, l, sub) => `<a href="${h}"><span class="ic">${ic}</span><span>${esc(l)}<span class="sub">${esc(sub || '')}</span></span></a>`;
-  view(`<h2 class="sec">${t('community')}</h2><div class="card menu" style="padding:0 6px">
-      ${item('#/community/brett', '📌', t('brett'), S.lang === 'it' ? 'Cerco/offro, passaggi, oggetti smarriti' : 'Suche/Biete, Mitfahrgelegenheiten, Fundsachen')}
-      ${item('#/community/jobs', '💼', t('jobs'), S.lang === 'it' ? 'Lavoro in hotel e ristoranti' : 'Hotellerie & Gastronomie')}
-      ${item('#/community/vereine', '🤝', t('vereine'), S.lang === 'it' ? 'Associazioni con i loro eventi' : 'Vereinsseiten mit eigenen Terminen')}
-      ${STATISCH ? '' : item('#/einreichen/termin', '＋', t('einreichen'), S.lang === 'it' ? 'Evento, annuncio, lavoro, associazione' : 'Termin, Anzeige, Job, Verein – wird geprüft')}</div>
-    <h2 class="sec">${t('tal')}</h2><div class="card menu" style="padding:0 6px">
-      ${item('#/chat', '💬', S.lang === 'it' ? 'Chiedi a Val Badia' : S.lang === 'en' ? 'Ask Val Badia' : 'Frag Val Badia', S.lang === 'it' ? 'Assistente IA con ricerca' : 'KI-Assistent, sucht für dich')}
-      ${item('#/schnee', '❄️', L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines'), L3('Schneehöhe, Neuschnee, Vorschau, Lawinenbericht', 'Altezza neve, neve fresca, previsioni, bollettino', 'Depth, new snow, forecast, avalanche report'))}
-      ${item('#/webcams', '📷', t('webcams'), 'Corvara · Colfosco · La Villa · San Cassiano · Badia · La Val')}
-      ${item('#/freizeit/touren', '🥾', S.lang === 'it' ? 'Escursioni' : S.lang === 'en' ? 'Hiking' : 'Wandern', S.lang === 'it' ? 'Consigli, mappe, GPX' : 'Empfehlungen, Karten, GPX')}
-      ${item('#/grosse', '🏆', t('grosse'), grosseEvents(true).map(g => L(g.name)).join(' · '))}
-      ${item('#/kultur', '📜', t('kultur'), `${t('sagen')} · ${t('traditionen')} · ${t('sprachkarten')}`)}
-      ${item('#/gemerkt', '★', t('gemerkt'), S.fav.size + '')}</div>
-    <h2 class="sec">${t('einstellungen')}</h2><div class="card menu" style="padding:0 6px">
-      ${item('#/einstellungen', '⚙️', t('einstellungen'), `${t('sprache')}, Push, ${t('install')}, ${t('kalender')}`)}
-      ${item('#/quellen', '🛰️', t('quellen'), (S.d.stand || '').replace('T', ' '))}</div>${foot()}`);
+/* ================================================================== GEMEINDE & AMTSTAFEL */
+const RUBRIKEN = [['bau', 'bau', L3 => L3('Baugenehmigungen', 'Permessi di costruire', 'Building permits', 'Permisc de fabrica')], ['raumplanung', 'karte', L3 => L3('Raumplanung', 'Pianificazione', 'Planning', 'Planificaziun')],
+  ['beschluesse', 'beschluss', L3 => L3('Beschlüsse', 'Delibere', 'Decisions', 'Deliberaziuns')], ['anordnungen', 'glocke', L3 => L3('Anordnungen', 'Ordinanze', 'Orders', 'Ordinanzes')],
+  ['dekrete', 'beschluss', L3 => L3('Dekrete', 'Decreti', 'Decrees', 'Decrec')], ['entscheide', 'beschluss', L3 => L3('Entscheide', 'Determinazioni', 'Determinations', 'Determinaziuns')],
+  ['stellen', 'job', L3 => L3('Freie Stellen', 'Concorsi', 'Vacancies', 'Posć liberi')], ['andere', 'zeitung', L3 => L3('Kundmachungen', 'Avvisi', 'Notices', 'Avisc')]];
+route(/^\/gemeinde(?:\/(\d+))?(?:\/(\w+))?$/, (gi, rub) => {
+  if (gi === 'undefined') gi = ''; if (!rub || rub === 'undefined') rub = '';
+  const G = (S.d.gemeindeseiten || {}).gemeinden || [];
+  if (!G.length) { view(`<h2 class="sec">${L3('Gemeinde & Amtstafel', 'Comune e albo', 'Municipality & notices', 'Comun y tofla')}</h2><div class="empty">${L3('Die Amtstafeln werden beim nächsten Sammeln geladen.', 'Gli albi verranno caricati alla prossima raccolta.', 'Notice boards will load with the next update.')}</div>${foot()}`); return; }
+  const i = Math.min(+(gi || store.get('gemeindeWahl', 0)) || 0, G.length - 1); store.set('gemeindeWahl', i); const g = G[i];
+  const neu = x => (Date.now() - new Date(x.von + 'T00:00')) < 4 * 864e5;
+  const alle = g.amtstafel || []; const liste = rub ? alle.filter(x => x.rubrik === rub) : alle;
+  const zahl = k => alle.filter(x => x.rubrik === k).length;
+  const fmt = d => d ? new Date(d + 'T12:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'short'}) : '';
+  const eintrag = x => { const r = RUBRIKEN.find(r => r[0] === x.rubrik) || RUBRIKEN[7];
+    return `<a class="amt" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener"><span class="amt-ic r-${esc(x.rubrik)}">${ico(r[1])}</span><span class="amt-t"><span class="amt-meta">${esc(r[2](L3))}${x.nr && !/^0\//.test(x.nr) ? ' · Nr. ' + esc(x.nr) : ''}${x.gremium ? ' · ' + esc(x.gremium) : ''}${neu(x) ? `<em>${L3('neu', 'nuovo', 'new', 'nü')}</em>` : ''}</span>
+      <b>${esc(x.titel)}</b><span class="amt-meta">${L3('veröffentlicht', 'pubblicato', 'published', 'publiché')} ${esc(fmt(x.von))}${x.bis ? ' · ' + L3('bis', 'fino al', 'until', 'cina') + ' ' + esc(fmt(x.bis)) : ''}</span></span>${ico('pfeil', 'amt-pf')}</a>`; };
+  const bau = alle.filter(x => x.rubrik === 'bau');
+  view(`<h2 class="sec">${L3('Gemeinde & Amtstafel', 'Comune e albo pretorio', 'Municipality & notice board', 'Comun y tofla ofiziala')}</h2>
+    <div class="mx-chips seg-gem">${G.map((x, k) => `<button class="${k === i ? 'on' : ''}" onclick="go('#/gemeinde/${k}')">${esc(S.lang === 'de' || S.lang === 'en' ? x.name_de : x.name)}</button>`).join('')}</div>
+    <div class="gem-kopf"><div><span class="mx-klein">${L3('Gemeinde', 'Comune', 'Municipality', 'Comun')}</span><h3>${esc(S.lang === 'de' ? g.name_de : g.name)}</h3></div>
+      <div class="gem-zahlen"><span><b>${alle.length}</b>${L3('Aushänge', 'atti', 'notices', 'ac')}</span><span><b>${alle.filter(neu).length}</b>${L3('neu', 'nuovi', 'new', 'nü')}</span><span><b>${bau.length}</b>${L3('Bau', 'Edilizia', 'Building', 'Fabrica')}</span></div>
+      <a class="mx-pille dunkel" href="${esc(g.web)}" target="_blank" rel="noopener"><span>${L3('Gemeinde-Webseite', 'Sito del Comune', 'Website', 'Sit dl Comun')}</span><i>${ico('pfeil')}</i></a></div>
+    <div class="mx-chips">${[['', L3('Alle', 'Tutti', 'All', 'Dötes')], ...RUBRIKEN.filter(r => zahl(r[0])).map(r => [r[0], r[2](L3) + ' ' + zahl(r[0])])].map(([k, l]) => `<button class="${(rub || '') === k ? 'on' : ''}" onclick="go('#/gemeinde/${i}${k ? '/' + k : ''}')">${esc(l)}</button>`).join('')}</div>
+    ${g.fehler ? `<p class="hinweis">${L3('Die Amtstafel dieser Gemeinde war beim letzten Sammeln nicht erreichbar.', 'Albo non raggiungibile all’ultimo aggiornamento.', 'Notice board was unreachable at the last update.')}</p>` : ''}
+    <div class="amt-liste">${liste.length ? liste.map(eintrag).join('') : `<div class="empty">${L3('Zurzeit keine Aushänge in dieser Rubrik.', 'Nessun atto in questa sezione.', 'No notices in this section right now.')}</div>`}</div>
+    ${(g.news || []).length && !rub ? `<h2 class="sec">${L3('Neuigkeiten der Gemeinde', 'Notizie del Comune', 'Municipal news', 'Novitês dl Comun')}</h2><div class="amt-liste">${g.news.map(n => `<a class="amt" href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener"><span class="amt-ic">${ico('zeitung')}</span><span class="amt-t"><span class="amt-meta">${esc(fmt(n.datum))}</span><b>${esc(n.titel)}</b>${n.text ? `<span class="amt-meta">${esc(n.text)}</span>` : ''}</span>${ico('pfeil', 'amt-pf')}</a>`).join('')}</div>` : ''}
+    <p class="small mute" style="margin-top:16px">${L3('Quelle: digitale Amtstafel der Gemeinde (Gem2Go Südtirol / Südtiroler Gemeindenverband). Die App zeigt nur Titel, Datum und den Link zum amtlichen Dokument und nur während der Veröffentlichungsfrist. Rechtlich gilt ausschließlich das Dokument auf der Amtstafel.', 'Fonte: albo pretorio digitale del Comune. Fa fede solo il documento pubblicato all’albo.', 'Source: the municipality’s digital notice board. Only the official document is legally binding.')}</p>${foot()}`);
 }, 'mehr');
+
+/* ================================================================== EINWILLIGUNG & RECHTLICHES */
+const ZUST_V = 1;
+const zust = () => { const z = store.get('zustimmung', null); return z && z.v === ZUST_V ? z : null; };
+const erlaubt = k => !(window.VB_VORSCHAU && k === 'extern') && !!(zust() || {})[k];   // Vorschau: keine externen Inhalte möglich
+const fotoErlaubt = () => erlaubt('extern');
+const extUrl = u => erlaubt('extern') ? safeUrl(u) : '';
+function externHinweis(was) {
+  return `<div class="extern-hinweis">${ico('schild')}<div><b>${L3('Externer Inhalt', 'Contenuto esterno', 'External content', 'Cuntignü ester')}</b><p>${esc(was)} ${L3('Beim Laden wird deine IP-Adresse an den Anbieter übertragen.', 'Caricandolo, il tuo indirizzo IP viene trasmesso al fornitore.', 'Loading it sends your IP address to the provider.')}</p>
+    <button class="btn prim" onclick="zustimmungSetzen(Object.assign({}, zust() || {}, {extern: true}))">${L3('Externe Inhalte erlauben', 'Consenti contenuti esterni', 'Allow external content', 'Lascé ite cuntignüs esterns')}</button></div></div>`;
+}
+function zustimmungSetzen(z) {
+  const alt = zust() || {};
+  store.set('zustimmung', {v: ZUST_V, extern: !!z.extern, ki: !!z.ki, push: !!z.push, am: new Date().toISOString()});
+  if (alt.ki && !z.ki) store.set('groqkey', '');
+  const d = $('#zust'); if (d) d.remove(); document.documentElement.classList.remove('zust-offen');
+  designAnwenden(); router();
+}
+function zustimmungZeigen() {
+  const z = zust() || {extern: false, ki: false, push: false};
+  let d = $('#zust'); if (!d) { d = document.createElement('div'); d.id = 'zust'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'zust-t'); document.body.appendChild(d); }
+  const zeile = (k, titel, text, fest) => `<label class="schalter"><span><b>${titel}</b><span class="small mute">${text}</span></span><input type="checkbox" name="${k}" ${fest ? 'checked disabled' : z[k] ? 'checked' : ''}><i></i></label>`;
+  d.innerHTML = `<div class="zust-box"><h2 id="zust-t">${L3('Deine Privatsphäre', 'La tua privacy', 'Your privacy', 'Tia privacy')}</h2>
+    <p>${L3('Diese App setzt keine Cookies und hat kein Tracking. Einstellungen und gemerkte Termine bleiben nur auf deinem Gerät. Manche Funktionen laden Inhalte von anderen Anbietern – dabei wird deine IP-Adresse übertragen. Du entscheidest selbst:', 'Questa app non usa cookie né tracciamento. Alcune funzioni caricano contenuti da altri fornitori: decidi tu.', 'This app uses no cookies and no tracking. Some features load content from other providers – you decide:')}</p>
+    <form onsubmit="event.preventDefault();zustimmungSetzen({extern:this.extern.checked,ki:this.ki.checked,push:this.push.checked})">
+      ${zeile('notwendig', L3('Notwendig', 'Necessario', 'Necessary', 'Necessar'), L3('Lokale Speicherung von Sprache, Design und gemerkten Terminen', 'Lingua, design e preferiti salvati sul dispositivo', 'Language, design and saved events on this device'), true)}
+      ${zeile('extern', L3('Externe Inhalte', 'Contenuti esterni', 'External content', 'Cuntignüs esterns'), L3('Fotos, Webcams, Karten (OpenStreetMap), Bilder der Veranstalter, Wikipedia für den Assistenten', 'Foto, webcam, mappe, immagini, Wikipedia', 'Photos, webcams, maps, images, Wikipedia'))}
+      ${zeile('ki', L3('Gratis-KI (optional)', 'IA gratuita (opzionale)', 'Free AI (optional)', 'IA de bant (opzionala)'), L3('Nur wenn du einen Groq-Schlüssel einträgst: Fragen gehen an Groq (USA). Ohne Schlüssel arbeitet der Assistent nur mit den App-Daten.', 'Solo con una chiave Groq: le domande vanno a Groq (USA).', 'Only with a Groq key: questions go to Groq (USA).'))}
+      ${zeile('push', L3('Benachrichtigungen', 'Notifiche', 'Notifications', 'Notifiches'), L3('„Mein Tag“ und Pässe-Warnung über den Push-Dienst von Apple/Google', 'tramite il servizio push di Apple/Google', 'via Apple/Google push services'))}
+      <div class="zust-knoepfe"><button type="button" class="btn" onclick="zustimmungSetzen({extern:false,ki:false,push:false})">${L3('Nur notwendige', 'Solo necessari', 'Necessary only', 'Ma necessars')}</button>
+        <button type="submit" class="btn">${L3('Auswahl speichern', 'Salva selezione', 'Save selection', 'Salvé la tlernüda')}</button>
+        <button type="button" class="btn prim" onclick="zustimmungSetzen({extern:true,ki:true,push:true})">${L3('Alle erlauben', 'Consenti tutti', 'Allow all', 'Lascé ite dut')}</button></div></form>
+    <p class="small mute"><a href="#/datenschutz" onclick="$('#zust').classList.add('zu')">${L3('Datenschutzerklärung', 'Informativa privacy', 'Privacy policy', 'Informativa privacy')}</a> · <a href="#/impressum" onclick="$('#zust').classList.add('zu')">${L3('Impressum', 'Note legali', 'Legal notice', 'Notes legales')}</a> · ${L3('Jederzeit änderbar im Menü unter „Datenschutz-Einstellungen“.', 'Modificabile in ogni momento dal menu.', 'Change any time in the menu.')}</p></div>`;
+  d.classList.remove('zu'); document.documentElement.classList.add('zust-offen');
+  setTimeout(() => { const b = d.querySelector('.btn.prim'); if (b) b.focus(); }, 50);
+}
+window.addEventListener('hashchange', () => { const d = $('#zust'); if (d && d.classList.contains('zu') && !/^#\/(datenschutz|impressum|nutzung)/.test(location.hash)) d.classList.remove('zu'); });
+
+function betreiber() {
+  const b = (S.d.inhalte || {}).betreiber || {};
+  const fehlt = v => !v || /eintragen|\[/.test(v);
+  const f = (v, platz) => fehlt(v) ? `<mark>${esc(platz)}</mark>` : esc(v);
+  return {name: f(b.name, L3('[Name eintragen]', '[inserire nome]', '[enter name]')), adresse: f(b.adresse, L3('[Adresse eintragen]', '[inserire indirizzo]', '[enter address]')),
+    email: f(b.email, L3('[E-Mail eintragen]', '[inserire e-mail]', '[enter e-mail]')), roh: b, unvollstaendig: fehlt(b.name) || fehlt(b.adresse) || fehlt(b.email)};
+}
+function rechtSeite(titel, inhalt) {
+  view(`<article class="recht"><h2 class="sec">${titel}</h2>${betreiber().unvollstaendig ? `<p class="hinweis">${L3('Hinweis für den Betreiber: Bitte Name, Adresse und E-Mail in vorlagen/inhalte.json unter „betreiber“ eintragen.', 'Nota per il gestore: inserire i dati in vorlagen/inhalte.json.', 'Note for the operator: fill in your details in vorlagen/inhalte.json.')}</p>` : ''}${inhalt}
+    <p class="small mute">${L3('Stand', 'Aggiornato al', 'Last updated', 'Stat')}: 29.11.2026</p></article>${foot()}`);
+}
+route(/^\/datenschutz$/, () => {
+  const b = betreiber(); const st = STATISCH;
+  rechtSeite(L3('Datenschutzerklärung', 'Informativa sulla privacy', 'Privacy policy', 'Informativa sön la privacy'), S.lang === 'it' || S.lang === 'en' ? `
+    <p>${S.lang === 'it' ? 'Informativa ai sensi degli artt. 13–14 del Regolamento (UE) 2016/679 (GDPR). Il testo completo è disponibile in tedesco qui sotto.' : 'Information under Articles 13–14 GDPR. The full text is available in German below.'}</p>
+    <h3>${S.lang === 'it' ? 'Titolare' : 'Controller'}</h3><p>${b.name}<br>${b.adresse}<br>${b.email}</p>
+    <h3>${S.lang === 'it' ? 'In breve' : 'In short'}</h3><ul><li>${S.lang === 'it' ? 'Nessun cookie, nessun tracciamento, nessun account.' : 'No cookies, no tracking, no accounts.'}</li><li>${S.lang === 'it' ? 'Le impostazioni restano sul tuo dispositivo.' : 'Settings stay on your device.'}</li><li>${S.lang === 'it' ? 'Contenuti esterni, assistente IA e notifiche solo con il tuo consenso (art. 6(1)(a) GDPR), revocabile in ogni momento.' : 'External content, AI assistant and notifications only with your consent (Art. 6(1)(a) GDPR), revocable at any time.'}</li><li>${S.lang === 'it' ? 'Reclamo: Garante per la protezione dei dati personali, www.garanteprivacy.it' : 'Complaints: Italian Data Protection Authority, www.garanteprivacy.it'}</li></ul>
+    <button class="btn" onclick="zustimmungZeigen()">${S.lang === 'it' ? 'Impostazioni privacy' : 'Privacy settings'}</button><hr>${datenschutzDE(b, st)}` : datenschutzDE(b, st));
+}, 'mehr');
+function datenschutzDE(b, st) {
+  return `
+    <h3>1. Verantwortlicher</h3><p>${b.name}<br>${b.adresse}<br>E-Mail: ${b.email}</p>
+    <h3>2. Das Wichtigste in Kürze</h3><ul><li>Die App setzt <b>keine Cookies</b>, nutzt <b>kein Tracking</b> und keine Werbung. Es gibt keine Benutzerkonten.</li>
+      <li>Sprache, Design, gemerkte Termine, Einwilligungen und – falls du ihn einträgst – dein Groq-Schlüssel und der Gesprächsverlauf des Assistenten werden nur im Speicher deines Browsers/Geräts abgelegt (Local Storage). Du kannst sie jederzeit über die Browser-Einstellungen oder in der App löschen.</li>
+      <li>Externe Inhalte, die optionale Gratis-KI und Benachrichtigungen werden nur mit deiner Einwilligung genutzt (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit im Menü unter „Datenschutz-Einstellungen“ widerrufen; die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung bleibt unberührt.</li></ul>
+    <h3>3. Bereitstellung der App (Hosting)</h3><p>${st ? 'Die App wird über <b>GitHub Pages</b> (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA) ausgeliefert. Beim Aufruf verarbeitet GitHub technisch notwendige Daten (u. a. IP-Adresse, Zeitpunkt, aufgerufene Datei, Browserangaben) in Server-Protokollen, um die Seite sicher bereitzustellen (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Übermittlungen in die USA stützen sich auf das EU-US Data Privacy Framework bzw. Standardvertragsklauseln. Details: docs.github.com/site-policy/privacy-policies' : 'Die App wird auf einem eigenen Rechner des Betreibers betrieben. Dabei werden technisch notwendige Zugriffsdaten (IP-Adresse, Zeitpunkt, aufgerufene Seite) kurzzeitig im Server-Protokoll verarbeitet (Art. 6 Abs. 1 lit. f DSGVO) und nach spätestens 14 Tagen gelöscht.'}</p>
+    <h3>4. Inhalte der App</h3><p>Veranstaltungen, Wetter, Schnee, Lawinen, Straßenmeldungen, Gemeinde-Amtstafeln und Neuigkeiten werden aus öffentlich zugänglichen Quellen gesammelt (siehe „Quellen & Lizenzen“). Von der digitalen Amtstafel der Gemeinden übernimmt die App nur Titel, Datum und den Link zum amtlichen Dokument und nur während der amtlichen Veröffentlichungsfrist; Eheaufgebote und andere personenbezogene Rubriken werden nicht übernommen.</p>
+    <h3>5. Externe Inhalte (nur mit Einwilligung)</h3><p>Wenn du sie erlaubst, lädt die App Inhalte direkt von diesen Anbietern; dabei werden deine IP-Adresse und Browserangaben an den jeweiligen Anbieter übertragen:</p>
+      <ul><li>Fotos: Wikimedia Foundation (Wikimedia Commons), USA</li><li>Karten: OpenStreetMap Foundation (Kartenkacheln), Großbritannien; Kartenbibliothek über unpkg.com (Cloudflare)</li><li>Webcams: die jeweiligen Betreiber (u. a. feratel media technologies, Foto-Webcam.eu, whatsupcams)</li><li>Bilder von Veranstaltern und Orten: Open Data Hub Südtirol (NOI Techpark) und die Veranstalter</li><li>Wissensfragen an den Assistenten: Wikipedia (Wikimedia Foundation, USA) – übertragen wird nur der Suchbegriff</li></ul>
+      <p>Ohne Einwilligung zeigt die App an diesen Stellen nur einen Platzhalter.</p>
+    <h3>6. Assistent</h3><p>Der Assistent ist kostenlos und arbeitet <b>direkt auf deinem Gerät</b>: Er beantwortet Fragen aus den Daten der App. Der Gesprächsverlauf bleibt nur auf deinem Gerät und lässt sich mit „Neuer Chat“ löschen. Bei allgemeinen Wissensfragen sucht er – wenn du externe Inhalte erlaubt hast – in Wikipedia; dabei wird nur der Suchbegriff an die Wikimedia Foundation übertragen.</p>
+    <p><b>Optionale Gratis-KI (nur mit Einwilligung):</b> Wenn du selbst einen kostenlosen Schlüssel von Groq einträgst, werden deine Fragen zusammen mit einem Auszug der App-Daten an <b>Groq, Inc.</b> (USA) gesendet und von einem offenen Sprachmodell beantwortet. Der Schlüssel bleibt nur auf deinem Gerät. Groq verarbeitet die Daten nach den eigenen Bedingungen (groq.com/privacy-policy). Bitte gib keine sensiblen persönlichen Daten ein. Du kannst die KI jederzeit im Assistenten unter Einstellungen ausschalten.</p>
+    <h3>7. Benachrichtigungen – nur mit Einwilligung</h3><p>Für „Mein Tag“ und die Pässe-Warnung erzeugt dein Gerät ein Push-Abonnement beim Push-Dienst deines Browsers (Apple, Google oder Mozilla). ${st ? 'Dieses Abonnement hinterlegst du selbst als geheimen Eintrag (Secret) in deinem GitHub-Repository; GitHub Actions sendet damit die Nachrichten.' : 'Das Abonnement wird auf dem Server des Betreibers gespeichert, bis du die Benachrichtigungen ausschaltest.'} Du kannst Benachrichtigungen jederzeit in den Einstellungen deines Geräts abschalten.</p>
+    ${st ? '' : '<h3>8. Einreichen von Terminen und Anzeigen</h3><p>Wenn du einen Termin, eine Anzeige oder einen Job einreichst, werden die eingegebenen Angaben (ggf. Name und Kontakt) auf dem Server gespeichert, vom Betreiber geprüft und nach Freigabe veröffentlicht (Art. 6 Abs. 1 lit. a DSGVO). Abgelehnte Einreichungen werden gelöscht, veröffentlichte nach Ablauf entfernt.</p>'}
+    <h3>${st ? 8 : 9}. Deine Rechte</h3><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO) sowie auf Widerruf erteilter Einwilligungen. Schreib dazu an ${b.email}. Du kannst dich außerdem bei einer Aufsichtsbehörde beschweren, in Italien beim <b>Garante per la protezione dei dati personali</b> (www.garanteprivacy.it).</p>
+    <button class="btn prim" onclick="zustimmungZeigen()">${L3('Datenschutz-Einstellungen öffnen', 'Apri impostazioni privacy', 'Open privacy settings')}</button>`;
+}
+route(/^\/impressum$/, () => {
+  const b = betreiber();
+  rechtSeite(L3('Impressum & rechtliche Hinweise', 'Note legali', 'Legal notice', 'Notes legales'), `
+    <h3>${L3('Betreiber', 'Gestore', 'Operator', 'Gestur')}</h3><p>${b.name}<br>${b.adresse}<br>E-Mail: ${b.email}</p>
+    <p>${L3('Private, nicht-kommerzielle Informations-App ohne Gewinnabsicht. Keine offizielle App der Gemeinden, des Tourismusvereins oder des Landes.', 'App informativa privata e non commerciale. Non è un’app ufficiale.', 'Private, non-commercial information app. Not an official app.')}</p>
+    <h3>${L3('Haftung für Inhalte', 'Responsabilità', 'Liability', 'Responsabilité')}</h3><p>${L3('Die Inhalte werden automatisch aus öffentlichen Quellen zusammengestellt und können unvollständig, veraltet oder fehlerhaft sein. Es gelten immer die Angaben der jeweiligen Quelle: bei Veranstaltungen die des Veranstalters, bei Lawinen der offizielle Lawinenreport, bei Straßen die Verkehrsmeldungen des Landes, bei der Amtstafel das amtliche Dokument der Gemeinde. Die Nutzung erfolgt auf eigene Verantwortung; im Notfall 112.', 'I contenuti sono raccolti automaticamente da fonti pubbliche e possono essere incompleti o errati. Valgono sempre le fonti ufficiali. Emergenze: 112.', 'Content is compiled automatically from public sources and may be incomplete or wrong. Official sources always prevail. Emergency: 112.')}</p>
+    <h3>${L3('Haftung für Links', 'Link esterni', 'External links', 'Links esterns')}</h3><p>${L3('Für die Inhalte verlinkter Seiten sind ausschließlich deren Betreiber verantwortlich.', 'I gestori dei siti collegati sono responsabili dei loro contenuti.', 'Linked sites are the responsibility of their operators.')}</p>
+    <h3>${L3('Urheberrecht', 'Diritto d’autore', 'Copyright', 'Dert d’autur')}</h3><p>${L3('Texte und Bilder gehören ihren Urhebern. Von fremden Webseiten zeigt die App nur Eckdaten und Links; Lizenzen und Fotonachweise unter „Quellen & Lizenzen“.', 'Testi e immagini appartengono ai loro autori; licenze in „Fonti e licenze“.', 'Texts and images belong to their authors; see “Sources & licences”.')}</p>
+    <p><a class="btn" href="#/nutzung">${L3('Nutzungsbedingungen', 'Condizioni d’uso', 'Terms of use', 'Condiziuns d’adoranza')}</a> <a class="btn" href="#/quellen">${L3('Quellen & Lizenzen', 'Fonti e licenze', 'Sources & licences', 'Fontanes y licenzes')}</a></p>`);
+}, 'mehr');
+route(/^\/nutzung$/, () => rechtSeite(L3('Nutzungsbedingungen', 'Condizioni d’uso', 'Terms of use', 'Condiziuns d’adoranza'), `
+  <ol class="schritte"><li>${L3('Die App ist kostenlos und ohne Gewähr. Es besteht kein Anspruch auf Verfügbarkeit oder Vollständigkeit.', 'L’app è gratuita e senza garanzia.', 'The app is free and provided without warranty.')}</li>
+  <li>${L3('Lawinen-, Schnee-, Wetter- und Straßeninformationen ersetzen nicht die eigene Beurteilung vor Ort und die offiziellen Berichte. Bergtouren auf eigene Gefahr; Notruf 112.', 'Le informazioni su valanghe, neve, meteo e strade non sostituiscono la propria valutazione e i bollettini ufficiali.', 'Avalanche, snow, weather and road information does not replace your own judgement and official reports.')}</li>
+  <li>${L3('Antworten des Assistenten werden automatisch erzeugt und können unvollständig oder falsch sein. Wichtige Angaben (Öffnungszeiten, Preise, Sperren) bitte bei der Quelle prüfen.', 'Le risposte dell’assistente sono generate automaticamente e possono essere errate.', 'Assistant answers are generated automatically and may be wrong.')}</li>
+  <li>${L3('Der Assistent ist kostenlos. Wer die optionale Gratis-KI von Groq nutzt, hält deren Nutzungsbedingungen und Tageslimits ein.', 'L’assistente è gratuito. Chi usa l’IA gratuita di Groq ne rispetta le condizioni.', 'The assistant is free. If you use Groq’s free AI, its terms and daily limits apply.')}</li>
+  ${STATISCH ? '' : `<li>${L3('Eingereichte Inhalte dürfen keine Rechte Dritter verletzen; der Betreiber darf sie ohne Angabe von Gründen ablehnen oder entfernen.', 'I contenuti inviati non devono violare diritti di terzi.', 'Submitted content must not infringe third-party rights.')}</li>`}</ol>`), 'mehr');
+
+/* ================================================================== MENÜ (☰) */
+function menueGruppen() {
+  const G = (de, it, en, ld) => L3(de, it, en, ld);
+  return [
+    {t: G('Veranstaltungen', 'Eventi', 'Events', 'Manifestaziuns'), e: [
+      ['#/termine', G('Alle Termine', 'Tutti gli eventi', 'All events', 'Dötes les manifestaziuns'), G('Kalender aller Dörfer mit Filtern', 'calendario di tutti i paesi', 'calendar of all villages')],
+      ['#/grosse', t('grosse'), grosseEvents(true).map(g => L(g.name)).slice(0, 3).join(', ')],
+      ['#/gemerkt', t('gemerkt'), S.fav.size ? S.fav.size + ' ' + G('gemerkt', 'salvati', 'saved', 'salvades') : G('Termine mit Stern', 'eventi con stella', 'starred events')],
+      ...(STATISCH ? [] : [['#/einreichen/termin', t('einreichen'), G('wird vor dem Veröffentlichen geprüft', 'verificato prima della pubblicazione', 'reviewed before publishing')]]),
+      ['#/einstellungen', G('Kalender abonnieren', 'Abbonare il calendario', 'Subscribe to calendar', 'Abonamënt dl calënder'), G('für iPhone, Google, Outlook', 'per iPhone, Google, Outlook', 'for iPhone, Google, Outlook')]]},
+    {t: G('Heute im Tal', 'Oggi in valle', 'Today in the valley', 'Incö te val'), e: [
+      ['#/info/wetter', t('wetter'), G('jetzt und 7 Tage, alle Dörfer', 'ora e 7 giorni', 'now and 7 days')],
+      ['#/schnee', G('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines'), G('Schneehöhe, Neuschnee, Vorschau, Lawinenbericht', 'altezza, neve fresca, previsione, bollettino', 'depth, new snow, forecast, bulletin')],
+      ['#/webcams', t('webcams'), G('live aus Corvara, La Villa, San Ciascian …', 'live da Corvara, La Villa …', 'live from Corvara, La Villa …')],
+      ['#/info/paesse', t('paesse'), G('Gardena, Campolongo, Valparola, Würzjoch', 'Gardena, Campolongo, Valparola, Erbe', 'Gardena, Campolongo, Valparola, Erbe')],
+      ['#/info/lifte', t('lifte'), G('was gerade läuft', 'impianti aperti', 'which lifts are open')],
+      ['#/info/bus', t('bus'), G('nächste Abfahrten', 'prossime partenze', 'next departures')],
+      ['#/info/notdienst', t('notdienst'), G('Arzt, Apotheke, Notruf 112', 'medico, farmacia, 112', 'doctor, pharmacy, 112')]]},
+    {t: G('Draußen', 'All’aperto', 'Outdoors', 'Fora'), e: [
+      ['#/freizeit/touren', G('Wandern & Touren', 'Escursioni', 'Hiking & tours', 'Jí a pe'), G('Empfehlungen, Karten, Höhenprofil, GPX', 'consigli, mappe, GPX', 'tips, maps, GPX')],
+      ['#/freizeit/huetten', G('Hütten & Restaurants', 'Rifugi e ristoranti', 'Huts & restaurants', 'Ütes y restoranc'), G('mit Öffnungszeiten', 'con orari', 'with opening hours')],
+      ['#/freizeit/schlechtwetter', G('Bei Schlechtwetter', 'Con il brutto tempo', 'Bad weather', 'Cun tëmp burt'), G('Museen, Hallenbad, Kultur', 'musei, piscina, cultura', 'museums, pool, culture')],
+      ['#/freizeit/familie', G('Mit Kindern', 'Con bambini', 'With kids', 'Cun i mituns'), G('Spielplätze, leichte Wege', 'parchi giochi, sentieri facili', 'playgrounds, easy trails')],
+      ['#/freizeit/hoflaeden', G('Hofläden', 'Negozi contadini', 'Farm shops', 'Botëghes di paures'), G('Käse, Speck, Honig vom Hof', 'formaggio, speck, miele', 'cheese, speck, honey')],
+      ['#/freizeit/karte', G('Karte', 'Mappa', 'Map', 'Cherta'), G('alles auf einen Blick', 'tutto in un colpo d’occhio', 'everything at a glance')]]},
+    {t: G('Neuigkeiten & Gemeinschaft', 'Notizie e comunità', 'News & community', 'Novitês y comunité'), e: [
+      ['#/gemeinde', G('Gemeinde & Amtstafel', 'Comune e albo', 'Municipality & notices', 'Comun y tofla'), G('Baugenehmigungen, Beschlüsse, Neuigkeiten', 'permessi di costruire, delibere, notizie', 'building permits, decisions, news')],
+      ['#/news', t('news'), G('La Usc di Ladins und mehr', 'La Usc di Ladins e altro', 'La Usc di Ladins and more')],
+      ['#/community/brett', t('brett'), G('Suche/Biete, Mitfahren, Fundsachen', 'cerco/offro, passaggi', 'wanted/offered, lifts')],
+      ['#/community/jobs', t('jobs'), G('Hotellerie & Gastronomie', 'alberghi e ristoranti', 'hotels & restaurants')],
+      ['#/community/vereine', t('vereine'), G('mit eigenen Terminen', 'con i loro eventi', 'with their events')],
+      ['#/info/muell', t('muell'), G('Abholtage je Zone', 'giorni di raccolta', 'collection days')],
+      ['#/info/gemeinden', t('gemeinden'), G('Öffnungszeiten der Ämter', 'orari degli uffici', 'office hours')],
+      ['#/info/laden', t('laden'), G('Parken & E-Laden', 'parcheggi e ricarica', 'parking & EV charging')]]},
+    {t: G('Kultur & Sprache', 'Cultura e lingua', 'Culture & language', 'Cultura y lingaz'), e: [
+      ['#/kultur', t('kultur'), `${t('sagen')}, ${t('traditionen')}, ${t('sprachkarten')}`]]},
+    {t: G('App', 'App', 'App', 'App'), e: [
+      ['ki', G('Assistent', 'Assistente', 'Assistant', 'Assistënt'), G('frag alles übers Tal – gratis', 'chiedi tutto sulla valle – gratis', 'ask anything – free', 'domanda dut – de bant')],
+      ['#/einstellungen', t('einstellungen'), G('Benachrichtigungen, Installieren, Offline', 'notifiche, installazione, offline', 'notifications, install, offline')],
+      ['design', 'Design', G('Stil und Titelbild', 'stile e immagine', 'style and header picture', 'stil y fotografia')],
+      ['sprache', t('sprache'), LANG_NAMES[S.lang]]]},
+    {t: G('Rechtliches', 'Note legali', 'Legal', 'Dert'), e: [
+      ['zust', G('Datenschutz-Einstellungen', 'Impostazioni privacy', 'Privacy settings', 'Impostaziuns privacy'), G('Einwilligungen ändern', 'modifica consensi', 'change consents')],
+      ['#/datenschutz', G('Datenschutzerklärung', 'Informativa privacy', 'Privacy policy', 'Informativa privacy'), G('welche Daten wohin gehen', 'quali dati e dove', 'which data goes where')],
+      ['#/impressum', G('Impressum', 'Note legali', 'Legal notice', 'Notes legales'), G('Betreiber und Haftung', 'gestore e responsabilità', 'operator and liability')],
+      ['#/nutzung', G('Nutzungsbedingungen', 'Condizioni d’uso', 'Terms of use', 'Condiziuns'), G('ohne Gewähr, Sicherheit', 'senza garanzia', 'no warranty')],
+      ['#/quellen', G('Quellen & Lizenzen', 'Fonti e licenze', 'Sources & licences', 'Fontanes y licenzes'), G('woher die Daten kommen', 'da dove vengono i dati', 'where the data comes from')]]},
+  ];
+}
+function menueAktion(z) {
+  menueSchliessen();
+  if (z === 'ki') return chatOeffnen();
+  if (z === 'design') return designWahl();
+  if (z === 'zust') return zustimmungZeigen();
+  if (z === 'sprache') return setTimeout(() => sprachMenue({currentTarget: $('#lang-btn'), stopPropagation() {}}), 50);
+  if (location.hash === z) router(); else location.hash = z;
+}
+const MENUE_IC = {'#/termine': 'kalender', '#/': 'huette', '#/grosse': 'stern', '#/gemerkt': 'herz', '#/einreichen/termin': 'plus', '#/einstellungen': 'zahnrad', '#/info/wetter': 'wetter', '#/schnee': 'schnee',
+  '#/webcams': 'kamera', '#/info/paesse': 'strasse', '#/info/lifte': 'lift', '#/info/bus': 'bus', '#/info/notdienst': 'kreuz', '#/freizeit/touren': 'wandern', '#/freizeit/huetten': 'huette',
+  '#/freizeit/schlechtwetter': 'regen', '#/freizeit/familie': 'kind', '#/freizeit/hoflaeden': 'kaese', '#/freizeit/karte': 'karte', '#/gemeinde': 'gemeinde', '#/news': 'zeitung',
+  '#/community/brett': 'pin', '#/community/jobs': 'job', '#/community/vereine': 'gruppe', '#/info/muell': 'muell', '#/info/gemeinden': 'gemeinde', '#/info/laden': 'laden', '#/kultur': 'buch',
+  ki: 'concierge', design: 'pinsel', sprache: 'sprache', zust: 'schild', '#/datenschutz': 'schild', '#/impressum': 'paragraph', '#/nutzung': 'info', '#/quellen': 'info'};
+function menueListe() {
+  return menueGruppen().map((g, gi) => `<section class="m-gruppe"><h4>${esc(g.t)}</h4><div class="m-raster">${g.e.map(([z, t1, sub], i) => {
+    const ziel = z === '#/einstellungen' && i > 0 && gi === 0 ? 'abo' : z;
+    return `<button class="m-kachel${gi === 0 && i === 0 ? ' gross' : ''}" onclick="menueAktion('${z}')"><span class="m-ic">${ico(MENUE_IC[z] || (ziel === 'abo' ? 'abo' : 'info'))}</span><b>${esc(t1)}</b><small>${esc(sub || '')}</small></button>`; }).join('')}</div></section>`).join('');
+}
+function menueOeffnen() {
+  let m = $('#menue');
+  if (!m) { m = document.createElement('aside'); m.id = 'menue'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Menü'); document.body.appendChild(m);
+    const bg = document.createElement('div'); bg.id = 'menue-bg'; bg.onclick = menueSchliessen; document.body.appendChild(bg); }
+  m.innerHTML = `<header><b>${L3('Menü', 'Menu', 'Menu', 'Menü')}</b><span class="spacer"></span><button class="m-concierge" onclick="menueAktion('ki')">${ico('concierge')} ${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}</button><button class="ki-ic" onclick="menueSchliessen()" aria-label="${L3('Schließen', 'Chiudi', 'Close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="m-inhalt">${menueListe()}</div>`;
+  document.documentElement.classList.add('menue-offen'); m.scrollTop = 0;
+}
+function menueSchliessen() { document.documentElement.classList.remove('menue-offen'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { menueSchliessen(); chatSchliessen(); } });
+
+/* ================================================================== MEHR */
+route(/^\/mehr$/, () => { view(`<h2 class="sec">${L3('Alles im Überblick', 'Tutto in breve', 'Everything', 'Dut tl ögle')}</h2><div class="m-seite">${menueListe()}</div>${foot()}`); }, 'mehr');
 route(/^\/grosse$/, () => view(`<h2 class="sec">${t('grosse')}</h2><div class="grid">${grosseEvents(false).map(g => `<a class="banner" href="#/gross/${esc(g.id)}" style="--b:${esc(g.farbe)}"><span class="sym">${esc(g.symbol)}</span><div class="k">${esc(g.ort)}</div><h3>${esc(L(g.name))}</h3><div class="cd">${esc(countdown(g))}</div></a>`).join('')}</div>${foot()}`), 'mehr');
 route(/^\/gemerkt$/, () => { const l = S.d.events.filter(e => S.fav.has(e.id)); view(`<div class="row"><h2 class="sec">★ ${t('gemerkt')}</h2><span class="spacer"></span>${l.length ? `<button class="btn prim klein" onclick="alleGemerktenKalender()">📅 ${S.lang === 'it' ? 'Tutti nel calendario' : S.lang === 'en' ? 'All to calendar' : 'Alle in den Kalender'}</button>` : ''}</div>${l.map(evCard).join('') || `<div class="empty"><div class="big">☆</div>—</div>`}${foot()}`); }, 'mehr');
 
@@ -1006,6 +1303,7 @@ route(/^\/einreichen(?:\/(\w+))?$/, typ => {
     <form class="card form" style="margin-top:12px;position:relative" onsubmit="return absenden(event)">${FORM[S.einreichen].map(feld).join('')}
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="small mute">${S.lang === 'it' ? 'Ogni inserimento viene controllato prima della pubblicazione.' : 'Jeder Eintrag wird vor der Freischaltung kurz geprüft. Annunci/Jobs laufen nach 30/60 Tagen ab.'}</p>
+      <label class="small einw"><input type="checkbox" name="datenschutz" required> ${L3('Ich habe die', 'Ho letto l’', 'I have read the', 'I á let la')} <a href="#/datenschutz" target="_blank">${L3('Datenschutzerklärung', 'informativa privacy', 'privacy policy', 'informativa privacy')}</a> ${L3('gelesen und bin einverstanden, dass meine Angaben zur Prüfung und Veröffentlichung gespeichert werden.', 'e acconsento al trattamento dei dati per la verifica e pubblicazione.', 'and agree that my details are stored for review and publication.', 'y ciaf che mi dac vëgn salvá.')}</label>
       <button class="btn prim" type="submit">${t('senden')}</button></form>${foot()}`);
 }, 'mehr');
 async function absenden(ev) {
@@ -1046,24 +1344,85 @@ async function pushAbo() {
   const gem = [...document.querySelectorAll('input[name=pg]:checked')].map(x => x.value);
   try {
     const sub = await pushSub(); if (!sub) throw new Error(S.d.push ? 'Keine Erlaubnis' : 'Push am Server nicht aktiv');
-    const r = await fetch('api/push/abo', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sub, gemeinden: gem})});
-    if (!r.ok) throw new Error(); store.set('pushGem', gem); toast('🔔 ✓');
+    const r = await fetch('api/push/abo', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sub, gemeinden: gem, sprache: S.lang, meintag: store.get('pushMeintag', true), paesse: store.get('pushPaesse', true)})});
+    if (!r.ok) throw new Error(); store.set('pushGem', gem); store.set('pushAktiv', true); toast(L3('Benachrichtigungen aktiv', 'Notifiche attive', 'Notifications on', 'Notifiches ativa'));
   } catch (e) { toast('⚠️ ' + (e.message || 'Push nicht möglich')); }
+}
+/* ---------- Benachrichtigungen: „Mein Tag“ + Pässe-Warnung ---------- */
+const b64url = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64dec = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+function githubRepo() {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/); if (!m) return null;
+  const repo = location.pathname.split('/').filter(Boolean)[0] || (m[1] + '.github.io');
+  return {user: m[1], repo, secret: `https://github.com/${m[1]}/${repo}/settings/secrets/actions/new`, actions: `https://github.com/${m[1]}/${repo}/actions`};
+}
+async function pushEinrichtenStatisch() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error(L3('Dieses Gerät unterstützt keine Benachrichtigungen. iPhone: App zuerst zum Home-Bildschirm hinzufügen und von dort öffnen.', 'Questo dispositivo non supporta le notifiche.', 'This device does not support notifications.'));
+    if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') throw new Error(L3('Benachrichtigungen wurden nicht erlaubt.', 'Notifiche non consentite.', 'Notifications were not allowed.'));
+    let keys = store.get('pushKeys', null);
+    if (!keys) {
+      const kp = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']);
+      const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+      keys = {d: jwk.d, pub: b64url(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)))}; store.set('pushKeys', keys);
+    }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) { const k = sub.options && sub.options.applicationServerKey; if (!k || b64url(new Uint8Array(k)) !== keys.pub) { await sub.unsubscribe(); sub = null; } }
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64dec(keys.pub)});
+    store.set('pushText', JSON.stringify({abo: sub.toJSON(), privat: keys.d, sprache: S.lang, meintag: store.get('pushMeintag', true), paesse: store.get('pushPaesse', true)}));
+    store.set('pushAktiv', true); router();
+  } catch (e) { toast(e.message || 'Fehler'); }
+}
+function pushSchalter(k, v) {
+  store.set(k, v);
+  if (STATISCH && store.get('pushText', '')) { const o = JSON.parse(store.get('pushText')); o.meintag = store.get('pushMeintag', true); o.paesse = store.get('pushPaesse', true); o.sprache = S.lang; store.set('pushText', JSON.stringify(o)); store.set('pushGeaendert', true); }
+  else if (!STATISCH && store.get('pushAktiv', false)) pushAbo();
+  router();
+}
+async function pushTextKopieren() {
+  try { await navigator.clipboard.writeText(store.get('pushText', '')); store.set('pushGeaendert', false); toast(L3('Kopiert', 'Copiato', 'Copied', 'Copié')); }
+  catch (e) { const t = $('#pushtext'); t.select(); toast(L3('Text markiert – jetzt kopieren', 'Testo selezionato', 'Text selected – copy it now')); }
+}
+function benachrichtigungKarte() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent); const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const mt = store.get('pushMeintag', true), pa = store.get('pushPaesse', true), gem = store.get('pushGem', []);
+  const schalter = (k, an, titel, sub) => `<label class="schalter"><span><b>${titel}</b><span class="small mute">${sub}</span></span><input type="checkbox" ${an ? 'checked' : ''} onchange="pushSchalter('${k}',this.checked)"><i></i></label>`;
+  const kopf = `<h3>${L3('Benachrichtigungen', 'Notifiche', 'Notifications', 'Notifiches')}</h3>
+    ${schalter('pushMeintag', mt, L3('Mein Tag', 'La mia giornata', 'My day', 'Mi dé'), L3('jeden Morgen um ca. 6:45: Wetter, Schnee, Lawinen, Pässe, heutige Termine', 'ogni mattina verso le 6:45', 'every morning around 6:45', 'uni dé da doman')) }
+    ${schalter('pushPaesse', pa, L3('Pässe-Warnung', 'Avviso passi', 'Pass alerts', 'Avis di jus'), L3('sobald Gardena, Campolongo, Valparola, Würzjoch … gesperrt oder wieder offen sind', 'quando un passo viene chiuso o riaperto', 'when a pass closes or reopens', 'canche n jü vëgn serré o davert'))}
+    ${ios && !standalone ? `<p class="hinweis">${L3('Am iPhone funktionieren Benachrichtigungen nur in der installierten App: in Safari Teilen → „Zum Home-Bildschirm“, dann von dort öffnen.', 'Su iPhone solo nell’app installata (Condividi → Aggiungi a Home).', 'On iPhone only in the installed app (Share → Add to Home Screen).')}</p>` : ''}`;
+  if (!STATISCH) {
+    if (!S.d.push) return `<div class="card">${kopf}<p class="small mute">${L3('Am Server ist Push noch nicht eingeschaltet (pip install pywebpush).', 'Push non attivo sul server.', 'Push is not enabled on the server.')}</p></div>`;
+    return `<div class="card">${kopf}
+      <details style="margin-top:8px"><summary class="small">${L3('Gemeindemitteilungen für', 'Comunicazioni per', 'Municipal notices for')}</summary>${(S.d.inhalte.gemeinden || []).map(g => `<label class="small" style="display:block"><input type="checkbox" name="pg" value="${esc(g.name)}" ${gem.includes(g.name) || !gem.length ? 'checked' : ''}> ${esc(g.name)}</label>`).join('')}</details>
+      <button class="btn prim" style="margin-top:12px" onclick="pushAbo()">${store.get('pushAktiv', false) ? L3('Einstellungen speichern', 'Salva', 'Save', 'Salvé') : L3('Benachrichtigungen einschalten', 'Attiva notifiche', 'Turn on notifications', 'Ativé notifiches')}</button></div>`;
+  }
+  const gh = githubRepo(); const txt = store.get('pushText', '');
+  if (!txt) return `<div class="card">${kopf}
+    <p class="small">${L3('Diese Version läuft ohne eigenen Server. Die Nachrichten verschickt GitHub für dich – dazu erzeugt die App einen Schlüssel, nur für dein Gerät.', 'Questa versione non ha un server: le notifiche le invia GitHub.', 'This version has no server: GitHub sends the notifications.')}</p>
+    <button class="btn prim" style="margin-top:6px" onclick="pushEinrichtenStatisch()">${L3('Einrichten', 'Configura', 'Set up', 'Configuré')}</button></div>`;
+  return `<div class="card">${kopf}
+    ${store.get('pushGeaendert', false) ? `<p class="hinweis">${L3('Du hast die Schalter geändert: Text neu kopieren und auf GitHub ersetzen.', 'Hai cambiato le impostazioni: copia di nuovo il testo.', 'Settings changed: copy the text again and replace it on GitHub.')}</p>` : ''}
+    <ol class="schritte">
+      <li>${L3('Diesen Text kopieren', 'Copia questo testo', 'Copy this text', 'Copié chësc test')}<textarea id="pushtext" class="inp" readonly rows="3">${esc(txt)}</textarea><button class="btn klein" onclick="pushTextKopieren()">${L3('Kopieren', 'Copia', 'Copy', 'Copié')}</button></li>
+      <li>${gh ? `<a href="${gh.secret}" target="_blank" rel="noopener">${L3('Auf GitHub einen geheimen Eintrag anlegen', 'Crea un secret su GitHub', 'Create a secret on GitHub')}</a>` : L3('Auf GitHub: Repository → Settings → Secrets and variables → Actions → New repository secret', 'Su GitHub: Settings → Secrets → Actions → New repository secret', 'On GitHub: Settings → Secrets → Actions → New repository secret')}</li>
+      <li>${L3('Name', 'Nome', 'Name', 'Inom')}: <code>PUSH_EINSTELLUNG</code> · ${L3('Text einfügen → „Add secret“', 'incolla → „Add secret“', 'paste → “Add secret”')}</li>
+      <li>${gh ? `<a href="${gh.actions}" target="_blank" rel="noopener">Actions</a>` : 'Actions'} → „Val Badia App aktualisieren“ → „Run workflow“: ${L3('nach ca. 2 Minuten kommt eine Test-Nachricht.', 'dopo ca. 2 minuti arriva un messaggio di prova.', 'a test message arrives after about 2 minutes.')}</li>
+    </ol>
+    <p class="small mute">${L3('Der Text enthält den Schlüssel für dein Gerät. Nur als geheimen Eintrag speichern – nie in eine Datei im Repository.', 'Il testo contiene la chiave del tuo dispositivo: salvalo solo come secret.', 'The text contains your device key: store it only as a secret, never in a repository file.')}</p>
+    <button class="btn klein" onclick="if(confirm('${L3('Neu einrichten? Danach musst du den Eintrag auf GitHub ersetzen.', 'Riconfigurare?', 'Set up again?')}')){store.set('pushText','');store.set('pushKeys',null);router()}">${L3('Neu einrichten', 'Riconfigura', 'Set up again', 'Configuré da nü')}</button></div>`;
 }
 route(/^\/einstellungen$/, () => {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent); const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const host = location.host; const gem = store.get('pushGem', []);
   view(`<h2 class="sec">⚙️ ${t('einstellungen')}</h2><div class="grid">
     <div class="card"><h3>🌐 ${t('sprache')}</h3><div class="seg" style="margin-top:8px">${LANGS.map(l => `<button class="${S.lang === l ? 'on' : ''}" onclick="setLang('${l}')">${LANG_NAMES[l]}</button>`).join('')}</div>${S.lang === 'ld' ? '<p class="small mute">Ladin: verjiun de proa</p>' : ''}</div>
-    <div class="card"><h3>🎨 Design</h3><p class="small">${esc(L((DESIGNS.find(d => d.k === store.get('design', 'auto')) || DESIGNS[0]).n))}</p><button class="btn prim" onclick="designWahl()">🎨 ${S.lang === 'it' ? 'Cambia design' : S.lang === 'en' ? 'Change design' : S.lang === 'ld' ? 'Mudé design' : 'Design ändern'}</button></div>
-    <div class="card"><h3>🤖 ${S.lang === 'it' ? 'Assistente IA' : S.lang === 'en' ? 'AI assistant' : 'KI-Assistent'}</h3>${S.d.ki && !STATISCH ? `<p class="small">✓ ${S.lang === 'it' ? 'Attivo sul server.' : 'Am Server eingerichtet.'}</p>` : `<p class="small">${S.lang === 'it' ? 'Per risposte IA con ricerca web serve una chiave API di Anthropic (costi a consumo). Resta solo su questo dispositivo.' : 'Für KI-Antworten mit Websuche brauchst du einen API-Schlüssel von Anthropic (console.anthropic.com, Kosten nach Verbrauch, meist wenige Cent pro Frage). Er wird nur auf diesem Gerät gespeichert.'}</p>
-      <input class="inp" id="kikey" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(store.get('kikey', ''))}">
-      <div class="row" style="margin-top:8px"><button class="btn prim klein" onclick="kiSchluesselSpeichern()">💾 ${S.lang === 'it' ? 'Salva' : 'Speichern'}</button>${store.get('kikey', '') ? `<button class="btn klein" onclick="document.getElementById('kikey').value='';kiSchluesselSpeichern()">🗑</button>` : ''}<a class="btn klein" href="#/chat">💬 Chat</a></div>`}</div>
+    <div class="card"><h3>🎨 Design</h3><p class="small">${esc(L((STILE.find(x => x.k === store.get('stil', 'modern')) || STILE[0]).n))}</p><button class="btn prim" onclick="designWahl()">🎨 ${S.lang === 'it' ? 'Cambia design' : S.lang === 'en' ? 'Change design' : S.lang === 'ld' ? 'Mudé design' : 'Design ändern'}</button></div>
+    <div class="card"><h3>${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}</h3><p class="small">${groqAktiv() ? L3('Gratis-KI (Groq) ist eingeschaltet.', 'IA gratuita (Groq) attiva.', 'Free AI (Groq) is on.') : L3('Komplett gratis – antwortet aus den App-Daten und Wikipedia. Optional mit kostenlosem Groq-Schlüssel.', 'Gratuito – risponde dai dati dell’app e da Wikipedia.', 'Free – answers from app data and Wikipedia.')}</p>
+      <div class="row"><button class="btn prim klein" onclick="chatOeffnen()">${L3('Assistent öffnen', 'Apri assistente', 'Open assistant', 'Davrí assistënt')}</button><button class="btn klein" onclick="S.kiSetup=true;chatOeffnen()">${L3('Gratis-KI einrichten', 'Configura IA gratuita', 'Set up free AI', 'Configuré IA')}</button></div></div>
     <div class="card"><h3>📲 ${t('install')}</h3>${standalone ? '<p>✓ Installiert</p>' : ios ? `<p class="small">iPhone/iPad: in Safari auf <b>Teilen ⬆︎</b> tippen → <b>„Zum Home-Bildschirm“</b>.</p>` : S.installEvt ? `<button class="btn prim" onclick="S.installEvt.prompt()">⬇️ ${t('install')}</button>` : `<p class="small">Android/Windows: im Browsermenü <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.</p>`}</div>
-    <div class="card"><h3>🔔 Push</h3>${S.d.push ? `<p class="small">${t('mitteilungen')} (${S.lang === 'it' ? 'chiusure strade, acqua …' : 'Straßensperren, Wasserabschaltungen …'}) & ${t('erinnern')}</p>
-      ${(S.d.inhalte.gemeinden || []).map(g => `<label class="small" style="display:block"><input type="checkbox" name="pg" value="${esc(g.name)}" ${gem.includes(g.name) || !gem.length ? 'checked' : ''}> ${esc(g.name)}</label>`).join('')}
-      <button class="btn prim" style="margin-top:8px" onclick="pushAbo()">🔔 Aktivieren</button>${ios && !standalone ? '<p class="small mute">iPhone: Push funktioniert nur in der installierten App (ab iOS 16.4).</p>' : ''}`
-      : `<p class="small mute">${STATISCH ? 'In dieser Version ohne eigenen Server gibt es keine Push-Nachrichten. Erinnerungen: „Zum Kalender“ beim Termin – der Kalender des iPhones erinnert dich.' : 'Push ist am Server noch nicht eingeschaltet (pywebpush). Erinnerungen funktionieren über „Zum Kalender“.'}</p>`}</div>
+    ${benachrichtigungKarte()}
     <div class="card" style="grid-column:1/-1"><h3>📅 ${S.lang === 'it' ? 'Abbonare il calendario' : 'Kalender abonnieren'}</h3><p class="small">${S.lang === 'it' ? 'Gli eventi arrivano da soli nel tuo calendario e restano aggiornati.' : 'Die Termine landen automatisch in deinem Kalender und bleiben aktuell – alle, nur ein Dorf oder nur eine Kategorie.'}</p>
       <div class="row"><select class="inp" id="aboWahl" style="max-width:320px" onchange="aboAnzeigen()"><option value="">${t('alle')}</option>
         <optgroup label="${esc(t('alle_orte'))}">${DOERFER.map(d => `<option value="d:${d.k}">📍 ${esc(dorfName(d))}</option>`).join('')}</optgroup>
@@ -1097,7 +1456,20 @@ async function offlineVorbereiten(btn) {
 route(/^\/quellen$/, () => {
   const st = S.d.stats || {}; const z = S.d.zeit || {};
   const row = (name, v) => `<li><span style="flex:1">${esc(name)}</span><span class="pill ${String(v).includes('Fehler') ? 'zu' : 'offen'}">${esc(typeof v === 'object' ? JSON.stringify(v).replace(/[{}"]/g, '').replace(/,/g, ', ') : v)}</span></li>`;
-  view(`<h2 class="sec">🛰️ ${t('quellen')}</h2><p class="small mute">Stand: ${esc((S.d.stand || '').replace('T', ' '))} · ${S.lang === 'it' ? 'ricerca fonti' : 'Quellensuche'}: ${esc((S.d.quellensuche || '–').replace('T', ' '))}</p>
+  const LZ = [
+    ['Open Data Hub Südtirol (NOI/LTS)', L3('Termine, Orte, Webcams, Straßenmeldungen', 'eventi, luoghi, webcam, viabilità', 'events, places, webcams, roads'), L3('je Datensatz angegeben; die App übernimmt Texte/Bilder nur bei offener Lizenz (CC0/CC BY)', 'licenza per record; testi/immagini solo con licenza aperta', 'per record; texts/images only with open licence'), 'https://opendatahub.com'],
+    ['Wetterdienst Südtirol', L3('Messstationen, Schneehöhen', 'stazioni, altezza neve', 'stations, snow depth'), 'CC0 1.0', 'https://wetter.provinz.bz.it'],
+    ['Open-Meteo', L3('Vorhersage, Schneevorschau (Modell)', 'previsioni, neve (modello)', 'forecast, snow (model)'), L3('CC BY 4.0 · kostenlos nur nicht-kommerziell', 'CC BY 4.0 · gratuito solo uso non commerciale', 'CC BY 4.0 · free for non-commercial use only'), 'https://open-meteo.com'],
+    ['Euregio Lawinenreport', L3('Lawinenbericht', 'bollettino valanghe', 'avalanche bulletin'), L3('frei zugänglich, unverändert mit Quelle', 'libero, invariato con fonte', 'free, unaltered with source'), 'https://avalanche.report'],
+    ['STA Südtiroler Transportstrukturen', L3('Busabfahrten', 'partenze bus', 'bus departures'), L3('offene Fahrplandaten', 'dati orari aperti', 'open timetable data'), 'https://www.sta.bz.it'],
+    ['OpenStreetMap', L3('Karten', 'mappe', 'maps'), '© OpenStreetMap-Mitwirkende, ODbL', 'https://www.openstreetmap.org/copyright'],
+    ['Wikimedia Commons', L3('Fotos vom Sas dla Crusc', 'foto del Sas dla Crusc', 'photos of Sas dla Crusc'), FOTOS.map(f => `${f.by} (${f.lic})`).join(', '), 'https://commons.wikimedia.org/wiki/Category:Heiligkreuzkofel'],
+    [L3('Webseiten aus dem Tal', 'siti della valle', 'local websites', 'siti dla val'), 'altabadia.org, La Usc di Ladins, manif.it, Museum Ladin, Kyrios …', L3('nur Eckdaten (Titel, Datum, Ort) und Link zum Original – Texte und Bilder bleiben beim Urheber', 'solo dati essenziali e link all’originale', 'key facts and a link to the original only'), ''],
+  ];
+  view(`<h2 class="sec">${L3('Quellen & Lizenzen', 'Fonti e licenze', 'Sources & licences', 'Fontanes y licenzes')}</h2>
+    <div class="card"><ul class="list lizenzen">${LZ.map(([n, was, lz, u]) => `<li><div style="flex:1"><b>${u ? `<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n)}</b><div class="small mute">${esc(was)}</div></div><div class="small" style="max-width:48%;text-align:right">${esc(lz)}</div></li>`).join('')}</ul>
+    <p class="small mute" style="margin:10px 4px 0">${L3('Ohne Gewähr. Für Lawinen gilt immer der offizielle Bericht und die Beurteilung vor Ort.', 'Senza garanzia. Per le valanghe vale sempre il bollettino ufficiale.', 'No guarantee. For avalanches the official bulletin always applies.')}</p></div>
+    <h2 class="sec">${t('quellen')}</h2><p class="small mute">Stand: ${esc((S.d.stand || '').replace('T', ' '))} · ${S.lang === 'it' ? 'ricerca fonti' : 'Quellensuche'}: ${esc((S.d.quellensuche || '–').replace('T', ' '))}</p>
     <div class="grid">${Object.entries(st).map(([k, v]) => `<div class="card"><h3>${esc(k)}</h3><div class="small mute">${esc((z[k] || '').replace('T', ' '))}</div><ul class="list">${typeof v === 'object' ? Object.entries(v).map(([a, b]) => row(a, b)).join('') : row(k, v)}</ul></div>`).join('')}</div>
     <h2 class="sec">★ ${S.lang === 'it' ? 'Nuove fonti trovate' : 'Automatisch gefundene Quellen'}</h2><div class="card"><ul class="list">${(S.d.gefunden || []).map(g => `<li><span style="flex:1">${esc(g.name)} <span class="small mute">${esc(g.type)} · ${esc(g.art)} · ${esc(g.gefunden_am)}</span></span><span class="pill ${g.aktiv ? 'offen' : 'hinweis'}">${g.aktiv ? 'aktiv' : 'zur Prüfung'}</span></li>`).join('') || '<li class="mute">—</li>'}</ul></div>${foot()}`);
 }, 'mehr');
@@ -1135,7 +1507,7 @@ function suchen(frage) {
 }
 function kiKontext(frage) {
   const r = suchen(frage); const d = S.d; const z = [];
-  const f = e => `- ${isoDay(e._s)} ${e.ad ? 'ganztägig' : hhmm(e._s)}${e._e && isoDay(e._e) !== isoDay(e._s) ? ' bis ' + isoDay(e._e) : ''} | ${e.t} | ${e.v}${e.p ? ', ' + e.p : ''}${e.o ? ' | Veranstalter: ' + e.o : ''}${e.pr === 'gratis' ? ' | gratis' : e.pw ? ' | ab ' + e.pw + ' €' : ''}${e.x ? ' | ABGESAGT' : ''}${e.u ? ' | ' + e.u : ''}`;
+  const f = e => `- ${isoDay(e._s)} ${e.ad ? 'ganztägig' : hhmm(e._s)}${e._e && isoDay(e._e) !== isoDay(e._s) ? ' bis ' + isoDay(e._e) : ''} | ${e.t} | ${e.v}${e.p ? ', ' + e.p : ''}${e.o ? ' | Veranstalter: ' + e.o : ''}${e.pr === 'gratis' ? ' | gratis' : e.pw ? ' | ab ' + e.pw + ' €' : ''}${e.x ? ' | ABGESAGT' : ''}${e.u ? ' | ' + e.u : ''} | id:${e.id}`;
   z.push(`VERANSTALTUNGEN (${r.zr ? 'im gefragten Zeitraum' : 'Auswahl'}; insgesamt ${d.events.length} in der App):`, ...r.evs.map(f));
   const w = d.wetter || {}; const o = (w.orte || [])[0];
   if (w.land) z.push(`WETTER Südtirol: ${w.land.titel}. ${w.land.text} ${w.land.temperaturen}. Entwicklung: ${w.land.entwicklung || ''}`);
@@ -1147,18 +1519,21 @@ function kiKontext(frage) {
   if (r.tipps.length) z.push('WANDER-TIPPS:', ...r.tipps.map(tp => `- ${tp.name} (${tp.dorf}, ${tp.stufe}): ${L(tp.text)}`));
   if (r.news.length) z.push('NEWS:', ...r.news.map(n => `- ${n.t} (${n.src}) ${n.u}`));
   const nd = d.notdienst || {}; if ((nd.text || []).length) z.push('NOTDIENST Val Badia: ' + nd.text.join(' / '));
+  for (const g of ((d.gemeindeseiten || {}).gemeinden || [])) { const a = (g.amtstafel || []).slice(0, 6); if (a.length) z.push(`AMTSTAFEL Gemeinde ${g.name}: ` + a.map(x => `${x.titel.slice(0, 110)} (${x.rubrik}, ${x.datum})`).join(' ; ')); }
   return z.join('\n').slice(0, 28000);
 }
-function kiSystem(frage) {
+function kiSystem(frage, maxLen) {
   const jetzt = new Date();
-  return `Du bist „Val Badia“, der freundliche Assistent einer App fürs Gadertal / Val Badia in Südtirol (Dörfer: Corvara, Calfosch/Kolfuschg, La Ila/Stern, San Ciascian/St. Kassian, Pedraces, Badia/Abtei, La Val/Wengen, San Martin de Tor, Lungiarü, Mareo/Enneberg, Al Plan/St. Vigil).
+  return `Du bist der Assistent der App „Val Badia“ – wie ein erfahrener Concierge im Gadertal: herzlich, ortskundig, präzise und mit klaren Empfehlungen. Du arbeitest für eine App fürs Gadertal / Val Badia in Südtirol (Dörfer: Corvara, Calfosch/Kolfuschg, La Ila/Stern, San Ciascian/St. Kassian, Pedraces, Badia/Abtei, La Val/Wengen, San Martin de Tor, Lungiarü, Mareo/Enneberg, Al Plan/St. Vigil).
 Heute ist ${jetzt.toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}, ${hhmm(jetzt)} Uhr.
 Antworte kurz, freundlich und konkret in der Sprache der Frage (Ladinisch, Deutsch, Italienisch oder Englisch). Nutze Aufzählungen für mehrere Termine.
-Nutze zuerst die APP-DATEN unten. Wenn sie nicht reichen oder etwas fehlt (z. B. Öffnungszeiten, Telefonnummern, Hintergründe), nutze die Websuche und nenne die Quellen.
-Bei Terminen immer Datum, Uhrzeit und Ort nennen. Erfinde nichts – wenn du etwas nicht sicher weißt, sag es. Bei Bergtouren, Lawinen und Wetter auf Sicherheit und offizielle Stellen hinweisen; Notruf 112.
+Antworte ausschließlich auf Grundlage der APP-DATEN unten (und eines eventuell mitgelieferten Wikipedia-Auszugs). Du hast keinen weiteren Internetzugang. Wenn etwas fehlt, sag das ehrlich und nenne, wo man nachsehen kann (z. B. altabadia.org, die Gemeinde, der Veranstalter).
+Wie ein guter Concierge: Gib eine klare Empfehlung („Mein Tipp: …“), wenn die Frage danach verlangt, und nenne Alternativen bei schlechtem Wetter. Beziehe „heute“, „morgen“ und „am Wochenende“ immer auf das heutige Datum.
+Verlinke Termine aus den APP-DATEN so: [Titel](#/termin/ID) – die ID steht am Ende jeder Terminzeile. Für Wetter verlinke [Wetter](#/info/wetter), für Schnee und Lawinen [Schnee & Lawinen](#/schnee), für die Gemeinde-Amtstafel [Amtstafel](#/gemeinde).
+Bei Terminen immer Datum, Uhrzeit und Ort nennen. Bei Hütten und Restaurants, wenn verfügbar, Öffnungszeiten und Telefonnummer. Erfinde nichts – wenn du etwas nicht sicher weißt, sag es. Bei Bergtouren, Lawinen und Wetter auf Sicherheit und offizielle Stellen hinweisen; Notruf 112.
 
 APP-DATEN:
-${kiKontext(frage)}`;
+${kiKontext(frage).slice(0, maxLen || 28000)}`;
 }
 function md(txt) {
   let h = esc(txt);
@@ -1168,69 +1543,194 @@ function md(txt) {
   h = h.replace(/^#{1,4} (.+)$/gm, '<b>$1</b>').replace(/^[-*•] (.+)$/gm, '<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`);
   return h.replace(/\n/g, '<br>').replace(/<\/li><br>/g, '</li>').replace(/<ul><br>/g, '<ul>');
 }
-async function kiDirekt(key, messages, system) {
-  const call = async tools => {
-    const body = {model: store.get('kimodell', 'claude-sonnet-5-5'), max_tokens: 1400, system, messages};
-    if (tools) body.tools = [{type: 'web_search_20250305', name: 'web_search', max_uses: 4, user_location: {type: 'approximate', city: 'Corvara', region: 'Südtirol', country: 'IT', timezone: 'Europe/Rome'}}];
-    return fetch('https://api.anthropic.com/v1/messages', {method: 'POST', headers: {'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true'}, body: JSON.stringify(body)});
-  };
-  let r = await call(true); if (r.status === 400) r = await call(false);
-  const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || r.status);
-  const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
-  const quellen = []; for (const b of j.content || []) for (const c of b.citations || []) if (c.url && !quellen.some(q => q.url === c.url)) quellen.push({url: c.url, titel: c.title || c.url});
-  return {text, quellen: quellen.slice(0, 8)};
+/* ---------- Gratis-Assistent: Antworten aus den App-Daten + Wikipedia, optional freie KI (Groq) ---------- */
+const VORSCHAU = !!window.VB_VORSCHAU;
+const VORSCHAU_OHNE_DIALOG = false;
+const GROQ_MODELLE = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+const groqAktiv = () => !!store.get('groqkey', '') && erlaubt('ki');
+const kiBereit = () => true;   // der Assistent funktioniert immer – ohne Schlüssel und ohne Kosten
+
+function wissensfrage(q) { return /(was ist|was sind|wer ist|wer war|wie hoch|wie alt|wie viele|wieviel|einwohner|geschichte|bedeutet|heisst|cos.?e|che cos|chi e|chi era|quanto|storia|significa|what is|who is|who was|how high|history|meaning|sage|legende|leggenda|legend)/.test(q); }
+async function wikipedia(frage) {
+  if (!erlaubt('extern')) return null;
+  const lang = S.lang === 'it' ? 'it' : S.lang === 'en' ? 'en' : 'de';
+  const such = frage.replace(/[?!.]/g, ' ').replace(/\b(was|ist|sind|wer|war|wie|hoch|alt|viele|cos'?è|che|chi|era|what|is|who|was|how|the|der|die|das|ein|eine|il|la|lo|un|una|di|del|bitte|erzähl|erzähle|mir|über|sulla|sul|about|tell|me)\b/gi, ' ').replace(/\s+/g, ' ').trim() || frage;
+  try {
+    const u = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(such)}&gsrlimit=1&prop=extracts|info&exintro=1&explaintext=1&exsentences=4&inprop=url`;
+    const j = await (await fetch(u)).json(); const p = Object.values((j.query || {}).pages || {})[0];
+    return p && p.extract ? {titel: p.title, text: p.extract.trim(), url: p.fullurl} : null;
+  } catch (e) { return null; }
 }
-function lokaleAntwort(frage) {
-  const r = suchen(frage); const q = r.q; const teile = []; const L3 = (de, it, en) => S.lang === 'it' ? it : S.lang === 'en' ? en : de;
-  if (/(wetter|meteo|weather|tëmp|temp|regen|schnee|neve|snow)/.test(q)) { const o = ((S.d.wetter || {}).orte || [])[0]; if (o) teile.push(`**${t('wetter')}:** ${o.icon} ${Math.round(o.temp)}° ${o.text} (${o.name}). ` + (o.tage || []).slice(1, 3).map(d => `${wd(new Date(d.datum + 'T12:00'))}: ${d.icon} ${Math.round(d.min)}/${Math.round(d.max)}°`).join(', ')); }
-  if (/(pass|joch|passo|jëuf|ju de)/.test(q)) teile.push(`**${t('paesse')}:** ` + ((S.d.paesse || {}).paesse || []).map(x => `${x.name.split(' / ')[0]}: ${x.status === 'frei' ? L3('keine Sperre gemeldet', 'nessuna chiusura', 'no closure') : x.status}`).join('; '));
-  if (/(lawin|valang|avalanch)/.test(q)) { const lw = (S.d.lawinen || {}).regionen || []; if (lw.length) teile.push(`**${t('lawinen')}:** ${L3('Stufe', 'grado', 'level')} ${Math.max(...lw.map(x => x.max))} – avalanche.report`); }
-  if (r.evs.length && (r.zr || r.dorf || r.katHits.length || /(event|veranstalt|manifest|termin|konzert|fest|was ist los|cosa c|what.?s on|theater|teater|markt)/.test(q) || !teile.length))
-    teile.push(`**${t('nav_events')}:**\n` + r.evs.slice(0, 10).map(e => `- ${fmtDay(e._s)} ${e.ad ? '' : hhmm(e._s)} – [${e.t}](#/termin/${e.id}) (${e._dorf ? dorfName(e._dorf) : e.v})`).join('\n'));
-  if (r.tipps.length) teile.push(`**${L3('Wander-Tipps', 'Consigli', 'Hiking tips')}:**\n` + r.tipps.map(tp => `- ${tp.name} (${tp.dorf}, ${stufeTxt(tp.stufe)})`).join('\n'));
-  if (r.orte.length) teile.push(`**${L3('Orte & Touren', 'Luoghi e percorsi', 'Places & tours')}:**\n` + r.orte.slice(0, 6).map(p => `- [${L(p.t)}](#/ort/${p.id}) (${p.dorf})`).join('\n'));
-  if (r.news.length) teile.push(`**News:**\n` + r.news.slice(0, 4).map(n => `- [${n.t}](${n.u})`).join('\n'));
-  return {text: teile.join('\n\n') || L3('Dazu habe ich in der App nichts gefunden. Versuch es mit anderen Wörtern, z. B. „Konzert Samstag Corvara“.', 'Non ho trovato nulla nell’app.', 'Nothing found in the app.'), quellen: [], lokal: true};
+const datum = d => `${wd(d, true)}, ${d.getDate()}. ${mon(d)}`;
+const terminZeile = e => `- [${titel(e)}](#/termin/${e.id}) – ${datum(e._s)}${e.ad ? '' : ', ' + hhmm(e._s)}${e._dorf ? ', ' + dorfName(e._dorf) : e.v ? ', ' + e.v : ''}${e.pr === 'gratis' ? ' · ' + t('gratis') : ''}${e.x ? ' · ' + t('abgesagt') : ''}`;
+async function lokalAntwort(frage) {
+  const r = suchen(frage); const q = r.q; const teile = []; const quellen = [];
+  const hat = re => re.test(q);
+  if (hat(/^(hallo|hi|hey|servus|ciao|salve|bun di|grus|gruess|guten (morgen|tag|abend)|buongiorno|buonasera)\b/) || hat(/was kannst du|cosa sai fare|what can you do|hilfe|aiuto|help/))
+    teile.push(L3('Hallo! Ich kenne alles, was in der App steckt: Termine, Wetter, Schnee und Lawinen, Pässe, Lifte, Hütten, Touren, Notdienste, Müll und die Amtstafeln der Gemeinden. Frag mich zum Beispiel „Was ist am Wochenende in Corvara los?“ oder „Wie viel Neuschnee gab es?“.', 'Ciao! Conosco tutto ciò che c’è nell’app: eventi, meteo, neve e valanghe, passi, impianti, rifugi, escursioni, farmacie e gli albi dei comuni.', 'Hi! I know everything in the app: events, weather, snow and avalanches, passes, lifts, huts, hikes, pharmacies and the municipal notice boards.', 'Bun dé! Sá dut chël che é tl’app: manifestaziuns, tëmp, nëi y lavines, jüs, implanc, ütes, gites y les tofles di comuns.'));
+  const w = (S.d.wetter || {}).orte || [];
+  if (hat(/(wetter|meteo|weather|temp|regen|pioggia|rain|sonne|sole|sun|grad|warm|kalt|freddo|cold|tem)/)) {
+    const o = (r.dorf && w.find(x => norm(x.name).includes(norm(dorfName(r.dorf)).slice(0, 5)))) || w[0];
+    if (o) { const tg = (o.tage || []).slice(0, 4);
+      teile.push(`**${t('wetter')} ${o.name}:** ${L3('jetzt', 'ora', 'now', 'sëgn')} ${Math.round(o.temp)}° ${o.icon || ''} ${wxT(o.code, o.text)}.\n` + tg.map(d => `- ${datum(new Date(d.datum + 'T12:00'))}: ${d.icon || ''} ${wxT(d.code, d.text)}, ${Math.round(d.min)}° / ${Math.round(d.max)}°${d.schnee ? ', ' + L3('Schnee', 'neve', 'snow', 'nëi') + ' ' + d.schnee + ' cm' : d.regen ? ', ' + d.regen + ' mm' : ''}`).join('\n') + `\n[${L3('Mehr zum Wetter', 'Più meteo', 'More weather', 'De plü')}](#/info/wetter)`); }
+  }
+  const sn = S.d.schnee || {}; const st = (sn.stationen || []).filter(x => x.HS != null).sort((a, b) => b.HS - a.HS); const lw = (S.d.lawinen || {}).regionen || [];
+  if (hat(/(schnee|neve|snow|nei|pulver|piste|ski|lawin|valang|avalanch|lavin)/) && !r.katHits.length) {
+    const z = [];
+    if (st[0]) z.push(`${L3('Schneehöhe', 'Altezza neve', 'Snow depth', 'Altëza dla nëi')} ${st[0].name} (${st[0].hoehe} m): **${Math.round(st[0].HS)} cm**${st[0].d24 > 0.5 ? `, ${L3('in 24 Stunden', 'in 24 ore', 'in 24 hours', 'te 24 ores')} +${Math.round(st[0].d24)} cm` : ''}${st[0].saison_neu ? `, ${L3('Neuschnee seit Oktober', 'neve fresca da ottobre', 'new snow since October', 'nëi nöia dal otober')} ${st[0].saison_neu} cm` : ''}.`);
+    const v = (sn.vorschau || [])[1] || (sn.vorschau || [])[0];
+    if (v) z.push(`${L3('Vorschau 7 Tage', 'Previsione 7 giorni', '7-day forecast', 'Previjiun 7 dis')} (${v.hoehe} m): ${v.summe7 ? '**' + v.summe7 + ' cm** ' + L3('Neuschnee', 'neve fresca', 'new snow', 'nëi nöia') : L3('kein nennenswerter Schneefall', 'nessuna nevicata rilevante', 'no significant snowfall', 'degöna nevada')}.`);
+    if (lw.length) { const m = Math.max(...lw.map(x => x.max || 0)); z.push(`${L3('Lawinengefahr', 'Pericolo valanghe', 'Avalanche danger', 'Prî de lavines')}: **${L3('Stufe', 'grado', 'level', 'grad')} ${m}** (${lw.map(x => x.name).slice(0, 3).join(', ')}). ${L3('Immer den offiziellen Bericht lesen.', 'Leggere sempre il bollettino ufficiale.', 'Always read the official bulletin.', '')}`); quellen.push({url: 'https://avalanche.report', titel: 'Euregio avalanche.report'}); }
+    if (z.length) teile.push(z.join('\n') + `\n[${L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines')}](#/schnee)`);
+  }
+  if (hat(/(pass|joch|jeuf|jü|ju de|strass|strad|road|sperr|chius|closed|gardena|campolongo|valparola|wurzjoch|erbe|furcia)/)) {
+    const pa = (S.d.paesse || {}).paesse || [];
+    if (pa.length) teile.push(`**${t('paesse')}:**\n` + pa.map(x => `- ${x.name.split(' / ')[0]}: ${x.status === 'gesperrt' ? '**' + L3('gesperrt', 'chiuso', 'closed', 'serré') + '**' : x.status === 'hinweis' ? L3('Hinweis', 'avviso', 'notice', 'avis') + (x.meldungen && x.meldungen[0] ? ' – ' + x.meldungen[0].slice(0, 90) : '') : L3('keine Sperre gemeldet', 'nessuna chiusura', 'no closure reported', 'degöna sera')}`).join('\n') + `\n[${t('paesse')}](#/info/paesse)`);
+  }
+  if (hat(/(lift|impiant|seilbahn|gondel|sessel|bahn|cabinovia)/)) {
+    const l = (S.orte || []).filter(p => p.k.includes('lift'));
+    if (l.length) teile.push(`**${t('lifte')}:** ${l.filter(p => p.offen).length} ${L3('von', 'su', 'of', 'de')} ${l.length} ${L3('offen', 'aperti', 'open', 'daurc')}.\n` + l.filter(p => p.offen).slice(0, 8).map(p => `- ${L(p.t)}`).join('\n') + `\n[${t('lifte')}](#/info/lifte)`);
+  }
+  if (hat(/(apothek|farmac|pharm|arzt|medic|dotor|dutor|notdienst|guardia|doctor)/)) { const nd = S.d.notdienst || {}; teile.push(`**${t('notdienst')}:** ` + ((nd.text || []).length ? nd.text.slice(0, 4).join(' · ') : L3('Heute nichts eingetragen.', 'Nessun dato oggi.', 'Nothing listed today.', '')) + `\n${L3('Im Notfall immer', 'In emergenza sempre', 'In an emergency always', 'Te n caje d’emergënza')} **112**. [${t('notdienst')}](#/info/notdienst)`); }
+  else if (hat(/(notruf|112|unfall|incident|emergen|soccorso)/)) teile.push(`${L3('Im Notfall: **112** (Rettung, Feuerwehr, Polizei, Bergrettung).', 'Emergenza: **112**.', 'Emergency: **112**.', 'Emergënza: **112**.')}`);
+  if (hat(/(bus|autobus|fahrplan|orario|timetable|abfahrt|partenz)/)) teile.push(`${L3('Die nächsten Busabfahrten findest du live unter', 'Le prossime partenze le trovi in', 'Next departures live at', 'Les prossimes partides te')} [${t('bus')}](#/info/bus).`);
+  if (hat(/(mull|muell|abfall|rifiut|garbage|waste|ciuf|restmull|papier|carta)/)) teile.push(`${L3('Die Abholtage je Zone stehen unter', 'I giorni di raccolta sono in', 'Collection days are under', 'I dis de racoiüda é sot')} [${t('muell')}](#/info/muell).`);
+  if (hat(/(bau|baukonz|baugenehm|beschluss|amtstafel|albo|delibera|kundmach|ausschreib|stelle|concors|wettbewerb|gemeinde|comune|comun\b|permess)/)) {
+    const G = ((S.d.gemeindeseiten || {}).gemeinden || []); const gw = G.find(g => q.includes(norm(g.name)) || q.includes(norm(g.name_de))) || null;
+    const rub = hat(/(bau|permess|konzess)/) ? 'bau' : hat(/(stelle|concors|wettbewerb|job)/) ? 'stellen' : hat(/(beschluss|delibera)/) ? 'beschluesse' : '';
+    const liste = (gw ? [gw] : G).flatMap(g => (g.amtstafel || []).filter(x => !rub || x.rubrik === rub).map(x => ({...x, g}))).sort((a, b) => b.von.localeCompare(a.von)).slice(0, 6);
+    teile.push(liste.length ? `**${L3('Amtstafel', 'Albo pretorio', 'Notice board', 'Tofla ofiziala')}${gw ? ' ' + gw.name : ''}:**\n` + liste.map(x => `- [${x.titel.length > 150 ? x.titel.slice(0, 150).replace(/\s+\S*$/, '') + ' …' : x.titel}](${x.url}) – ${x.g.name}, ${new Date(x.von + 'T12:00').toLocaleDateString(LOC(), {day: 'numeric', month: 'short'})}`).join('\n') + `\n[${L3('Alle Aushänge', 'Tutti gli atti', 'All notices', 'Dötes')}](#/gemeinde)` : L3('Dazu hängt gerade nichts an der Amtstafel.', 'Nessun atto al momento.', 'Nothing on the notice board right now.', ''));
+  }
+  if (hat(/(webcam|kamera|camera|live)/)) teile.push(`${L3('Live-Bilder aus dem Tal:', 'Immagini live dalla valle:', 'Live images:', 'Imajes live:')} [${t('webcams')}](#/webcams).`);
+  const orte = r.orte || [];
+  if (hat(/(hutte|huette|rifug|hut|utia|ütia|essen|mangiare|eat|restaurant|ristorant|mittag|pranzo|lunch|einkehr|malga|alm)/)) {
+    const h = orte.filter(p => p.k.some(k => /hutte|huette|gastro|restaurant|alm/.test(k))).slice(0, 6);
+    const alle = h.length ? h : (S.orte || []).filter(p => p.k.some(k => /hutte|huette|gastro/.test(k)) && (!r.dorf || (p._dorf && p._dorf.k === r.dorf.k))).slice(0, 6);
+    if (alle.length) teile.push(`**${L3('Hütten & Einkehr', 'Rifugi e ristoro', 'Huts & food', 'Ütes')}:**\n` + alle.map(p => `- [${L(p.t)}](#/ort/${p.id})${p.dorf ? ' – ' + p.dorf : ''}${p.offen === true ? ' · ' + t('offen') : p.offen === false ? ' · ' + t('zu') : ''}`).join('\n'));
+  }
+  if (hat(/(wander|tour|escurs|hike|spazier|passeg|walk|gita|schneeschuh|ciaspol|rodel|slitt|loipe|langlauf|fondo|famil|kinder|bambin|kids)/)) {
+    const tp = (r.tipps.length ? r.tipps : (S.d.inhalte.wander_tipps || []).filter(x => !hat(/(famil|kinder|bambin|kids)/) || x.familie).slice(0, 4));
+    if (tp.length) teile.push(`**${L3('Tipps für Touren', 'Consigli di escursioni', 'Hiking tips', 'Conseies de gites')}:**\n` + tp.map(x => `- **${x.name}** (${x.dorf}, ${stufeTxt(x.stufe)}): ${L(x.text).slice(0, 140)}`).join('\n') + `\n[${L3('Alle Touren', 'Tutte le escursioni', 'All hikes', 'Dötes les gites')}](#/freizeit/touren)`);
+  }
+  const eventFrage = r.zr || r.katHits.length || hat(/(event|veranstalt|termin|manifest|was ist los|was lauft|cosa c|what.?s on|konzert|concert|fest|festa|party|theater|teater|markt|mercat|messe|abend|sera|wochenende|weekend|heute|oggi|today|morgen|domani|tomorrow|incö|domn)/);
+  if (eventFrage || (r.dorf && !teile.length)) {
+    const evs = r.evs.filter(e => !e.x || true).slice(0, 8);
+    const wann = r.zr ? (q.match(/wochenende|weekend|fine settimana/) ? L3('am Wochenende', 'nel weekend', 'this weekend', 'al fin dl’edema') : q.match(/morgen|domani|tomorrow|domn/) ? L3('morgen', 'domani', 'tomorrow', 'doman') : q.match(/heute|oggi|today|incö/) ? L3('heute', 'oggi', 'today', 'incö') : L3('im gefragten Zeitraum', 'nel periodo', 'in that period', 'te chël tëmp')) : L3('demnächst', 'prossimamente', 'coming up', 'prësc');
+    const n = r.evs.length, wo = r.dorf ? ' ' + L3('in', 'a', 'in', 'a') + ' ' + dorfName(r.dorf) : '', was = r.katHits.length ? ' (' + r.katHits.map(k => t('kat_' + k)).join(', ') + ')' : '';
+    const gross = x => x.charAt(0).toUpperCase() + x.slice(1);
+    teile.push(evs.length ? L3(`${gross(wann)}${wo} gibt es ${n} ${n === 1 ? 'Termin' : 'Termine'}${was}:`, `${gross(wann)}${wo}: ${n} ${n === 1 ? 'evento' : 'eventi'}${was}.`, `${n} ${n === 1 ? 'event' : 'events'} ${wann}${wo}${was}:`, `${gross(wann)}${wo}: ${n} manifestaziuns${was}.`) + `\n` + evs.map(terminZeile).join('\n') + (r.evs.length > evs.length ? `\n[${L3('Alle anzeigen', 'Mostra tutti', 'Show all', 'Mostré dut')}](#/termine)` : '')
+      : L3(`Ich habe ${wann} keine passenden Termine gefunden. Schau auch in den [Kalender](#/termine).`, `Nessun evento trovato ${wann}.`, `No matching events ${wann}.`, `Ne n’á nia giaté ${wann}.`));
+  }
+  if (!teile.length) {
+    const k = ((S.d.inhalte || {}).kultur || []); const kul = k.find && k.find(x => q.split(' ').some(wd2 => wd2.length > 4 && norm(L(x.titel || x.name || '') + ' ' + L(x.text || '')).includes(wd2)));
+    if (kul) teile.push(`**${esc(L(kul.titel || kul.name || ''))}:** ${L(kul.text || '').slice(0, 400)} [${t('kultur')}](#/kultur)`);
+    const wi = await wikipedia(frage);
+    if (wi) { teile.push(`**${wi.titel}** – ${wi.text}`); quellen.push({url: wi.url, titel: 'Wikipedia: ' + wi.titel}); }
+    else if (!teile.length && !erlaubt('extern')) teile.push(L3('Für allgemeine Wissensfragen schaue ich in Wikipedia nach – dafür bitte unter Datenschutz-Einstellungen „Externe Inhalte“ erlauben.', 'Per domande generali cerco su Wikipedia: consenti i „contenuti esterni“.', 'For general questions I look things up on Wikipedia – please allow “external content”.', ''));
+  }
+  if (!teile.length) {
+    const treffer = r.evs.slice(0, 4); const o2 = orte.slice(0, 3); const n2 = r.news.slice(0, 3);
+    if (treffer.length || o2.length || n2.length) teile.push(L3('Das habe ich dazu in der App gefunden:', 'Ecco cosa ho trovato:', 'Here’s what I found:', 'Chësc é chël che i á giaté:') + '\n' + [...treffer.map(terminZeile), ...o2.map(p => `- [${L(p.t)}](#/ort/${p.id})`), ...n2.map(n => `- [${n.t}](${n.u}) (${n.src})`)].join('\n'));
+    else teile.push(L3('Dazu weiß ich leider nichts. Frag mich nach Terminen, Wetter, Schnee, Pässen, Hütten, Touren oder der Amtstafel – zum Beispiel „Konzerte am Wochenende“.', 'Purtroppo non lo so. Chiedimi di eventi, meteo, neve, passi, rifugi o escursioni.', 'Sorry, I don’t know that. Ask me about events, weather, snow, passes, huts or hikes.', 'Ne sá nia. Domanda de manifestaziuns, tëmp, nëi, jüs o ütes.'));
+  }
+  return {text: teile.join('\n\n'), quellen};
+}
+async function groqStream(frage, verlauf, on) {
+  const wi = wissensfrage(norm(frage)) ? await wikipedia(frage) : null;
+  const system = kiSystem(frage, 9000) + (wi ? `\n\nWIKIPEDIA (${wi.url}): ${wi.titel} – ${wi.text}` : '');
+  let letzterFehler = '';
+  for (const modell of GROQ_MODELLE) {
+    const body = {model: modell, stream: true, temperature: 0.4, max_tokens: 1200, messages: [{role: 'system', content: system}, ...verlauf]};
+    if (modell.startsWith('openai/')) body.reasoning_effort = 'low';
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', signal: S.kiAbbruch && S.kiAbbruch.signal,
+      headers: {'Authorization': 'Bearer ' + store.get('groqkey', ''), 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); letzterFehler = (j.error && j.error.message) || String(r.status);
+      if (r.status === 401) throw new Error(L3('Der Groq-Schlüssel ist ungültig.', 'Chiave Groq non valida.', 'The Groq key is invalid.'));
+      continue; }   // Limit erreicht oder Modell nicht verfügbar → nächstes Gratis-Modell
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) { const {done, value} = await rd.read(); if (done) break; buf += dec.decode(value, {stream: true}); let i;
+      while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line.startsWith('data:')) continue; const d = line.slice(5).trim(); if (d === '[DONE]') continue;
+        try { const c = ((JSON.parse(d).choices || [])[0] || {}).delta || {}; if (c.content) on(c.content); } catch (e) {} } }
+    return {quellen: wi ? [{url: wi.url, titel: 'Wikipedia: ' + wi.titel}] : [], modell};
+  }
+  throw new Error(letzterFehler || 'Groq');
 }
 async function chatFrage(frage) {
-  frage = (frage || '').trim(); if (!frage) return;
-  S.chat.push({role: 'user', content: frage}); renderChat(true);
-  let antwort;
-  const verlauf = S.chat.filter(m => !m.lokal).slice(-10).map(m => ({role: m.role, content: m.content}));
+  frage = (frage || '').trim(); if (!frage || S.kiLaeuft) return;
+  S.chat.push({role: 'user', content: frage});
+  const a = {role: 'assistant', content: '', quellen: [], status: L3('sucht …', 'cerca …', 'searching …', 'cëra …')}; S.chat.push(a);
+  S.kiLaeuft = true; S.kiAbbruch = new AbortController(); chatZeichnen();
+  let raf = 0; const neuZeichnen = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; chatLetzte(); }); };
   try {
-    if (!S.orte) await orteLaden();
-    const system = kiSystem(frage); const key = store.get('kikey', '');
-    if (S.d.ki && !STATISCH) {
-      const r = await fetch('api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages: verlauf, system})});
-      const j = await r.json(); if (!r.ok) throw new Error(j.fehler || r.status); antwort = j;
-    } else if (key) antwort = await kiDirekt(key, verlauf, system);
-    else antwort = lokaleAntwort(frage);
+    if (!S.orte) await orteLaden().catch(() => {});
+    if (groqAktiv()) {
+      a.status = L3('denkt nach …', 'sta pensando …', 'thinking …', 'pëia …'); chatLetzte();
+      const verlauf = S.chat.slice(0, -1).filter(m => m.content && !m.fehler).slice(-8).map(m => ({role: m.role, content: m.content}));
+      try { const r = await groqStream(frage, verlauf, t2 => { a.content += t2; a.status = ''; neuZeichnen(); }); a.quellen = r.quellen; a.modus = 'ki'; }
+      catch (e) { if (e.name === 'AbortError') throw e; const l = await lokalAntwort(frage); a.content = l.text; a.quellen = l.quellen; a.hinweis = L3('Die Gratis-KI war gerade nicht erreichbar – Antwort aus den App-Daten.', 'IA gratuita non raggiungibile – risposta dai dati dell’app.', 'Free AI unavailable – answer from app data.'); }
+    } else {
+      const l = await lokalAntwort(frage);
+      for (const w of l.text.match(/\S+\s*/g) || []) { a.content += w; a.status = ''; neuZeichnen(); await new Promise(r2 => setTimeout(r2, 8)); }
+      a.quellen = l.quellen;
+    }
   } catch (e) {
-    antwort = lokaleAntwort(frage); antwort.text = `⚠️ ${S.lang === 'it' ? 'IA non raggiungibile' : 'KI gerade nicht erreichbar'} (${esc(String(e.message || e).slice(0, 80))}).\n\n` + antwort.text;
+    if (e.name === 'AbortError') a.content = a.content || L3('Abgebrochen.', 'Interrotto.', 'Stopped.', 'Interot.');
+    else { a.fehler = true; a.content = (a.content ? a.content + '\n\n' : '') + '⚠ ' + (e.message || e); }
   }
-  S.chat.push({role: 'assistant', content: antwort.text, quellen: antwort.quellen, lokal: !!antwort.lokal});
-  S.chat = S.chat.slice(-30); store.set('chat', S.chat); renderChat();
+  a.status = ''; a.quellen = (a.quellen || []).slice(0, 6); S.kiLaeuft = false;
+  S.chat = S.chat.slice(-30); store.set('chat', S.chat); chatZeichnen();
 }
-function renderChat(denkt) {
-  const el = $('#chatlog'); if (!el) return;
-  const L3 = (de, it, en) => S.lang === 'it' ? it : S.lang === 'en' ? en : de;
-  el.innerHTML = (S.chat.length ? '' : `<div class="empty" style="padding:20px 0"><div class="big">🏔️💬</div>${L3('Frag mich alles übers Tal – Termine, Wetter, Touren, Hütten …', 'Chiedimi tutto sulla valle – eventi, meteo, escursioni …', 'Ask me anything about the valley – events, weather, hikes …')}</div>`) +
-    S.chat.map(m => `<div class="msg ${m.role}">${m.role === 'user' ? esc(m.content) : md(m.content)}${(m.quellen || []).length ? `<div class="qu">${m.quellen.map(q => `<a href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener">${esc(q.titel.slice(0, 50))}</a>`).join('')}</div>` : ''}${m.lokal ? `<div class="small mute" style="margin-top:6px">🔎 ${L3('Suche in der App', 'Ricerca nell’app', 'App search')}</div>` : ''}</div>`).join('') +
-    (denkt ? `<div class="msg assistant denkt"><span></span><span></span><span></span></div>` : '');
-  el.scrollTop = el.scrollHeight; window.scrollTo(0, document.body.scrollHeight);
+function chatNachricht(m) {
+  if (m.role === 'user') return `<div class="m-user">${esc(m.content)}</div>`;
+  return `<div class="m-ki ${m.fehler ? 'fehler' : ''}">${m.content ? md(m.content) : ''}${m.status ? `<div class="ki-status"><i></i>${esc(m.status)}</div>` : ''}${m.hinweis ? `<div class="small mute">${esc(m.hinweis)}</div>` : ''}
+    ${(m.quellen || []).length ? `<div class="ki-quellen">${m.quellen.map((q, i) => `<a href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener"><span>${i + 1}</span>${esc((q.titel || q.url).slice(0, 60))}</a>`).join('')}</div>` : ''}</div>`;
 }
-route(/^\/chat$/, () => {
-  const L3 = (de, it, en) => S.lang === 'it' ? it : S.lang === 'en' ? en : de;
-  const ki = (S.d.ki && !STATISCH) || store.get('kikey', '');
-  const vorschlaege = [L3('Was ist heute los?', 'Cosa c’è oggi?', 'What’s on today?'), L3('Konzerte am Wochenende', 'Concerti nel weekend', 'Concerts this weekend'), L3('Leichte Wanderung mit Kindern', 'Escursione facile con bambini', 'Easy hike with kids'), L3('Ist das Grödner Joch offen?', 'Il Passo Gardena è aperto?', 'Is the Gardena Pass open?'), L3('Wie wird das Wetter morgen?', 'Che tempo fa domani?', 'Weather tomorrow?'), L3('Hütte mit Rodelbahn', 'Rifugio con slittino', 'Hut with toboggan run')];
-  view(`<div class="row"><h2 class="sec">💬 ${L3('Frag Val Badia', 'Chiedi a Val Badia', 'Ask Val Badia')}</h2><span class="spacer"></span>${S.chat.length ? `<button class="btn klein" onclick="S.chat=[];store.set('chat',[]);renderChat()">🗑</button>` : ''}</div>
-    <p class="small mute" style="margin-top:-6px">${ki ? '🤖 ' + L3('KI mit Websuche', 'IA con ricerca web', 'AI with web search') : `🔎 ${L3('Einfache Suche – für KI-Antworten in den', 'Ricerca semplice – per l’IA vai alle', 'Simple search – for AI answers see')} <a href="#/einstellungen">${t('einstellungen')}</a>`}</p>
-    <div id="chatlog" class="chatlog"></div>
-    <div class="chips" style="margin-top:8px">${vorschlaege.map(v => `<button class="chip" onclick="chatFrage(this.textContent)">${esc(v)}</button>`).join('')}</div>
-    <form class="chatform" onsubmit="event.preventDefault();const i=this.q;chatFrage(i.value);i.value=''"><input class="inp" name="q" autocomplete="off" placeholder="${esc(L3('Frage eingeben …', 'Scrivi una domanda …', 'Type a question …'))}"><button class="btn prim" type="submit">➤</button></form>`);
-  renderChat();
-}, 'mehr');
-function kiSchluesselSpeichern() { const v = ($('#kikey') || {}).value || ''; store.set('kikey', v.trim()); toast(v.trim() ? '🤖 ✓' : '🗑 ✓'); router(); }
+function chatLetzte() { const el = $('#ki-verlauf'); if (!el || !el.lastElementChild || !S.chat.length) return chatZeichnen(); el.lastElementChild.outerHTML = chatNachricht(S.chat[S.chat.length - 1]); el.scrollTop = el.scrollHeight; }
+function chatZeichnen() {
+  const p = $('#ki-panel'); if (!p) return;
+  const vor = [L3('Was ist heute los?', 'Cosa c’è oggi?', 'What’s on today?', 'Ci é pa incö?'), L3('Konzerte am Wochenende', 'Concerti nel weekend', 'Concerts this weekend', 'Conzerc al fin dl’edema'),
+    L3('Wie viel Neuschnee gab es?', 'Quanta neve fresca è caduta?', 'How much new snow?', 'Tan de nëi nöia?'), L3('Sind die Pässe offen?', 'I passi sono aperti?', 'Are the passes open?', 'É i jüs davert?'),
+    L3('Leichte Wanderung mit Kindern', 'Escursione facile con bambini', 'Easy hike with kids', 'Gita sëmpla cun i mituns'), L3('Neue Baugenehmigungen', 'Nuovi permessi di costruire', 'New building permits', 'Permisc nus de fabrica')];
+  const modus = groqAktiv() ? L3('Gratis-KI (Groq) · App-Daten', 'IA gratuita (Groq) · dati app', 'Free AI (Groq) · app data', 'IA de bant (Groq)') : L3('gratis · App-Daten & Wikipedia', 'gratis · dati app e Wikipedia', 'free · app data & Wikipedia', 'de bant · dac dl’app');
+  const kopf = `<header class="ki-kopf"><div><b>${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}</b><span>${modus}</span></div>
+    ${S.chat.length ? `<button class="ki-ic" title="${L3('Neuer Chat', 'Nuova chat', 'New chat')}" onclick="if(!S.kiLaeuft){S.chat=[];store.set('chat',[]);chatZeichnen()}">${ico('plus')}</button>` : ''}
+    <button class="ki-ic" title="${L3('Einstellungen', 'Impostazioni', 'Settings')}" onclick="S.kiSetup=!S.kiSetup;chatZeichnen()">${ico('zahnrad')}</button>
+    <button class="ki-ic" title="${L3('Schließen', 'Chiudi', 'Close')}" onclick="chatSchliessen()">${ico('plus', 'x45')}</button></header>`;
+  if (S.kiSetup) {
+    const k = store.get('groqkey', '');
+    p.innerHTML = kopf + `<div class="ki-setup"><h3>${L3('So arbeitet der Assistent', 'Come funziona', 'How it works', 'Co che al lëura')}</h3>
+      <p>${L3('Er ist komplett gratis. Er antwortet aus allen Daten der App und schaut bei Wissensfragen in Wikipedia nach – ohne Konto, ohne Kosten.', 'È completamente gratuito: risponde dai dati dell’app e da Wikipedia.', 'It is completely free: it answers from the app’s data and Wikipedia.')}</p>
+      <h3 style="margin-top:20px">${L3('Optional: freie Formulierung mit Gratis-KI', 'Opzionale: IA gratuita', 'Optional: free AI', 'Opzional: IA de bant')}</h3>
+      <p>${L3('Mit einem kostenlosen Schlüssel von Groq formuliert eine KI die Antworten frei. Kostenlos, ohne Kreditkarte, mit Tageslimit (rund 1.000 Fragen).', 'Con una chiave gratuita di Groq le risposte sono formulate da un’IA. Gratis, senza carta di credito.', 'With a free Groq key an AI writes the answers. Free, no credit card, daily limit.')}</p>
+      <ol><li>${L3('Auf', 'Su', 'On')} <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a> ${L3('kostenlos anmelden (E-Mail oder Google)', 'registrati gratis', 'sign up for free')}</li><li>${L3('„Create API Key“ – Schlüssel kopieren', '„Create API Key“ – copia la chiave', '“Create API Key” – copy it')}</li><li>${L3('Hier einfügen', 'Incollala qui', 'Paste it here')}</li></ol>
+      <input class="inp" id="groq-key" type="password" autocomplete="off" placeholder="gsk_…" value="${esc(k)}">
+      <p class="hinweis">${L3('Dann werden deine Fragen und ein Auszug der App-Daten an Groq (USA) gesendet. Der Schlüssel bleibt nur auf diesem Gerät.', 'Le domande e un estratto dei dati vengono inviati a Groq (USA). La chiave resta sul dispositivo.', 'Your questions and an excerpt of app data are then sent to Groq (USA). The key stays on this device.')}</p>
+      <div class="row"><button class="btn prim" onclick="const v=$('#groq-key').value.trim();store.set('groqkey',v);if(v)zustimmungSetzen(Object.assign({},zust()||{},{ki:true}));S.kiSetup=false;chatOeffnen()">${L3('Speichern', 'Salva', 'Save', 'Salvé')}</button>
+        ${k ? `<button class="btn" onclick="store.set('groqkey','');S.kiSetup=false;chatZeichnen()">${L3('KI ausschalten', 'Disattiva IA', 'Turn off AI', 'Destodé IA')}</button>` : ''}
+        <button class="btn" onclick="S.kiSetup=false;chatZeichnen()">${L3('Zurück', 'Indietro', 'Back', 'Indô')}</button></div></div>`;
+    return;
+  }
+  p.innerHTML = kopf + `<div class="ki-verlauf" id="ki-verlauf">${S.chat.length ? S.chat.map(chatNachricht).join('') :
+    `<div class="ki-leer"><div class="ki-logo">${ico('concierge')}</div><h3>${L3('Was möchtest du übers Tal wissen?', 'Cosa vuoi sapere sulla valle?', 'What would you like to know?', 'Ci ôste pa savëi dla val?')}</h3><p>${L3('Ich kenne Termine, Wetter, Schnee, Lawinen, Pässe, Lifte, Hütten, Touren und die Amtstafeln – komplett gratis.', 'Conosco eventi, meteo, neve, passi, rifugi, escursioni e albi – gratis.', 'I know events, weather, snow, passes, huts, hikes and notice boards – for free.', 'Sá manifestaziuns, tëmp, nëi, jüs, ütes y gites – de bant.')}</p>
+      <div class="ki-vorschlaege">${vor.map(v => `<button onclick="chatFrage(this.textContent)">${esc(v)}</button>`).join('')}</div></div>`}</div>
+    <form class="ki-eingabe" onsubmit="event.preventDefault();const t=this.q;const v=t.value;t.value='';t.style.height='';chatFrage(v)">
+      <textarea name="q" rows="1" placeholder="${esc(L3('Frag etwas …', 'Chiedi qualcosa …', 'Ask anything …', 'Domanda valch …'))}" oninput="this.style.height='';this.style.height=Math.min(this.scrollHeight,140)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}"></textarea>
+      ${S.kiLaeuft ? `<button type="button" class="ki-senden stop" title="Stop" onclick="S.kiAbbruch&&S.kiAbbruch.abort()"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg></button>`
+        : `<button class="ki-senden" title="${L3('Senden', 'Invia', 'Send')}"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`}</form>
+    <p class="ki-fuss">${L3('Antworten können unvollständig sein. Bei Lawinen und Touren gilt der offizielle Bericht.', 'Le risposte possono essere incomplete.', 'Answers may be incomplete.', 'Les respostes po ester incompletes.')}</p>`;
+  const v = $('#ki-verlauf'); if (v) v.scrollTop = v.scrollHeight;
+}
+function chatOeffnen(frage) {
+  let p = $('#ki-panel');
+  if (!p) { p = document.createElement('aside'); p.id = 'ki-panel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Assistent'); document.body.appendChild(p);
+    const bg = document.createElement('div'); bg.id = 'ki-bg'; bg.onclick = chatSchliessen; document.body.appendChild(bg); }
+  chatZeichnen(); document.documentElement.classList.add('ki-offen');
+  setTimeout(() => { const t2 = p.querySelector('textarea, #groq-key'); if (t2 && matchMedia('(pointer:fine)').matches) t2.focus(); }, 250);
+  if (frage) chatFrage(frage);
+}
+function chatSchliessen() { document.documentElement.classList.remove('ki-offen'); }
+route(/^\/chat$/, () => { history.replaceState(null, '', '#/'); router(); chatOeffnen(); }, 'events');
 
 /* ================================================================== DESIGN 🎨 */
 const DESIGNS = [
@@ -1246,10 +1746,10 @@ function designAktiv() {
   return t;
 }
 function designAnwenden() {
-  const t = designAktiv(), u = store.get('ui', 'system'), stil = store.get('stil', 'lum');
+  const t = designAktiv(), u = store.get('ui', 'system'), stil = store.get('stil', 'modern');
   const dunkel = stil === 'neon' || u === 'dunkel' || (u === 'system' && ((t === 'nacht' && store.get('hero', 'lacrusc') === 'illu') || matchMedia('(prefers-color-scheme: dark)').matches));
   document.documentElement.dataset.theme = t; document.documentElement.dataset.ui = dunkel ? 'dark' : 'light'; document.documentElement.dataset.stil = stil;
-  heroFoto();
+  schriftLaden(stil); heroFoto();
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--sky2').trim() || '#1b2340';
 }
 function designVorschau(d) {
@@ -1264,6 +1764,8 @@ const FOTOS = [
 ];
 const fotoUrl = (f, w) => WM + f.d + '/' + w + 'px-' + f.d.split('/').pop();
 const STILE = [
+  {k: 'modern', n: {ld: 'Modern', de: 'Modern', it: 'Moderno', en: 'Modern'}, s: {ld: 'Cartes granes, nër y blanch', de: 'große Bildkarten, Schwarz-Weiß', it: 'grandi schede, bianco e nero', en: 'big photo cards, black & white'}, c: ['#F2F2F4', '#ffffff', '#1C1C1E', '#1C1C1E', '#1C1C1E'], r: 26},
+  {k: 'klar', n: {ld: 'Cler', de: 'Klar', it: 'Chiaro', en: 'Clear'}, s: {ld: 'Sëmpl y chît', de: 'schlicht & ruhig', it: 'sobrio e calmo', en: 'simple & calm'}, c: ['#F5F6F8', '#ffffff', '#24527A', '#24527A', '#15181D'], r: 12},
   {k: 'lum', n: {ld: 'Lüm', de: 'Lüm', it: 'Lüm', en: 'Lüm'}, s: {ld: 'Modern y fin', de: 'modern & fein', it: 'moderno e delicato', en: 'modern & delicate'}, c: ['#F4F4F7', '#ffffff', '#E9C6C4', '#C9D6E6', '#2E3140'], r: 20},
   {k: 'segn', n: {ld: 'Sëgn', de: 'Sëgn', it: 'Sëgn', en: 'Sëgn'}, s: {ld: 'Tabelles dl troi', de: 'Wegweiser & Zirbe', it: 'segnavia e cirmolo', en: 'trail signs & pine'}, c: ['#E8ECEA', '#ffffff', '#C8102E', '#C8102E', '#16302A'], r: 3},
   {k: 'dolomiti', n: {ld: 'Dolomites', de: 'Dolomiten', it: 'Dolomiti', en: 'Dolomites'}, s: {ld: 'L classich', de: 'der Klassiker', it: 'il classico', en: 'the classic'}, c: ['#f5f0e8', '#ffffff', '#e2768a', '#f29a7b', '#1d2333'], r: 14},
@@ -1274,6 +1776,8 @@ const STILE = [
   {k: 'glatsch', n: {ld: 'Dlacia', de: 'Gletscher', it: 'Ghiacciaio', en: 'Glacier'}, s: {ld: 'Vere y lüm', de: 'Glas & Licht', it: 'vetro e luce', en: 'glass & light'}, c: ['#e6f0f8', 'rgba(255,255,255,.7)', '#2b7de9', '#36c5d8', '#0f2a44'], r: 22},
 ];
 const VORSCHLAEGE = [
+  {k: 'modern', n: {ld: 'Modern', de: 'Modern', it: 'Moderno', en: 'Modern'}, s: {ld: 'L design nü', de: 'das neue Standard-Design', it: 'il nuovo design', en: 'the new default'}, stil: 'modern', hero: 'lacrusc', ui: 'system'},
+  {k: 'klar', n: {ld: 'Cler', de: 'Klar', it: 'Chiaro', en: 'Clear'}, s: {ld: 'Sëmpl y chît', de: 'schlicht & ruhig', it: 'sobrio e calmo', en: 'simple & calm'}, stil: 'klar', hero: 'lacrusc', ui: 'system'},
   {k: 'lum', n: {ld: 'Lüm', de: 'Lüm', it: 'Lüm', en: 'Lüm'}, s: {ld: 'Modern, colurs fines', de: 'modern, feine Farben', it: 'moderno, colori tenui', en: 'modern, soft colours'}, stil: 'lum', hero: 'lacrusc', ui: 'system'},
   {k: 'segn', n: {ld: 'Sëgn', de: 'Sëgn', it: 'Sëgn', en: 'Sëgn'}, s: {ld: 'Tabelles dl troi', de: 'Wegweiser & Zirbe', it: 'segnavia e cirmolo', en: 'trail signs & pine'}, stil: 'segn', hero: 'lacrusc', ui: 'system'},
   {k: 'postkarte', n: {ld: 'Cartolina', de: 'Postkarte', it: 'Cartolina', en: 'Postcard'}, s: {ld: 'Foto La Crusc', de: 'Foto La Crusc, warm', it: 'foto La Crusc', en: 'La Crusc photo'}, stil: 'dolomiti', hero: 'lacrusc', ui: 'hell'},
@@ -1284,8 +1788,21 @@ const VORSCHLAEGE = [
   {k: 'dlacia', n: {ld: 'Dlacia', de: 'Eiskristall', it: 'Cristallo', en: 'Ice crystal'}, s: {ld: 'Invern de vere', de: 'Winter in Glas', it: 'inverno di vetro', en: 'winter in glass'}, stil: 'glatsch', hero: 'invern', ui: 'hell'},
   {k: 'stersc', n: {ld: 'Nöt de stëres', de: 'Sternennacht', it: 'Notte stellata', en: 'Starry night'}, s: {ld: 'Illustraziun', de: 'Illustration, dunkel', it: 'illustrazione, scuro', en: 'illustration, dark'}, stil: 'dolomiti', hero: 'illu', himmel: 'nacht', ui: 'dunkel'},
 ];
+const STIL_SCHRIFT = {segn: 'Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800', lum: 'Outfit:wght@200;300;400;500;600',
+  dolomiti: 'Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Inter:wght@400;500;600;700', ladin: 'Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Inter:wght@400;500;600;700',
+  laric: 'Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Inter:wght@400;500;600;700', glatsch: 'Inter:wght@400;500;600;700', neon: 'Inter:wght@400;500;600;700', minimal: 'Inter:wght@400;500;600;700'};
+function schriftLaden(stil) {
+  // Nur wer bewusst einen der älteren Stile wählt, lädt dessen Schrift von Google Fonts; der Standard nutzt die Systemschrift.
+  const f = erlaubt('extern') ? STIL_SCHRIFT[stil] : ''; let l = document.getElementById('stil-schrift');
+  if (!f) { if (l) l.remove(); return; }
+  const href = `https://fonts.googleapis.com/css2?family=${f}&display=swap`;
+  if (!l) { l = document.createElement('link'); l.id = 'stil-schrift'; l.rel = 'stylesheet'; document.head.appendChild(l); }
+  if (l.href !== href) l.href = href;
+}
+const FOTO_FILTER = new Set(['neon', 'laric', 'glatsch', 'lum']);
 function heroFoto() {
-  const h = store.get('hero', 'lacrusc'), el = $('#hero-foto'), cr = $('#foto-credit'); if (!el) return;
+  let h = store.get('hero', 'lacrusc'); const el = $('#hero-foto'), cr = $('#foto-credit'); if (!el) return;
+  if (h !== 'eigen' && h !== 'illu' && !fotoErlaubt()) h = 'illu';
   document.documentElement.dataset.hero = h === 'illu' ? 'illu' : 'foto';
   if (h === 'illu') { el.style.backgroundImage = ''; return; }
   if (h === 'eigen') {
@@ -1297,10 +1814,10 @@ function heroFoto() {
   const f = FOTOS.find(x => x.k === h) || FOTOS[0];
   const w = (window.innerWidth * (window.devicePixelRatio || 1)) > 1100 ? 1920 : 960;
   el.style.backgroundImage = `url("${fotoUrl(f, w)}")`; el.style.backgroundPosition = f.pos;
-  if (cr) { cr.textContent = `📷 ${f.by} · ${f.lic}`; cr.href = f.page; }
+  if (cr) { cr.textContent = `${L3('Foto', 'Foto', 'Photo', 'Foto')}: ${f.by}, ${f.lic}${FOTO_FILTER.has(store.get('stil', 'modern')) ? ' (' + L3('farblich bearbeitet', 'colori modificati', 'colours edited', 'colurs mudades') + ')' : ''}`; cr.href = f.page; }
 }
 function vorschlagAktiv() {
-  const st = store.get('stil', 'lum'), h = store.get('hero', 'lacrusc');
+  const st = store.get('stil', 'modern'), h = store.get('hero', 'lacrusc');
   return (VORSCHLAEGE.find(v => v.stil === st && v.hero === h && (!v.himmel || v.himmel === store.get('design', 'auto'))) || {}).k;
 }
 function vorschlagSetzen(k) {
@@ -1327,7 +1844,7 @@ function eigenesFoto(inp) {
   img.src = URL.createObjectURL(file);
 }
 function designWahl() {
-  const cur = store.get('design', 'auto'), ui = store.get('ui', 'system'), stil = store.get('stil', 'lum'), hero = store.get('hero', 'lacrusc'), vk = vorschlagAktiv();
+  const cur = store.get('design', 'auto'), ui = store.get('ui', 'system'), stil = store.get('stil', 'modern'), hero = store.get('hero', 'lacrusc'), vk = vorschlagAktiv();
   const uiL = {system: {ld: 'Sistem', de: 'System', it: 'Sistema', en: 'System'}, hell: {ld: 'Cler', de: 'Hell', it: 'Chiaro', en: 'Light'}, dunkel: {ld: 'Scür', de: 'Dunkel', it: 'Scuro', en: 'Dark'}};
   let eigen = ''; try { eigen = localStorage.getItem('vb_eigenfoto') || ''; } catch (e) {}
   const h3 = (de, it, en, ld) => `<h3 style="margin:18px 0 2px">${L3(de, it, en, ld)}</h3>`;
@@ -1369,11 +1886,16 @@ window.addEventListener('offline', () => $('#offline-bar').hidden = false);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) history.back(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) lokaleErinnerungen(); });
 (async function start() {
+  if (VORSCHAU && store.get('hero', null) == null) store.set('hero', 'illu');
   designAnwenden(); heroDeko(); i18nStatic();
-  const fab = document.createElement('a'); fab.href = '#/chat'; fab.className = 'chat-fab'; fab.setAttribute('aria-label', 'Chat'); fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8 8 0 0 1-11.6 7.1L3.5 20.5l1.4-4.6A8 8 0 1 1 20.5 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6"/></svg>'; document.body.appendChild(fab);
-  const fabZeigen = () => { fab.hidden = location.hash === '#/chat'; }; fabZeigen(); window.addEventListener('hashchange', fabZeigen);
+  const dock = document.createElement('nav'); dock.className = 'dock'; dock.setAttribute('aria-label', L3('Navigation', 'Navigazione', 'Navigation', 'Navigaziun'));
+  dock.innerHTML = `<a href="#/" data-tab="home" aria-label="Home">${ico('huette')}<span>Home</span></a>
+    <button type="button" class="dock-ki" onclick="chatOeffnen()" aria-label="${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}">${ico('concierge')}<span>${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}</span></button>
+    <button type="button" onclick="menueOeffnen()" aria-label="${L3('Menü', 'Menu', 'Menu', 'Menü')}">${ico('regler')}<span>${L3('Menü', 'Menu', 'Menu', 'Menü')}</span></button>`;
+  document.body.appendChild(dock);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   await laden(); i18nStatic(); await router(); lokaleErinnerungen();
+  if (!zust() && !VORSCHAU_OHNE_DIALOG) zustimmungZeigen();
   setInterval(lokaleErinnerungen, 60000);
   setInterval(() => laden().then(() => { if (/^#\/?$|^#\/info|^#\/news/.test(location.hash || '#/')) router(); }), 15 * 60000);
 })();

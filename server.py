@@ -170,6 +170,47 @@ def push_an_alle(titel, text, gemeinde="", url="/#/info"):
     return n
 
 
+def push_gezielt(art, text_fuer):
+    """Sendet an alle Abos, die 'art' (meintag/paesse) eingeschaltet haben; text_fuer(sprache) -> [(titel, text)]."""
+    if not PUSH["ok"]:
+        return 0
+    with LOCK:
+        c = community()
+        alive, n = [], 0
+        for a in c["abos"]:
+            if not a.get(art, True):
+                alive.append(a)
+                continue
+            ok = True
+            for titel, text in text_fuer(a.get("sprache", "de")):
+                r = push_send(a["sub"], {"title": titel, "body": text[:240], "url": "/#/info" if art == "paesse" else "/#/"})
+                if r is None:
+                    ok = False
+                    break
+                n += 1 if r else 0
+            if ok:
+                alive.append(a)
+        c["abos"] = alive
+        save_community(c)
+    return n
+
+
+def paesse_pruefen():
+    alt = (S.load_json(dpath("sammlung.json"), {}) or {}).get("paesse")
+    lauf(teile=("paesse",))
+    neu = (S.load_json(dpath("sammlung.json"), {}) or {}).get("paesse")
+    if alt and neu:
+        n = push_gezielt("paesse", lambda l: S.paesse_aenderungen(alt, neu, l))
+        if n:
+            S.log(f"   🚧 Pässe-Warnung an {n} Geräte")
+
+
+def mein_tag_senden():
+    st = S.load_json(dpath("sammlung.json"), {})
+    n = push_gezielt("meintag", lambda l: [S.mein_tag(st, l)])
+    S.log(f"   ☀️ „Mein Tag“ an {n} Geräte")
+
+
 def erinnerungen_senden():
     if not PUSH["ok"]:
         return
@@ -281,7 +322,7 @@ def baue_daten():
         "news": [{"t": n["title"], "u": n["url"], "src": n.get("source", ""), "d": n.get("date") or "",
                   "sn": n.get("snippet", ""), "img": n.get("image", ""), "l": n.get("lang", "")} for n in news],
         "wetter": st.get("wetter") or {}, "lawinen": st.get("lawinen") or {}, "paesse": st.get("paesse") or {},
-        "schnee": st.get("schnee") or {},
+        "schnee": st.get("schnee") or {}, "gemeindeseiten": st.get("gemeinden") or {},
         "webcams": st.get("webcams") or [], "laden": st.get("laden") or [], "notdienst": st.get("notdienst") or {},
         "inhalte": inh, "mitteilungen": sorted(mitteilungen, key=lambda m: m.get("am", ""), reverse=True),
         "brett": [oeffentlich(e) for e in frei if e["typ"] == "brett"],
@@ -293,7 +334,6 @@ def baue_daten():
         "quellensuche": st.get("letzte_quellensuche", ""),
         "push": PUSH["public"] if PUSH["ok"] else "",
         "bus_halte": CFG.get("bus_haltestellen", []),
-        "ki": bool(((CFG.get("ki") or {}).get("api_key") or os.environ.get("ANTHROPIC_API_KEY") or "").strip()),
     }
     # Wetter/News liegen evtl. als [daten, stats] vor (aus sammle())
     for k in ("wetter",):
@@ -396,6 +436,8 @@ def einreichen(body, ip):
         return 400, {"fehler": "Unbekannter Typ"}
     if body.get("website"):  # Honigtopf gegen Spam-Bots
         return 200, {"ok": True}
+    if not body.get("datenschutz"):
+        return 400, {"fehler": "Bitte der Datenschutzerklärung zustimmen."}
     now = time.time()
     RATE[ip] = [t for t in RATE.get(ip, []) if t > now - 86400] + [now]
     if len(RATE[ip]) > 15:
@@ -430,46 +472,6 @@ def einreichen(body, ip):
 # --------------------------------------------------------------------------
 # KI-Assistent (Claude von Anthropic) – Schlüssel bleibt auf dem Server
 # --------------------------------------------------------------------------
-
-KI_RATE = {}
-
-
-def ki_anfrage(body, key, modell, websuche=True):
-    """Ruft die Anthropic Messages API auf. Gibt (text, quellen) zurück."""
-    msgs = [{"role": m.get("role"), "content": str(m.get("content", ""))[:4000]}
-            for m in (body.get("messages") or [])[-12:] if m.get("role") in ("user", "assistant")]
-    if not msgs or msgs[-1]["role"] != "user":
-        raise ValueError("Keine Frage")
-    system = str(body.get("system", ""))[:30000]
-
-    def call(with_tools):
-        req = {"model": modell, "max_tokens": 1400, "system": system, "messages": msgs}
-        if with_tools:
-            req["tools"] = [{"type": "web_search_20250305", "name": "web_search", "max_uses": 4,
-                             "user_location": {"type": "approximate", "city": "Corvara", "region": "Südtirol",
-                                               "country": "IT", "timezone": "Europe/Rome"}}]
-        r = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(req).encode(),
-                                   headers={"x-api-key": key, "anthropic-version": "2023-06-01",
-                                            "content-type": "application/json"})
-        with urllib.request.urlopen(r, timeout=120) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-
-    try:
-        res = call(websuche)
-    except urllib.error.HTTPError as ex:
-        if websuche and ex.code == 400:   # Websuche nicht verfügbar -> ohne Werkzeug erneut
-            res = call(False)
-        else:
-            raise RuntimeError(f"KI-Fehler {ex.code}: {ex.read().decode('utf-8', 'replace')[:300]}")
-    text, quellen = [], []
-    for b in res.get("content") or []:
-        if b.get("type") == "text":
-            text.append(b.get("text", ""))
-            for c in b.get("citations") or []:
-                if c.get("url") and c["url"] not in [q["url"] for q in quellen]:
-                    quellen.append({"url": c["url"], "titel": c.get("title") or c["url"]})
-    return "".join(text).strip(), quellen[:8]
-
 
 # --------------------------------------------------------------------------
 # HTTP
@@ -609,21 +611,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if p == "/api/einreichen":
                 code, res = einreichen(b, self.ip())
                 return self.send(code, res)
-            if p == "/api/chat":
-                ki = CFG.get("ki") or {}
-                key = (ki.get("api_key") or os.environ.get("ANTHROPIC_API_KEY") or "").strip()
-                if not key:
-                    return self.send(503, {"fehler": "kein_schluessel"})
-                ip = self.ip(); now = time.time()
-                KI_RATE[ip] = [t for t in KI_RATE.get(ip, []) if t > now - 3600] + [now]
-                if len(KI_RATE[ip]) > int(ki.get("fragen_pro_stunde", 30)):
-                    return self.send(429, {"fehler": "Zu viele Fragen – bitte später wieder."})
-                try:
-                    text, quellen = ki_anfrage(b, key, ki.get("modell", "claude-sonnet-5-5"), bool(ki.get("websuche", True)))
-                    return self.send(200, {"text": text, "quellen": quellen})
-                except Exception as ex:
-                    S.log(f"! KI: {ex}")
-                    return self.send(502, {"fehler": str(ex)[:300]})
             if p == "/api/push/abo":
                 if not PUSH["ok"] or not isinstance(b.get("sub"), dict):
                     return self.send(400, {"fehler": "Push nicht verfügbar"})
@@ -632,6 +619,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     ep = b["sub"].get("endpoint")
                     c["abos"] = [a for a in c["abos"] if a["sub"].get("endpoint") != ep]
                     c["abos"].append({"sub": b["sub"], "gemeinden": b.get("gemeinden") or [],
+                                      "sprache": str(b.get("sprache") or "de")[:2],
+                                      "meintag": bool(b.get("meintag", True)), "paesse": bool(b.get("paesse", True)),
                                       "am": dt.datetime.now().isoformat(timespec="minutes")})
                     save_community(c)
                 return self.send(200, {"ok": True})
@@ -755,6 +744,8 @@ def zeitplan():
     zeit = st.get("zeit", {})
     last_full = S.parse_iso(zeit.get("events")) if zeit.get("events") else None
     last_quick = S.parse_iso(zeit.get("news")) if zeit.get("news") else None
+    last_paesse = dt.datetime.now()
+    meintag_am = None
     while True:
         cfg = S.load_config()
         hh, mm = (int(x) for x in str(cfg["dienst"].get("sammeln_um", "05:30")).split(":"))
@@ -766,8 +757,18 @@ def zeitplan():
                 lauf(suche=bool(cfg["dienst"].get("quellensuche", True)))
                 last_full = last_quick = dt.datetime.now()
             elif last_quick is None or now - last_quick >= every:
-                lauf(teile=("news", "wetter", "lawinen", "schnee", "paesse", "notdienst"))
+                lauf(teile=("news", "gemeinden", "wetter", "lawinen", "schnee", "paesse", "notdienst"))
                 last_quick = dt.datetime.now()
+            if PUSH["ok"]:
+                mh, mm2 = (int(x) for x in str(cfg["dienst"].get("mein_tag_um", "06:45")).split(":"))
+                faellig = now.replace(hour=mh, minute=mm2, second=0, microsecond=0)
+                if meintag_am != now.date() and faellig <= now < faellig + dt.timedelta(hours=2):
+                    lauf(teile=("wetter", "schnee", "lawinen", "paesse"))
+                    mein_tag_senden()
+                    meintag_am = now.date()
+                elif now - last_paesse >= dt.timedelta(minutes=int(cfg["dienst"].get("paesse_alle_minuten", 30))) and 5 <= now.hour < 23:
+                    paesse_pruefen()
+                    last_paesse = dt.datetime.now()
             erinnerungen_senden()
         except Exception as ex:
             S.log(f"! Zeitplan: {ex}")

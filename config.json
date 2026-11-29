@@ -93,11 +93,5 @@
     "Zwischenwasser",
     "St. Vigil in Enneberg"
   ],
-  "_ki_hilfe": "KI-Assistent: API-Schluessel von https://console.anthropic.com (Kosten nach Verbrauch, ein paar Cent je Frage). Der Schluessel bleibt auf dem Server. Leer lassen = nur einfache Suche ohne KI.",
-  "ki": {
-    "api_key": "",
-    "modell": "claude-sonnet-5-5",
-    "websuche": true,
-    "fragen_pro_stunde": 30
-  }
+  "_ki_hilfe": "KI-Assistent: API-Schluessel von https://console.anthropic.com (Kosten nach Verbrauch, ein paar Cent je Frage). Der Schluessel bleibt auf dem Server. Leer lassen = nur einfache Suche ohne KI."
 }

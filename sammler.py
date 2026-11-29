@@ -37,6 +37,9 @@ VERSION = "2.0"
 
 DEFAULT_CONFIG = {
     "tage_voraus": 90,
+    # Sicherer Modus: von fremden Webseiten nur Eckdaten (Titel, Datum, Ort) + Link,
+    # Texte und Bilder nur aus offen lizenzierten Daten (Open Data Hub mit CC0/CC-BY)
+    "sicherer_modus": True,
     "sprachen": ["de", "it", "en", "ld"],
     "ausgabe_ordner": "ausgabe",
     "gemeinden": {
@@ -72,6 +75,8 @@ DEFAULT_CONFIG = {
     },
     "dienst": {
         "sammeln_um": "05:30",
+        "mein_tag_um": "06:45",          # Morgenbericht als Push (wenn eingeschaltet)
+        "paesse_alle_minuten": 30,       # Pässe prüfen und bei Sperre/Öffnung warnen
         "news_wetter_alle_stunden": 3,
         "quellensuche": True,
         "port": 8765,
@@ -86,6 +91,12 @@ DEFAULT_CONFIG = {
     },
     "bus_haltestellen": ["Corvara", "Kolfuschg", "Stern", "St. Kassian", "Pedratsches", "Abtei",
                          "Wengen", "St. Martin in Thurn", "Pikolein", "Zwischenwasser", "St. Vigil in Enneberg"],
+    # Gemeinde-Webseiten (gleiche Plattform wie die App Gem2Go Südtirol): Amtstafel + Neuigkeiten
+    "gemeinde_seiten": [["Badia", "Abtei", "www.gemeinde.abtei.bz.it"],
+                        ["Corvara", "Corvara", "www.gemeinde.corvara.bz.it"],
+                        ["La Val", "Wengen", "www.gemeinde.wengen.bz.it"],
+                        ["San Martin de Tor", "St. Martin in Thurn", "www.gemeinde.stmartininthurn.bz.it"],
+                        ["Mareo", "Enneberg", "www.gemeinde.enneberg.bz.it"]],
     "lawinen_regionen": ["gadertal", "fanes", "puez", "enneberg", "grödner dolomiten", "pragser dolomiten"],
     # Wetterstationen des Landes Südtirol (Code, Name, Höhe); SF = Schneemessfeld
     "schnee_stationen": [["61690SF", "Piz La Ila", 2050], ["62270SF", "Lungiarü – Kreuzkofeljoch", 2297],
@@ -285,6 +296,26 @@ def dorf_farbe(village):
         if k in v:
             return c
     return "#6b7a8f"
+
+
+OFFENE_LIZENZEN = ("cc0", "cc-by", "cc by", "cc-by-sa", "cc by-sa", "public domain", "pd")
+
+
+def lizenz_offen(info):
+    """True, wenn ein LicenseInfo-/Bild-Eintrag eine offene Lizenz trägt."""
+    if not isinstance(info, dict):
+        return False
+    if info.get("ClosedData") is True:
+        return False
+    lz = str(info.get("License") or "").strip().lower()
+    return any(lz.startswith(x) for x in OFFENE_LIZENZEN)
+
+
+def odh_bild(gal):
+    for g in gal or []:
+        if isinstance(g, dict) and g.get("ImageUrl") and lizenz_offen(g):
+            return g["ImageUrl"]
+    return ""
 
 
 def make_event(title, start, source, end=None, all_day=False, place="", village="",
@@ -507,8 +538,8 @@ def odh_items_to_events(items, langs, start_limit, end_limit):
                 if url:
                     break
         url = url or contact.get("Url") or ""
-        gal = it.get("ImageGallery") or []
-        img = gal[0].get("ImageUrl", "") if gal and isinstance(gal[0], dict) else ""
+        offen = lizenz_offen(it.get("LicenseInfo") or {"License": "CC0"})
+        img = odh_bild(it.get("ImageGallery"))
         occ = []
         for d in it.get("EventDate") or []:
             day_from = parse_iso(d.get("From"))
@@ -543,6 +574,8 @@ def odh_items_to_events(items, langs, start_limit, end_limit):
                             image=img)
             tl = {l: (details.get(l) or {}).get("Title") for l in ("de", "it", "en", "ld")}
             ev["tl"] = {l: v.strip() for l, v in tl.items() if v and v.strip()}
+            if offen:
+                ev["desc_offen"], ev["bild_offen"] = desc, img
             events.append(ev)
     return events
 
@@ -980,6 +1013,8 @@ def collect_news(cfg, discovered):
             continue
         if it.get("date") and it["date"] < limit:
             continue
+        if SICHER:   # Schlagzeile + Quelle + Link, keine fremden Texte/Bilder
+            it["snippet"], it["image"] = "", ""
         k = norm_key(it["title"])[:70]
         if k not in uniq or (not uniq[k].get("snippet") and it.get("snippet")):
             uniq[k] = it
@@ -1314,7 +1349,8 @@ def dedupe(events):
             for src in ev["sources"]:
                 if src not in hit["sources"]:
                     hit["sources"].append(src)
-            for f in ("description", "url", "place", "village", "image", "organizer", "end", "category"):
+            for f in ("description", "url", "place", "village", "image", "organizer", "end", "category",
+                      "desc_offen", "bild_offen"):
                 if not hit.get(f) and ev.get(f):
                     hit[f] = ev[f]
             if ev.get("tl"):
@@ -1521,7 +1557,7 @@ def poi_aus_odh(it, langs):
     loc = it.get("LocationInfo") or {}
     dorf = pick_lang(((loc.get("DistrictInfo") or {}).get("Name")) or {}, langs) or \
         pick_lang(((loc.get("MunicipalityInfo") or {}).get("Name")) or {}, langs) or ""
-    gal = it.get("ImageGallery") or []
+    gal = [g for g in (it.get("ImageGallery") or []) if lizenz_offen(g)] if SICHER else (it.get("ImageGallery") or [])
     tags = " ".join(str(x) for x in (it.get("SmgTags") or [])).lower() + " " + str(it.get("Type") or "").lower()
     saison = [x for x, w in (("sommer", ("sommer", "summer")), ("winter", ("winter",))) if any(v in tags for v in w)]
     diff = str(it.get("Difficulty") or "").strip()
@@ -2080,14 +2116,19 @@ def daten_dir():
 # Gesamtlauf
 # --------------------------------------------------------------------------
 
-ALLE_TEILE = ("events", "news", "wetter", "lawinen", "schnee", "paesse", "orte", "webcams", "laden", "notdienst")
+ALLE_TEILE = ("events", "news", "gemeinden", "wetter", "lawinen", "schnee", "paesse", "orte", "webcams", "laden", "notdienst")
 
 
 def ev_id(ev):
     return hashlib.sha1((norm_key(ev["title"]) + ev["start"].isoformat()).encode()).hexdigest()[:12]
 
 
+SICHER = True   # wird in sammle() aus der Konfiguration gesetzt
+
+
 def sammle(cfg, teile=ALLE_TEILE, suche=False):
+    global SICHER
+    SICHER = bool(cfg.get("sicherer_modus", True))
     dd = daten_dir()
     path = os.path.join(dd, "sammlung.json")
     st = load_json(path, {})
@@ -2130,11 +2171,17 @@ def sammle(cfg, teile=ALLE_TEILE, suche=False):
             ev["preis"], ev["preis_wert"] = preis_erkennen(ev)
             ev["id"] = ev_id(ev)
             ev["farbe"] = dorf_farbe(ev["village"])
-        log(f"   = {len(evs)} Termine (vor dem Zusammenführen {raw})")
+            if SICHER:   # nur Eckdaten + Link; Texte/Bilder nur aus offen lizenzierten Daten
+                ev["description"] = ev.get("desc_offen") or ""
+                ev["image"] = ev.get("bild_offen") or ""
+            ev.pop("desc_offen", None); ev.pop("bild_offen", None)
+        log(f"   = {len(evs)} Termine (vor dem Zusammenführen {raw})"
+            + (" · sicherer Modus: nur Eckdaten + Link" if SICHER else ""))
         return evs, s
 
     teil("events", ev_job, "📅 Veranstaltungen")
     teil("news", lambda: collect_news(cfg, gef.get("gefunden", [])), "📰 News")
+    teil("gemeinden", lambda: collect_gemeindeseiten(cfg), "🏛️ Gemeinden (Amtstafel)")
     teil("wetter", lambda: collect_weather(cfg), "⛅ Wetter")
     teil("lawinen", lambda: collect_lawinen(cfg), "🏔️ Lawinenbericht")
     teil("schnee", lambda: collect_schnee(cfg), "❄️ Schnee")
@@ -2202,6 +2249,205 @@ def write_ics(events, path, alarm=False):
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write("\r\n".join(fold(x) for x in L) + "\r\n")
 
+
+
+
+# --------------------------------------------------------------------------
+# GEMEINDEN – digitale Amtstafel und Neuigkeiten (Plattform Gem2Go / Gemeindenverband)
+# --------------------------------------------------------------------------
+
+AMTSTAFEL_RUBRIKEN = [  # (Schlüssel, Erkennungswörter) – Reihenfolge = Priorität
+    ("skip", ("eheaufgebot", "standesamt", "archiv")),        # Personendaten bzw. Archiv: nicht übernehmen
+    ("bau", ("baugenehm", "baukonzess", "concessioni edilizie", "permessi di costruire")),
+    ("raumplanung", ("raum- und landschaft", "hinterlegung", "pianificazione", "urbanistic")),
+    ("beschluesse", ("beschl", "delibera")),
+    ("entscheide", ("entscheid", "determin")),
+    ("dekrete", ("dekret", "decret")),
+    ("anordnungen", ("anordnung", "ordinanz")),
+    ("stellen", ("freie stellen", "concorsi", "posti")),
+    ("andere", ("")),
+]
+
+
+def _rubrik(titel):
+    t = ascii_low(titel)
+    for k, worte in AMTSTAFEL_RUBRIKEN:
+        if any(w and ascii_low(w) in t for w in worte):
+            return k
+    return "andere"
+
+
+class AmtstafelParser(HTMLParser):
+    """Liest die Tabellen der Seite amtstafel_sgv.aspx: Überschrift (Rubrik) + Zeilen mit data-label-Zellen."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rubrik, self.in_h, self.h_text = "", False, []
+        self.zeilen, self.zeile, self.zelle, self.label = [], None, None, ""
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ("h2", "h3", "h4"):
+            self.in_h, self.h_text = True, []
+        elif tag == "tr":
+            self.zeile = {"rubrik": self.rubrik, "links": []}
+        elif tag == "td" and self.zeile is not None:
+            self.label, self.zelle = a.get("data-label", ""), []
+        elif tag == "a" and self.zeile is not None and a.get("href"):
+            self.zeile["links"].append(a["href"])
+
+    def handle_endtag(self, tag):
+        if tag in ("h2", "h3", "h4") and self.in_h:
+            self.in_h = False
+            t = " ".join("".join(self.h_text).split())
+            if t:
+                self.rubrik = t
+        elif tag == "td" and self.zeile is not None and self.zelle is not None:
+            self.zeile[self.label] = " ".join("".join(self.zelle).split())
+            self.zelle = None
+        elif tag == "tr" and self.zeile is not None:
+            if self.zeile.get("Beschreibung"):
+                self.zeilen.append(self.zeile)
+            self.zeile = None
+
+    def handle_data(self, data):
+        if self.in_h:
+            self.h_text.append(data)
+        if self.zelle is not None:
+            self.zelle.append(data)
+
+
+def _ddmmyyyy(s):
+    m = re.search(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", s or "")
+    try:
+        return dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1))) if m else None
+    except ValueError:
+        return None
+
+
+def amtstafel(host, heute=None):
+    heute = heute or dt.date.today()
+    p = AmtstafelParser()
+    p.feed(fetch(f"https://{host}/system/web/amtstafel_sgv.aspx?sprache=1"))
+    out = []
+    for z in p.zeilen:
+        rub = _rubrik(z["rubrik"])
+        if rub == "skip":
+            continue
+        bis = _ddmmyyyy(z.get("Online Bis"))
+        if bis and bis < heute:
+            continue
+        dok = next((l for l in z["links"] if "albopretorio" in l or "/document/" in l), "") or \
+            next((l for l in z["links"] if "docId=" in l), "")
+        out.append({"rubrik": rub, "rubrik_text": z["rubrik"][:80], "nr": z.get("Nr.", ""), "titel": z["Beschreibung"][:400],
+                    "datum": (_ddmmyyyy(z.get("Datum")) or heute).isoformat(),
+                    "von": (_ddmmyyyy(z.get("Online Von")) or heute).isoformat(), "bis": bis.isoformat() if bis else "",
+                    "gremium": z.get("Kommission", ""), "url": urllib.parse.urljoin(f"https://{host}/", dok) if dok else
+                    f"https://{host}/system/web/amtstafel_sgv.aspx"})
+    out.sort(key=lambda x: (x["von"], x["datum"]), reverse=True)
+    return out
+
+
+def collect_gemeindeseiten(cfg):
+    res = []
+    for name, name_de, host in cfg.get("gemeinde_seiten", []):
+        g = {"name": name, "name_de": name_de, "web": f"https://{host}/", "amtstafel": [], "news": []}
+        try:
+            g["amtstafel"] = amtstafel(host)
+        except Exception as ex:
+            log(f"   ! Amtstafel {name}: {ex}")
+            g["fehler"] = "Amtstafel nicht erreichbar"
+        try:
+            items = parse_rss_items(fetch(f"https://{host}/system/web/rss.ashx?typ=NEWS&sprache=1"), f"Gemeinde {name}")
+            for it in items[:12]:
+                d0 = it.get("date")
+                g["news"].append({"titel": it.get("title", ""), "url": it.get("url", ""),
+                                  "datum": d0.date().isoformat() if hasattr(d0, "date") else str(d0 or "")[:10],
+                                  "text": "" if SICHER else (it.get("snippet") or "")[:300]})
+        except Exception as ex:
+            log(f"   ! Gemeinde-News {name}: {ex}")
+        res.append(g)
+        time.sleep(0.3)
+    return {"gemeinden": res, "stand": dt.datetime.now().isoformat(timespec="minutes"),
+            "hinweis": "Amtstafel der Gemeinden (digitale Amtstafel / Gem2Go Südtirol). Es zählt immer das Dokument auf der Amtstafel."}
+
+# --------------------------------------------------------------------------
+# BENACHRICHTIGUNGEN – „Mein Tag“ am Morgen und Pässe-Warnung
+# --------------------------------------------------------------------------
+
+PUSH_TXT = {
+    "morgen": {"de": "Guten Morgen im Gadertal", "it": "Buongiorno in Val Badia", "en": "Good morning, Val Badia", "ld": "Bun dé te Val Badia"},
+    "schnee": {"de": "Neuschnee", "it": "neve fresca", "en": "new snow", "ld": "nëi nöia"},
+    "lawinen": {"de": "Lawinen", "it": "valanghe", "en": "avalanches", "ld": "lavines"},
+    "gesperrt": {"de": "gesperrt", "it": "chiuso", "en": "closed", "ld": "serré"},
+    "offen": {"de": "wieder offen", "it": "riaperto", "en": "open again", "ld": "indô davert"},
+    "heute": {"de": "Heute", "it": "Oggi", "en": "Today", "ld": "Incö"},
+    "keine": {"de": "Heute keine Termine eingetragen.", "it": "Nessun evento oggi.", "en": "No events today.", "ld": "Incö degöna manifestaziun."},
+    "pass": {"de": "Pass", "it": "Passo", "en": "Pass", "ld": "Jü"},
+}
+
+
+def _pt(k, lang):
+    d = PUSH_TXT[k]
+    return d.get(lang) or d["de"]
+
+
+def _pass_kurz(name, lang):
+    teile = [x.strip() for x in name.split("/")]
+    return {"de": teile[0], "ld": teile[1] if len(teile) > 1 else teile[0],
+            "it": teile[-1]}.get(lang, teile[-1] if lang == "en" else teile[0])
+
+
+def mein_tag(st, lang="de", heute=None):
+    """Kurzer Morgenbericht: Wetter, Schnee, Lawinen, gesperrte Pässe, heutige Termine."""
+    heute = heute or dt.date.today()
+    teile = []
+    o = ((st.get("wetter") or {}).get("orte") or [{}])[0]
+    if o.get("temp") is not None:
+        t0 = (o.get("tage") or [{}])[0]
+        txt = o.get("text") if lang == "de" else ""
+        teile.append(f"{o.get('icon', '')} {o.get('name', '')} {round(o['temp'])}°"
+                     + (f" ({t0.get('min')}°/{t0.get('max')}°)" if t0.get("max") is not None else "") + (f", {txt}" if txt else ""))
+    hs = [x for x in ((st.get("schnee") or {}).get("stationen") or []) if x.get("HS") is not None]
+    if hs:
+        top = max(hs, key=lambda x: x["HS"])
+        neu = max([x.get("d24") or 0 for x in hs] + [0])
+        teile.append(f"❄️ {round(top['HS'])} cm" + (f", +{round(neu)} cm {_pt('schnee', lang)}" if neu >= 1 else ""))
+    lw = (st.get("lawinen") or {}).get("regionen") or []
+    if lw:
+        teile.append(f"⚠️ {_pt('lawinen', lang)} {max(r.get('max') or 0 for r in lw)}")
+    zu = [_pass_kurz(p["name"], lang) for p in ((st.get("paesse") or {}).get("paesse") or []) if p.get("status") == "gesperrt"]
+    if zu:
+        teile.append("🚧 " + ", ".join(zu) + " " + _pt("gesperrt", lang))
+    evs = []
+    for e in st.get("events") or []:
+        s0 = parse_iso(e.get("start")) if isinstance(e.get("start"), str) else e.get("start")
+        if s0 and s0.date() == heute and not e.get("cancelled"):
+            titel = (e.get("tl") or {}).get(lang) or e.get("title", "")
+            evs.append((s0, titel, e.get("village", ""), e.get("all_day")))
+    evs.sort()
+    if evs:
+        liste = "; ".join(f"{t}" + (f" {d0.strftime('%H:%M')}" if not ganz else "") + (f" ({v})" if v else "")
+                          for d0, t, v, ganz in evs[:3])
+        teile.append(f"📅 {_pt('heute', lang)} {len(evs)}: {liste}" + (" …" if len(evs) > 3 else ""))
+    else:
+        teile.append("📅 " + _pt("keine", lang))
+    return _pt("morgen", lang), " · ".join(teile)
+
+
+def paesse_aenderungen(alt, neu, lang="de"):
+    """Meldungen für Pässe, die seit dem letzten Lauf gesperrt bzw. wieder geöffnet wurden."""
+    vorher = {p["name"]: p.get("status") for p in ((alt or {}).get("paesse") or [])}
+    out = []
+    for p in (neu or {}).get("paesse") or []:
+        a, b = vorher.get(p["name"]), p.get("status")
+        if a is None or a == b:
+            continue
+        if b == "gesperrt":
+            grund = (p.get("meldungen") or [""])[0][:140]
+            out.append((f"🚧 {_pass_kurz(p['name'], lang)} {_pt('gesperrt', lang)}", grund or p["name"]))
+        elif a == "gesperrt":
+            out.append((f"✅ {_pass_kurz(p['name'], lang)} {_pt('offen', lang)}", p["name"]))
+    return out
 
 if __name__ == "__main__":
     c = load_config()

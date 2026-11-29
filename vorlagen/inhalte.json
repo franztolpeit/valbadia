@@ -562,5 +562,11 @@
    ]
   }
  ],
- "wander_tipps_pruefen": true
+ "wander_tipps_pruefen": true,
+ "betreiber": {
+  "_hinweis": "Pflichtangaben für Impressum und Datenschutzerklärung – bitte ausfüllen",
+  "name": "[Name eintragen]",
+  "adresse": "[Adresse eintragen]",
+  "email": "[E-Mail eintragen]"
+ }
 }
