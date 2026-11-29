@@ -9,8 +9,8 @@ const T = {
     suche:'Chirí …', gratis:'Debann', kosten:'Cun paiamënt', bis20:'Cina 20 €', preis:'Prisc', abgesagt:'Desdit', gemerkt:'Tigní a mënt',
     merken:'Tigní a mënt', kalender:'Tl calënder', erinnern:'Recordé', teilen:'Spartí', route:'Strada', webseite:'Plata web', mehr:'Deplü',
     keine:'Degöna manifestaziun', alle_orte:'Dütes les viles', kat_musik:'Müjiga', kat_sport:'Sport', kat_kirche:'Dlijia', kat_vereine:'Uniuns', kat_kulinarik:'Mangé', kat_kinder:'Mitans',
-    wetter:'Tëmp', lawinen:'Lavines', paesse:'Jus', lifte:'Implanc y pistes', webcams:'Webcams', bus:'Bus', notdienst:'Sorvisc de emergënza', gemeinden:'Comuns',
-    muell:'Calënder dl refüd', laden:'Carié y parché', mitteilungen:'Comunicaziuns', huetten:'Ütes y ostaries', touren:'Jì a pe', schlechtwetter:'Cun tëmp burt', familie:'Families',
+    wetter:'Tëmp', lawinen:'Luvines', paesse:'Jus', lifte:'Implanc y pistes', webcams:'Webcams', bus:'Bus', notdienst:'Sorvisc de emergënza', gemeinden:'Comuns',
+    muell:'Calënder dl refüd', laden:'Carié y parché', mitteilungen:'Comunicaziuns', huetten:'Üties y ostaries', touren:'Jì a pe', schlechtwetter:'Cun tëmp burt', familie:'Families',
     hoflaeden:'Botëghes di paurs', karte:'Carta', news:'Atualité', community:'Comunité', brett:'Tofla', jobs:'Lauri', vereine:'Uniuns', einreichen:'Notifiché', kultur:'Cultura y lingaz',
     einstellungen:'Impostaziuns', quellen:'Fontanes', sprache:'Lingaz', offline:'Offline – dac salvá', jetzt_offen:'Daurt sëgn', offen:'daurt', zu:'serré', grosse:'Gran manifestaziuns',
     noch:'ancora', tage:'dis', ab:'da', uhr:'', ganztag:'Döt le dé', laden_more:'Ciaré deplü', senden:'Mandé', danke:'Giulan! Ara vëgn controlada y publicada.', sagen:'Lijëndes', traditionen:'Tradiziuns', sprachkarten:'Cartes de lingaz', install:'Instalé l\'app'},
@@ -311,7 +311,7 @@ function evCard(e) {
   return `<article class="ev ${e.x ? 'cancelled' : ''}" style="--c:${esc(e.c)}" onclick="go('#/termin/${esc(e.id)}')">
     <div class="date"><div class="m">${esc(mon(d))}</div><div class="d">${d.getDate()}</div><div class="h">${esc(time)}</div></div>
     <div class="body"><h3>${esc(titel(e))}</h3><div class="meta">${esc([dorf, e.p].filter(Boolean).join(' · '))}</div><div class="tags">${tags.join('')}</div></div>
-    ${extUrl(e.img) ? `<img class="thumb" loading="lazy" src="${esc(e.img)}" alt="">` : ''}
+    ${(b => b ? `<img class="thumb" loading="lazy" src="${esc(b.url)}" alt="">` : '')(terminBild(e))}
     <button class="star ${fav ? 'on' : ''}" onclick="event.stopPropagation();toggleFav('${esc(e.id)}',this)" aria-label="${t('merken')}">${fav ? '★' : '☆'}</button>
   </article>`;
 }
@@ -361,7 +361,7 @@ function wegweiserFuellen() {
     ${schild('#/termine', L3('Heute im Tal', 'Oggi in valle', 'Today', 'Incö'), `${heute} ${L3(heute === 1 ? 'Termin' : 'Termine', heute === 1 ? 'evento' : 'eventi', heute === 1 ? 'event' : 'events', 'manif.')}`)}
     ${o ? schild('#/info', esc(o.name), `${esc(o.icon || '')} ${Math.round(o.temp)}°`) : ''}
     ${hs ? schild('#/schnee', L3('Schnee', 'Neve', 'Snow', 'Nëi'), `${Math.round(hs.HS)} cm`) : ''}
-    ${lw.length ? schild('#/schnee', L3('Lawinen', 'Valanghe', 'Avalanches', 'Lavines'), `${L3('Stufe', 'grado', 'level', 'grad')} ${lmax}`, `<i class="lw-pkt s${lmax}"></i>`) : ''}`;
+    ${lw.length ? schild('#/schnee', L3('Lawinen', 'Valanghe', 'Avalanches', 'Luvines'), `${L3('Stufe', 'grado', 'level', 'grad')} ${lmax}`, `<i class="lw-pkt s${lmax}"></i>`) : ''}`;
 }
 
 /* ================================================================== SYMBOLE (Linien, 24px) */
@@ -409,8 +409,8 @@ function modernKopf() {
   const hl = (S.d.events || []).filter(e => !e.x && e._s >= new Date(heute.toDateString()) && e._s <= new Date(+heute + 21 * 864e5))
     .sort((a, b) => (b.hl - a.hl) || (!!b.img - !!a.img) || (a._s - b._s)).slice(0, 8).sort((a, b) => a._s - b._s);
   const schnell = [['heute', t('heute')], ['wochenende', t('wochenende')], ['k:musik', t('kat_musik')], ['k:sport', t('kat_sport')], ['k:kinder', t('kat_kinder')], ['k:kulinarik', t('kat_kulinarik')]];
-  const karte = e => { const bild = fotoErlaubt() && safeUrl(e.img);
-    return `<article class="mx-karte" style="--c:${esc(e.c)}">${bild ? `<img loading="lazy" src="${esc(e.img)}" alt="">` : `<div class="mx-muster">${ico(KAT_IC[(e.k || [])[0]] || 'kalender')}</div>`}
+  const karte = e => { const bild = terminBild(e);
+    return `<article class="mx-karte" style="--c:${esc(e.c)}">${bild ? `<img loading="lazy" src="${esc(bild.url)}" alt="">${bild.symbol ? `<span class="symbol-tag">${L3('Symbolbild', 'Immagine simbolica', 'Illustrative', 'Simbolica')}</span>` : ''}` : `<div class="mx-muster">${ico(KAT_IC[(e.k || [])[0]] || 'kalender')}</div>`}
       <button class="mx-rund mx-herz ${S.fav.has(e.id) ? 'on' : ''}" aria-label="${esc(t('merken'))}" onclick="event.stopPropagation();toggleFav('${esc(e.id)}');this.classList.toggle('on')">${ico('herz')}</button>
       <a class="mx-unten" href="#/termin/${esc(e.id)}"><span class="mx-klein">${esc(wd(e._s))} ${e._s.getDate()}. ${esc(mon(e._s))}${e.ad ? '' : ' · ' + hhmm(e._s)}</span><b>${esc(titel(e))}</b>
         <span class="mx-ort">${ico('pin')}${esc(e._dorf ? dorfName(e._dorf) : e.v)}</span>
@@ -425,7 +425,7 @@ function modernKopf() {
     <div class="mx-stapel">
       <article class="mx-karte mx-tal">${foto ? `<img src="${esc(foto)}" alt="Sas dla Crusc" style="object-position:${(FOTOS.find(f => f.k === store.get('hero', 'lacrusc')) || FOTOS[0]).pos}">` : `<div class="mx-berg">${BERG_SVG}</div>`}
         <a class="mx-unten" href="#/info"><span class="mx-klein">Val Badia · ${L3('heute', 'oggi', 'today', 'incö')}</span><b>${L3('Heute im Tal', 'Oggi in valle', 'Today in the valley', 'Incö te val')}</b>
-          <span class="mx-werte">${o ? `<span>${esc(o.icon || '')} ${Math.round(o.temp)}°</span>` : ''}${hs ? `<span>${ico('schnee')} ${Math.round(hs.HS)} cm</span>` : ''}${lw.length ? `<span><i class="stufe s${lmax}">${lmax}</i> ${L3('Lawinen', 'Valanghe', 'Avalanches', 'Lavines')}</span>` : ''}<span>${ico('kalender')} ${nHeute}</span></span>
+          <span class="mx-werte">${o ? `<span>${esc(o.icon || '')} ${Math.round(o.temp)}°</span>` : ''}${hs ? `<span>${ico('schnee')} ${Math.round(hs.HS)} cm</span>` : ''}${lw.length ? `<span><i class="stufe s${lmax}">${lmax}</i> ${L3('Lawinen', 'Valanghe', 'Avalanches', 'Luvines')}</span>` : ''}<span>${ico('kalender')} ${nHeute}</span></span>
           <span class="mx-pille"><span>${L3('Mehr sehen', 'Vedi di più', 'See more', 'Odëi de plü')}</span><i>${ico('pfeil')}</i></span></a></article>
       ${hl.map(karte).join('')}</div>`;
 }
@@ -444,9 +444,9 @@ function mxSchnell(k) {
 }
 
 function bereicheRaster() {
-  const B = [['#/termine', 'kalender', L3('Termine', 'Eventi', 'Events', 'Manifestaziuns')], ['#/info/wetter', 'wetter', t('wetter')], ['#/schnee', 'schnee', L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines')],
+  const B = [['#/termine', 'kalender', L3('Termine', 'Eventi', 'Events', 'Manifestaziuns')], ['#/info/wetter', 'wetter', t('wetter')], ['#/schnee', 'schnee', L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y luvines')],
     ['#/webcams', 'kamera', t('webcams')], ['#/info/paesse', 'strasse', t('paesse')], ['#/info/lifte', 'lift', t('lifte')], ['#/freizeit/touren', 'wandern', L3('Wandern', 'Escursioni', 'Hiking', 'Jí a pe')],
-    ['#/freizeit/huetten', 'huette', L3('Hütten', 'Rifugi', 'Huts', 'Ütes')], ['#/gemeinde', 'gemeinde', L3('Gemeinde', 'Comune', 'Municipality', 'Comun')], ['#/news', 'zeitung', t('news')],
+    ['#/freizeit/huetten', 'huette', L3('Hütten', 'Rifugi', 'Huts', 'Üties')], ['#/gemeinde', 'gemeinde', L3('Gemeinde', 'Comune', 'Municipality', 'Comun')], ['#/news', 'zeitung', t('news')],
     ['#/info/bus', 'bus', 'Bus'], ['#/info/notdienst', 'kreuz', L3('Notdienst', 'Farmacie', 'Pharmacy', 'Farmazies')], ['#/grosse', 'stern', t('grosse')], ['#/freizeit/familie', 'kind', L3('Familie', 'Famiglia', 'Family', 'Familia')],
     ['#/kultur', 'buch', t('kultur')], ['#/mehr', 'regler', L3('Mehr', 'Altro', 'More', 'De plü')]];
   return `<div class="bereiche">${B.map(([h, i, l]) => `<a href="${h}" class="bereich"><span class="b-ic">${ico(i)}</span><span>${esc(l)}</span></a>`).join('')}</div>`;
@@ -479,7 +479,7 @@ function highlights() {
     .sort((a, b) => (b.hl - a.hl) || (!!b.img - !!a.img) || (a._s - b._s)).slice(0, 10).sort((a, b) => a._s - b._s);
   if (l.length < 3) return '';
   return `<div class="ober">${L3('Nicht verpassen', 'Da non perdere', 'Don’t miss', 'Da no perde')}</div><h2 class="sec">✨ Highlights</h2>
-  <div class="hlrow">${l.map(e => `<a class="hlc" href="#/termin/${esc(e.id)}" style="--c:${esc(e.c)}">${extUrl(e.img) ? `<img loading="lazy" src="${esc(e.img)}" alt="">` : `<span class="muster">${KAT_ICON[(e.k || [])[0]] || '🏔️'}</span>`}
+  <div class="hlrow">${l.map(e => `<a class="hlc" href="#/termin/${esc(e.id)}" style="--c:${esc(e.c)}">${(b => b ? `<img loading="lazy" src="${esc(b.url)}" alt="">` : '')(terminBild(e)) || `<span class="muster">${KAT_ICON[(e.k || [])[0]] || '🏔️'}</span>`}
     <div class="dt"><small>${esc(mon(e._s))}</small><b>${e._s.getDate()}</b></div>
     <div class="ov"><div class="small" style="opacity:.85">${esc(wd(e._s))} ${e.ad ? '' : hhmm(e._s)} · ${esc(e._dorf ? dorfName(e._dorf) : e.v)}</div><h3>${esc(titel(e))}</h3></div></a>`).join('')}</div>`;
 }
@@ -496,7 +496,7 @@ route(/^\/$/, () => {
   orteLaden().then(o => { const t2 = $('#t-lifte'); const l = (o || []).filter(p => p.k.includes('lift')); if (t2 && l.length) t2.querySelector('.big').textContent = `${l.filter(p => p.offen).length}/${l.length}`; else if (t2) t2.querySelector('.big').textContent = '–'; });
 }, 'home');
 route(/^\/termine$/, () => {
-  view(`<div class="row"><h2 class="sec" style="margin:8px 0">${t('nav_events')}</h2><span class="spacer"></span>
+  view(`<div class="row seiten-kopf"><h2 class="sec" style="margin:8px 0">${t('nav_events')}</h2><span class="spacer"></span>
     ${STATISCH ? '' : `<a class="btn klein" href="#/einreichen/termin">＋ ${t('einreichen')}</a>`}</div>
     <div class="filterbar voll offen" id="filter"></div><div id="evlist"></div>${foot()}`);
   renderFilter(); renderEventList();
@@ -598,7 +598,8 @@ route(/^\/termin\/(.+)$/, id => {
   const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([e.p, e.v, 'Südtirol'].filter(Boolean).join(', '));
   const g = grosseEvents(false).find(g => (g.stichworte || []).some(w => norm(e.t).includes(norm(w))));
   const verein = (S.d.vereine || []).find(v => e.o && norm(e.o).includes(norm(v.f.name)));
-  openSheet(`${fotoErlaubt() && safeUrl(e.img) ? `<img class="hero-img" src="${esc(e.img)}" alt="">` : ''}<div class="pad">
+  const tb = terminBild(e);
+  openSheet(`${tb ? `<img class="hero-img" src="${esc(tb.url)}" alt="">` : ''}<div class="pad">${bildNachweis(tb)}
     <div class="tags" style="display:flex;gap:6px;flex-wrap:wrap">${e.x ? `<span class="tag x">${t('abgesagt')}</span>` : ''}${(e.k || []).map(k => `<span class="tag">${KAT_ICON[k]} ${t('kat_' + k)}</span>`).join('')}${e.pr === 'gratis' ? `<span class="tag gratis">${t('gratis')}</span>` : ''}</div>
     <h2>${esc(titel(e))}</h2>${titel(e) !== e.t ? `<div class="small mute" style="margin-top:-4px">${esc(e.t)}</div>` : ''}
     <div class="kv"><span>📅</span><b>${esc(wd(e._s, true))}, ${esc(fmtDay(e._s))} ${e._s.getFullYear()}${esc(bis)}</b>
@@ -620,7 +621,7 @@ route(/^\/termin\/(.+)$/, id => {
     <p class="mute small">${esc((e.src || []).join(' · '))}</p></div>
     <div class="cta-leiste"><button class="mx-rund ${S.fav.has(e.id) ? 'on' : ''}" aria-label="${esc(t('merken'))}" onclick="toggleFav('${esc(e.id)}');this.classList.toggle('on')">${ico('herz')}</button>
       <button class="btn prim cta" onclick="const k=document.getElementById('kalwahl');k.hidden=false;k.scrollIntoView({behavior:'smooth',block:'center'})">${L3('In den Kalender', 'Aggiungi al calendario', 'Add to calendar', 'Al calënder')}</button></div>`);
-  $('#sheet').classList.toggle('mit-bild', !!(fotoErlaubt() && safeUrl(e.img)));
+  $('#sheet').classList.toggle('mit-bild', !!tb);
 }, 'events');
 
 /* ---- Große Events */
@@ -828,7 +829,7 @@ function renderSchnee() {
   const tx = regAkt ? ((regAkt.texte || {})[lg] || (regAkt.texte || {}).de || {}) : {};
   const tend = {increasing: ['↗', 'Gefahr steigt', 'pericolo in aumento', 'increasing'], steady: ['→', 'gleichbleibend', 'stabile', 'steady'], decreasing: ['↘', 'Gefahr nimmt ab', 'pericolo in diminuzione', 'decreasing']}[regAkt && regAkt.tendenz_typ];
   const fmtZeit = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString(S.lang === 'en' ? 'en-GB' : S.lang === 'it' ? 'it-IT' : S.lang === 'en' ? 'en-GB' : 'de-DE', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); };
-  view(`<div class="ober">${L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines')}</div>
+  view(`<div class="ober">${L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y luvines')}</div>
   <h2 class="sec">❄️ ${L3('Schneelage im Gadertal', 'Situazione neve in Val Badia', 'Snow in Val Badia', 'Nëi te Val Badia')}</h2>
   <div class="snow-kpi">
     <div class="tile k-hs"><span class="lab">${L3('Schneehöhe', 'Altezza neve', 'Snow depth', 'Altëza dla nëi')}${ref ? ' · ' + esc(ref.name) : ''}</span><span class="big">${ref ? Math.round(ref.HS) : '–'}<small>cm</small></span><span class="sub">${ref ? esc(ref.hoehe + ' m · ' + L3('gemessen', 'misurata', 'measured', 'mesurada')) : ''}</span></div>
@@ -856,7 +857,7 @@ function renderSchnee() {
       <div class="lw-kopf">${hoehenStufen(regAkt.stufen)}<div style="flex:1;min-width:200px">
         <div class="lw"><div class="stufe s${regAkt.max}">${regAkt.max || '–'}</div><div><b>${esc(lwName(regAkt.max))}</b><div class="small mute">${esc(regAkt.name)}</div>${tend ? `<div class="small">${tend[0]} ${L3('Tendenz', 'Tendenza', 'Trend')}: ${esc(L3(tend[1], tend[2], tend[3]))}</div>` : ''}</div></div>
         ${tx.titel ? `<p style="margin:10px 0 0"><b>${esc(tx.titel)}</b></p>` : ''}</div></div>
-      ${(regAkt.probleme || []).length ? `<h4>${L3('Lawinenprobleme', 'Problemi valanghivi', 'Avalanche problems', 'Problems de lavines')}</h4><div class="probs">${regAkt.probleme.map(p => `<div class="prob">${kompass(p.aspekte)}<div><b>${esc(probName(p.typ))}</b>
+      ${(regAkt.probleme || []).length ? `<h4>${L3('Lawinenprobleme', 'Problemi valanghivi', 'Avalanche problems', 'Problems de luvines')}</h4><div class="probs">${regAkt.probleme.map(p => `<div class="prob">${kompass(p.aspekte)}<div><b>${esc(probName(p.typ))}</b>
         <div class="small mute">${p.ueber ? '> ' + esc(hoeheTxt(p.ueber)) : ''}${p.unter ? ' < ' + esc(hoeheTxt(p.unter)) : ''}${!p.ueber && !p.unter ? L3('alle Höhen', 'tutte le quote', 'all elevations') : ''}${p.zeit && p.zeit !== 'all_day' ? ' · ' + esc(p.zeit === 'later' ? L3('Nachmittag', 'pomeriggio', 'afternoon') : L3('Vormittag', 'mattina', 'morning')) : ''}</div>
         ${p.aspekte && p.aspekte.length ? `<div class="small">${esc(p.aspekte.join(' · '))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
       ${tx.gefahr ? `<h4>${L3('Gefahrenbeurteilung', 'Valutazione del pericolo', 'Danger assessment')}</h4><p class="small">${esc(tx.gefahr)}</p>` : ''}
@@ -1254,7 +1255,7 @@ function menueGruppen() {
       ['#/einstellungen', G('Kalender abonnieren', 'Abbonare il calendario', 'Subscribe to calendar', 'Abonamënt dl calënder'), G('für iPhone, Google, Outlook', 'per iPhone, Google, Outlook', 'for iPhone, Google, Outlook')]]},
     {t: G('Heute im Tal', 'Oggi in valle', 'Today in the valley', 'Incö te val'), e: [
       ['#/info/wetter', t('wetter'), G('jetzt und 7 Tage, alle Dörfer', 'ora e 7 giorni', 'now and 7 days')],
-      ['#/schnee', G('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines'), G('Schneehöhe, Neuschnee, Vorschau, Lawinenbericht', 'altezza, neve fresca, previsione, bollettino', 'depth, new snow, forecast, bulletin')],
+      ['#/schnee', G('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y luvines'), G('Schneehöhe, Neuschnee, Vorschau, Lawinenbericht', 'altezza, neve fresca, previsione, bollettino', 'depth, new snow, forecast, bulletin')],
       ['#/webcams', t('webcams'), G('live aus Corvara, La Villa, San Ciascian …', 'live da Corvara, La Villa …', 'live from Corvara, La Villa …')],
       ['#/info/paesse', t('paesse'), G('Gardena, Campolongo, Valparola, Würzjoch', 'Gardena, Campolongo, Valparola, Erbe', 'Gardena, Campolongo, Valparola, Erbe')],
       ['#/info/lifte', t('lifte'), G('was gerade läuft', 'impianti aperti', 'which lifts are open')],
@@ -1262,7 +1263,7 @@ function menueGruppen() {
       ['#/info/notdienst', t('notdienst'), G('Arzt, Apotheke, Notruf 112', 'medico, farmacia, 112', 'doctor, pharmacy, 112')]]},
     {t: G('Draußen', 'All’aperto', 'Outdoors', 'Fora'), e: [
       ['#/freizeit/touren', G('Wandern & Touren', 'Escursioni', 'Hiking & tours', 'Jí a pe'), G('Empfehlungen, Karten, Höhenprofil, GPX', 'consigli, mappe, GPX', 'tips, maps, GPX')],
-      ['#/freizeit/huetten', G('Hütten & Restaurants', 'Rifugi e ristoranti', 'Huts & restaurants', 'Ütes y restoranc'), G('mit Öffnungszeiten', 'con orari', 'with opening hours')],
+      ['#/freizeit/huetten', G('Hütten & Restaurants', 'Rifugi e ristoranti', 'Huts & restaurants', 'Üties y restoranc'), G('mit Öffnungszeiten', 'con orari', 'with opening hours')],
       ['#/freizeit/schlechtwetter', G('Bei Schlechtwetter', 'Con il brutto tempo', 'Bad weather', 'Cun tëmp burt'), G('Museen, Hallenbad, Kultur', 'musei, piscina, cultura', 'museums, pool, culture')],
       ['#/freizeit/familie', G('Mit Kindern', 'Con bambini', 'With kids', 'Cun i mituns'), G('Spielplätze, leichte Wege', 'parchi giochi, sentieri facili', 'playgrounds, easy trails')],
       ['#/freizeit/hoflaeden', G('Hofläden', 'Negozi contadini', 'Farm shops', 'Botëghes di paures'), G('Käse, Speck, Honig vom Hof', 'formaggio, speck, miele', 'cheese, speck, honey')],
@@ -1538,6 +1539,7 @@ route(/^\/quellen$/, () => {
     ['STA Südtiroler Transportstrukturen', L3('Busabfahrten', 'partenze bus', 'bus departures'), L3('offene Fahrplandaten', 'dati orari aperti', 'open timetable data'), 'https://www.sta.bz.it'],
     ['OpenStreetMap', L3('Karten', 'mappe', 'maps'), '© OpenStreetMap-Mitwirkende, ODbL', 'https://www.openstreetmap.org/copyright'],
     ['Wikimedia Commons', L3('Fotos vom Sas dla Crusc', 'foto del Sas dla Crusc', 'photos of Sas dla Crusc'), FOTOS.map(f => `${f.by} (${f.lic})`).join(', '), 'https://commons.wikimedia.org/wiki/Category:Heiligkreuzkofel'],
+    [L3('Wikimedia Commons – Symbolbilder', 'Wikimedia Commons – immagini simboliche', 'Wikimedia Commons – illustrative photos', 'Wikimedia Commons – fotografies simbolica'), L3('für Termine ohne eigenes Bild, passend zum Inhalt ausgewählt', 'per eventi senza foto propria', 'for events without their own picture'), [...new Set(Object.values(SYMBOL).flat().map(x => x[1] + ' (' + x[2] + ')'))].join(', '), 'https://commons.wikimedia.org'],
     [L3('Webseiten aus dem Tal', 'siti della valle', 'local websites', 'siti dla val'), 'altabadia.org, La Usc di Ladins, manif.it, Museum Ladin, Kyrios …', L3('nur Eckdaten (Titel, Datum, Ort) und Link zum Original – Texte und Bilder bleiben beim Urheber', 'solo dati essenziali e link all’originale', 'key facts and a link to the original only'), ''],
   ];
   view(`<h2 class="sec">${L3('Quellen & Lizenzen', 'Fonti e licenze', 'Sources & licences', 'Fontanes y licenzes')}</h2>
@@ -1644,7 +1646,7 @@ async function lokalAntwort(frage) {
   const r = suchen(frage); const q = r.q; const teile = []; const quellen = [];
   const hat = re => re.test(q);
   if (hat(/^(hallo|hi|hey|servus|ciao|salve|bun di|grus|gruess|guten (morgen|tag|abend)|buongiorno|buonasera)\b/) || hat(/was kannst du|cosa sai fare|what can you do|hilfe|aiuto|help/))
-    teile.push(L3('Hallo! Ich kenne alles, was in der App steckt: Termine, Wetter, Schnee und Lawinen, Pässe, Lifte, Hütten, Touren, Notdienste, Müll und die Amtstafeln der Gemeinden. Frag mich zum Beispiel „Was ist am Wochenende in Corvara los?“ oder „Wie viel Neuschnee gab es?“.', 'Ciao! Conosco tutto ciò che c’è nell’app: eventi, meteo, neve e valanghe, passi, impianti, rifugi, escursioni, farmacie e gli albi dei comuni.', 'Hi! I know everything in the app: events, weather, snow and avalanches, passes, lifts, huts, hikes, pharmacies and the municipal notice boards.', 'Bun dé! Sá dut chël che é tl’app: manifestaziuns, tëmp, nëi y lavines, jüs, implanc, ütes, gites y les tofles di comuns.'));
+    teile.push(L3('Hallo! Ich kenne alles, was in der App steckt: Termine, Wetter, Schnee und Lawinen, Pässe, Lifte, Hütten, Touren, Notdienste, Müll und die Amtstafeln der Gemeinden. Frag mich zum Beispiel „Was ist am Wochenende in Corvara los?“ oder „Wie viel Neuschnee gab es?“.', 'Ciao! Conosco tutto ciò che c’è nell’app: eventi, meteo, neve e valanghe, passi, impianti, rifugi, escursioni, farmacie e gli albi dei comuni.', 'Hi! I know everything in the app: events, weather, snow and avalanches, passes, lifts, huts, hikes, pharmacies and the municipal notice boards.', 'Bun dé! Sá dut chël che é tl’app: manifestaziuns, tëmp, nëi y luvines, jüs, implanc, üties, gites y les tofles di comuns.'));
   const w = (S.d.wetter || {}).orte || [];
   if (hat(/(wetter|meteo|weather|temp|regen|pioggia|rain|sonne|sole|sun|grad|warm|kalt|freddo|cold|tem)/)) {
     const o = (r.dorf && w.find(x => norm(x.name).includes(norm(dorfName(r.dorf)).slice(0, 5)))) || w[0];
@@ -1660,8 +1662,8 @@ async function lokalAntwort(frage) {
     if (st[0]) z.push(`${L3('Schneehöhe', 'Altezza neve', 'Snow depth', 'Altëza dla nëi')} ${st[0].name} (${st[0].hoehe} m): **${Math.round(st[0].HS)} cm**${st[0].d24 > 0.5 ? `, ${L3('in 24 Stunden', 'in 24 ore', 'in 24 hours', 'te 24 ores')} +${Math.round(st[0].d24)} cm` : ''}${st[0].saison_neu ? `, ${L3('Neuschnee seit Oktober', 'neve fresca da ottobre', 'new snow since October', 'nëi nöia dal otober')} ${st[0].saison_neu} cm` : ''}.`);
     const v = (sn.vorschau || [])[1] || (sn.vorschau || [])[0];
     if (v) z.push(`${L3('Vorschau 7 Tage', 'Previsione 7 giorni', '7-day forecast', 'Previjiun 7 dis')} (${v.hoehe} m): ${v.summe7 ? '**' + v.summe7 + ' cm** ' + L3('Neuschnee', 'neve fresca', 'new snow', 'nëi nöia') : L3('kein nennenswerter Schneefall', 'nessuna nevicata rilevante', 'no significant snowfall', 'degöna nevada')}.`);
-    if (lw.length) { const m = Math.max(...lw.map(x => x.max || 0)); z.push(`${L3('Lawinengefahr', 'Pericolo valanghe', 'Avalanche danger', 'Prî de lavines')}: **${L3('Stufe', 'grado', 'level', 'grad')} ${m}** (${lw.map(x => x.name).slice(0, 3).join(', ')}). ${L3('Immer den offiziellen Bericht lesen.', 'Leggere sempre il bollettino ufficiale.', 'Always read the official bulletin.', '')}`); quellen.push({url: 'https://avalanche.report', titel: 'Euregio avalanche.report'}); }
-    if (z.length) teile.push(z.join('\n') + `\n[${L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines')}](#/schnee)`);
+    if (lw.length) { const m = Math.max(...lw.map(x => x.max || 0)); z.push(`${L3('Lawinengefahr', 'Pericolo valanghe', 'Avalanche danger', 'Prî de luvines')}: **${L3('Stufe', 'grado', 'level', 'grad')} ${m}** (${lw.map(x => x.name).slice(0, 3).join(', ')}). ${L3('Immer den offiziellen Bericht lesen.', 'Leggere sempre il bollettino ufficiale.', 'Always read the official bulletin.', '')}`); quellen.push({url: 'https://avalanche.report', titel: 'Euregio avalanche.report'}); }
+    if (z.length) teile.push(z.join('\n') + `\n[${L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y luvines')}](#/schnee)`);
   }
   if (hat(/(pass|joch|jeuf|jü|ju de|strass|strad|road|sperr|chius|closed|gardena|campolongo|valparola|wurzjoch|erbe|furcia)/)) {
     const pa = (S.d.paesse || {}).paesse || [];
@@ -1686,7 +1688,7 @@ async function lokalAntwort(frage) {
   if (hat(/(hutte|huette|rifug|hut|utia|ütia|essen|mangiare|eat|restaurant|ristorant|mittag|pranzo|lunch|einkehr|malga|alm)/)) {
     const h = orte.filter(p => p.k.some(k => /hutte|huette|gastro|restaurant|alm/.test(k))).slice(0, 6);
     const alle = h.length ? h : (S.orte || []).filter(p => p.k.some(k => /hutte|huette|gastro/.test(k)) && (!r.dorf || (p._dorf && p._dorf.k === r.dorf.k))).slice(0, 6);
-    if (alle.length) teile.push(`**${L3('Hütten & Einkehr', 'Rifugi e ristoro', 'Huts & food', 'Ütes')}:**\n` + alle.map(p => `- [${L(p.t)}](#/ort/${p.id})${p.dorf ? ' – ' + p.dorf : ''}${p.offen === true ? ' · ' + t('offen') : p.offen === false ? ' · ' + t('zu') : ''}`).join('\n'));
+    if (alle.length) teile.push(`**${L3('Hütten & Einkehr', 'Rifugi e ristoro', 'Huts & food', 'Üties')}:**\n` + alle.map(p => `- [${L(p.t)}](#/ort/${p.id})${p.dorf ? ' – ' + p.dorf : ''}${p.offen === true ? ' · ' + t('offen') : p.offen === false ? ' · ' + t('zu') : ''}`).join('\n'));
   }
   if (hat(/(wander|tour|escurs|hike|spazier|passeg|walk|gita|schneeschuh|ciaspol|rodel|slitt|loipe|langlauf|fondo|famil|kinder|bambin|kids)/)) {
     const tp = (r.tipps.length ? r.tipps : (S.d.inhalte.wander_tipps || []).filter(x => !hat(/(famil|kinder|bambin|kids)/) || x.familie).slice(0, 4));
@@ -1711,7 +1713,7 @@ async function lokalAntwort(frage) {
   if (!teile.length) {
     const treffer = r.evs.slice(0, 4); const o2 = orte.slice(0, 3); const n2 = r.news.slice(0, 3);
     if (treffer.length || o2.length || n2.length) teile.push(L3('Das habe ich dazu in der App gefunden:', 'Ecco cosa ho trovato:', 'Here’s what I found:', 'Chësc é chël che i á giaté:') + '\n' + [...treffer.map(terminZeile), ...o2.map(p => `- [${L(p.t)}](#/ort/${p.id})`), ...n2.map(n => `- [${n.t}](${n.u}) (${n.src})`)].join('\n'));
-    else teile.push(L3('Dazu weiß ich leider nichts. Frag mich nach Terminen, Wetter, Schnee, Pässen, Hütten, Touren oder der Amtstafel – zum Beispiel „Konzerte am Wochenende“.', 'Purtroppo non lo so. Chiedimi di eventi, meteo, neve, passi, rifugi o escursioni.', 'Sorry, I don’t know that. Ask me about events, weather, snow, passes, huts or hikes.', 'Ne sá nia. Domanda de manifestaziuns, tëmp, nëi, jüs o ütes.'));
+    else teile.push(L3('Dazu weiß ich leider nichts. Frag mich nach Terminen, Wetter, Schnee, Pässen, Hütten, Touren oder der Amtstafel – zum Beispiel „Konzerte am Wochenende“.', 'Purtroppo non lo so. Chiedimi di eventi, meteo, neve, passi, rifugi o escursioni.', 'Sorry, I don’t know that. Ask me about events, weather, snow, passes, huts or hikes.', 'Ne sá nia. Domanda de manifestaziuns, tëmp, nëi, jüs o üties.'));
   }
   return {text: teile.join('\n\n'), quellen};
 }
@@ -1828,7 +1830,7 @@ function chatZeichnen() {
     return;
   }
   p.innerHTML = kopf + `<div class="ki-verlauf" id="ki-verlauf">${S.chat.length ? S.chat.map(chatNachricht).join('') :
-    `<div class="ki-leer"><div class="ki-logo">${ico('concierge')}</div><h3>${L3('Was möchtest du übers Tal wissen?', 'Cosa vuoi sapere sulla valle?', 'What would you like to know?', 'Ci ôste pa savëi dla val?')}</h3><p>${L3('Ich kenne Termine, Wetter, Schnee, Lawinen, Pässe, Lifte, Hütten, Touren und die Amtstafeln – komplett gratis.', 'Conosco eventi, meteo, neve, passi, rifugi, escursioni e albi – gratis.', 'I know events, weather, snow, passes, huts, hikes and notice boards – for free.', 'Sá manifestaziuns, tëmp, nëi, jüs, ütes y gites – de bant.')}</p>
+    `<div class="ki-leer"><div class="ki-logo">${ico('concierge')}</div><h3>${L3('Was möchtest du übers Tal wissen?', 'Cosa vuoi sapere sulla valle?', 'What would you like to know?', 'Ci ôste pa savëi dla val?')}</h3><p>${L3('Ich kenne Termine, Wetter, Schnee, Lawinen, Pässe, Lifte, Hütten, Touren und die Amtstafeln – komplett gratis.', 'Conosco eventi, meteo, neve, passi, rifugi, escursioni e albi – gratis.', 'I know events, weather, snow, passes, huts, hikes and notice boards – for free.', 'Sá manifestaziuns, tëmp, nëi, jüs, üties y gites – de bant.')}</p>
       <div class="ki-vorschlaege">${vor.map(v => `<button onclick="chatFrage(this.textContent)">${esc(v)}</button>`).join('')}</div></div>`}</div>
     <form class="ki-eingabe" onsubmit="event.preventDefault();const t=this.q;const v=t.value;t.value='';t.style.height='';chatFrage(v)">
       <textarea name="q" rows="1" placeholder="${esc(L3('Frag etwas …', 'Chiedi qualcosa …', 'Ask anything …', 'Domanda valch …'))}" oninput="this.style.height='';this.style.height=Math.min(this.scrollHeight,140)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}"></textarea>
@@ -1897,6 +1899,55 @@ const FOTOS = [
   {k: 'pra', d: '0/09/Sasso_Santa_Croce.jpg', n: {ld: 'D\'isté', de: 'Im Sommer', it: 'D\'estate', en: 'In summer'}, s: {ld: 'Pra vërc', de: 'grüne Wiesen', it: 'prati verdi', en: 'green meadows'}, pos: 'center 30%', by: 'Bbruno', lic: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Sasso_Santa_Croce.jpg'},
 ];
 const fotoUrl = (f, w) => WM + f.d + '/' + w + 'px-' + f.d.split('/').pop();
+const SYMBOL = {"weihnachten": [["1/1e/Christkindlmarkt_Bozen_01.JPG", "Skafa", "CC BY-SA 2.5"], ["2/2a/Christkindlmarkt_Bozen_02.JPG", "Skafa", "CC BY-SA 2.5"], ["3/3f/Winterwald_Christmas_market_Bozen.JPG", "Skafa", "CC BY-SA 2.5"], ["a/ad/Advent_wreath_with_violet_and_rose_candles_2.jpg", "PHILIP János", "CC0"]], "ski": [["8/8d/La_pista_Valon_sopra_le_nuvole.jpg", "RimOrso", "Public domain"], ["b/bf/Crep_de_Mont_Sella_group_and_skitrack_Boe_Dolomites.jpg", "Wolfgang Moroder", "CC BY-SA 3.0"], ["f/fe/Sella_Alta_Badia_Ciaulong_Arabba_da_Porta_Vescovo.jpg", "Wolfgang Moroder", "CC BY-SA 3.0"]], "weltcup": [["e/e2/Pista_Gran_Risa_-_View_from_La_Villa_-_panoramio.jpg", "Guba Zoky Rabko", "CC BY-SA 3.0"], ["7/73/Lienz%2C_28-12-2015_-_giant_slalom_-_track_set_up.jpg", "Vale93b", "CC BY-SA 3.0"], ["a/af/Ladies_Giant_Slalom_2.jpg", "apasp", "CC BY 2.0"]], "langlauf": [["8/84/Langlauf_Loipe.jpg", "Tvb hof", "CC BY-SA 3.0"], ["5/54/Cross-country_skiing_Schwedentritt.jpg", "Markus Bernet", "CC BY-SA 2.5"]], "schneeschuh": [["0/06/Snowshoeing_in_Hokkaido.jpg", "Kingfiser", "CC BY-SA 4.0"], ["9/9a/Snowshoeing_at_Sherburne_%2811532494694%29.jpg", "U.S. Fish and Wildlife Service", "Public domain"]], "rodeln": [["6/65/Rodeln_01.jpg", "Johann Jaritz", "CC BY-SA 3.0"], ["e/e0/Toboggan.jpg", "Sweta2010", "CC BY 3.0"], ["d/d5/Child_sledding_head-first_on_a_toboggan.jpg", "Margalob", "CC BY-SA 4.0"]], "musikkapelle": [["8/86/Musikkapelle_Burgeis.JPG", "Riviselchu", "CC BY-SA 4.0"], ["5/52/MK_Feldthurns_1123.JPG", "Karl Gruber", "CC BY-SA 4.0"], ["7/74/Musikkapelle_St._Ulrich_Prozession.JPG", "Wolfgang Moroder", "CC BY-SA 3.0"]], "chor": [["8/83/Choir_in_Saint_Mark_church_in_Braga.JPG", "Joseolgon", "CC BY-SA 4.0"], ["e/ed/Concert_Choir_2012.jpg", "Библијска школа", "CC BY-SA 4.0"]], "kirche": [["4/48/StLeonhard-Abtei-Kirche.JPG", "Leitzsche", "CC0"], ["5/51/San_Lin%C3%AArt%2C_Badia.jpg", "Tiia Monto", "CC BY-SA 3.0"], ["0/07/Dlijia_dla_ploania_de_San_Linert_orgun.jpg", "Wolfgang Moroder", "CC BY-SA 3.0"]], "kulinarik": [["4/42/Schlutzkrapfen_South_Tyrol_%283%29.JPG", "Benreis", "CC BY-SA 4.0"], ["e/e5/Speckknodel.jpg", "Jmazzoni", "CC BY-SA 3.0"], ["e/ec/Kaiserschmarrn_karamellisiert.jpg", "Viennpixelart", "CC BY-SA 4.0"], ["2/2d/Hirschgulash_mit_Speckkn%C3%B6del_und_Blaukraut.jpg", "Takeaway", "CC BY-SA 3.0"]], "wein": [["9/92/Wine_Tasting_set_up.jpg", "Randy OHC", "CC BY 2.0"]], "kinder": [["0/0f/Playing_in_the_snow_%288178162553%29.jpg", "Guillaume Speurt", "CC BY-SA 2.0"]], "museum": [["5/5f/Museum_Ladin_%C4%86iastel_de_Tor.JPG", "Herwig Prinoth", "CC BY-SA 3.0"], ["4/4b/Museum_Ladin_Ursus_ladinicus_-_esterno.jpg", "Adert", "CC BY-SA 4.0"], ["2/2e/Mostra_Ascolta_%C3%A9_ora.jpg", "Museum Ladin", "CC BY-SA 3.0"]], "tradition": [["8/8b/Corpus_domini_guant_dala_Gherdeina.jpg", "Wolfgang Moroder", "CC BY-SA 3.0"], ["e/e6/Corpus_domini_mujiga_de_Urtijei_Gherdeina.jpg", "Wolfgang Moroder", "CC BY-SA 3.0"]], "tanz": [["e/e3/Folk_dance_performance_in_Tyrol%2C_Austria%2C_EU.jpg", "Naturpuur", "CC BY-SA 4.0"], ["0/03/Schuhplattler_270217.jpg", "Harald Bischoff", "CC BY-SA 3.0"]], "wandern": [["4/42/Hiking_fingerpost_on_the_Armentara_meadows.jpg", "Kritzolina", "CC BY-SA 4.0"]], "bike": [["9/92/Biking_in_Alps_-_Verbier%2C_Switzerland_2.jpg", "/kallu", "CC BY-SA 2.0"]], "markt": [["b/b9/Farmers_Market_Hertford.jpg", "RobThinks", "CC BY-SA 4.0"]], "feuerwerk": [["7/78/Sparkler.JPG", "Gabriel Pollard", "CC BY-SA 2.5"]], "vortrag": [["6/6c/Publik_p%C3%A5_Digikult.JPG", "Hannibal", "CC BY-SA 3.0"]], "kino": [["2/2a/Columbia_City_Cinema_main_hall.jpg", "Joe Mabel", "CC BY-SA 3.0"]], "yoga": [["b/ba/Yoga_%28159678603%29.jpeg", "Sumit Bose", "CC BY 3.0"]], "eislauf": [["0/05/Outdoor_skate_rink_Kelowna_001.jpg", "Accuruss", "CC BY-SA 3.0"]], "sauna": [["0/05/Harvia_Ventura_sauna.jpg", "Johnnidian", "CC BY-SA 4.0"]]};
+/* Ersatzbild (Symbolbild) passend zum Inhalt, wenn ein Termin kein eigenes Bild hat */
+const SYMBOL_REGELN = [
+  ['weltcup', /weltcup|world ?cup|coppa del mondo|gran risa|slalom|riesentorlauf|gigante|\bfis\b/],
+  ['musikkapelle', /musikkapelle|\bbanda\b|mujiga|blasmusik|platzkonzert|brass/],
+  ['chor', /\bchor|\bcoro\b|choir|\bcor\b|gospel/],
+  ['weihnachten', /weihnacht|christkind|advent|natal|nade|nadal|christmas|krippe|presepe|nikolaus|nicolo|weihnachtsmarkt|mercatino/],
+  ['feuerwerk', /feuerwerk|fuochi|silvester|capodanno|new year|firework|fiaccolat|fackel|sparkl/],
+  ['skitour', /skitour|scialpinism|sci alpinism|ski mountaineer/],
+  ['langlauf', /langlauf|loipe|sci di fondo|\bfondo\b|cross.?country/],
+  ['schneeschuh', /schneeschuh|ciaspol|snowshoe/],
+  ['rodeln', /rodel|slitt|sled|toboggan|schlitten/],
+  ['eislauf', /eislauf|eisplatz|pattinagg|skating|eisstock|curling/],
+  ['tanz', /tanz|\bball\b|ballo|danza|dance|schuhplattl|disco/],
+  ['tradition', /tracht|tradiz|tradition|prozession|processione|corpus domini|fronleichnam|usanza/],
+  ['kirche', /messe|gottesdienst|kirche|santa messa|\bmessa\b|chiesa|dlijia|rosenkranz|andacht|church|\bmass\b|vesper|maiandacht|wallfahrt|pellegrin/],
+  ['wein', /\bwein|\bwine|\bvin[io]\b|cantina|aperitiv|\bapero|\bbier|\bbeer|birra|cocktail/],
+  ['kulinarik', /essen|dinner|\bcena|pranzo|degust|gourmet|kulinar|culinar|\bfood|fruhstuck|colazione|brunch|knodel|schmarrn|gastro|\bchef|kochen|cucina|torggelen|grill|spezialit|menu/],
+  ['markt', /markt|mercat|market|flohmarkt|bazar/],
+  ['kino', /\bkino|\bfilm|cinema|movie/],
+  ['museum', /museum|museo|ausstellung|mostra|exhibition|ciastel|galerie|galleria|\bkunst|\barte\b|\bart\b/],
+  ['vortrag', /vortrag|conferenz|lesung|presentazion|prasentation|lecture|\btalk|\bbuch|libro|seminar|\bkurs|\bcorso|workshop|infoabend|serata informativa|incontro/],
+  ['yoga', /yoga|meditation|meditazion|pilates|gymnastik|fitness/],
+  ['sauna', /sauna|\bspa\b|wellness|therme/],
+  ['bike', /\bbike|radtour|fahrrad|\bbici|ciclis|e-bike|\bmtb|radrennen/],
+  ['wandern', /wander|escursion|\bhike|hiking|trekking|spaziergang|passeggiat|camminat|fuhrung|guided|almen|alm\b|malga/],
+  ['kinder', /kinder|\bkids|bambin|children|famil|jugend|ragazz|\bbaby|mutti|scuola|schule/],
+  ['ski', /\bski|skifahr|\bsci\b|piste|pista|sellaronda|snowboard|freeride/],
+];
+const KAT_SYMBOL = {musik: ['musikkapelle', 'chor'], kirche: ['kirche'], vereine: ['tradition', 'tanz'], kulinarik: ['kulinarik'], kinder: ['kinder']};
+const zahlHash = t => { let h = 0; for (const c of String(t || '')) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+function symbolBild(e) {
+  const text = norm([e.t, L(e.tl) || '', e.text || e.d || '', e.v || '', (e.k || []).join(' ')].join(' '));
+  let thema = (SYMBOL_REGELN.find(([, re]) => re.test(text)) || [])[0];
+  if (!thema) for (const k of e.k || []) if (KAT_SYMBOL[k]) { const l = KAT_SYMBOL[k]; thema = l[zahlHash(e.id) % l.length]; break; }
+  const winter = [10, 11, 0, 1, 2, 3].includes((e._s || new Date()).getMonth());
+  if (!thema && (e.k || []).includes('sport')) thema = winter ? 'ski' : ['wandern', 'bike'][zahlHash(e.id) % 2];
+  const liste = thema ? SYMBOL[thema] : (winter ? SYMBOL.ski.concat(SYMBOL.weltcup.slice(0, 1)) : SYMBOL.wandern.concat(SYMBOL.kirche.slice(0, 2), SYMBOL.museum.slice(0, 1)));
+  const [d, by, lic] = liste[zahlHash(e.id || e.t) % liste.length];
+  const name = d.split('/').pop();
+  return {url: WM + d + '/960px-' + name, by, lic, page: 'https://commons.wikimedia.org/wiki/File:' + name, thema};
+}
+/* Bild für einen Termin: eigenes Foto, sonst Symbolbild (beides nur mit Zustimmung zu externen Inhalten) */
+function terminBild(e) {
+  if (!fotoErlaubt()) return null;
+  if (safeUrl(e.img)) return {url: e.img};
+  try { return Object.assign(symbolBild(e), {symbol: true}); } catch (x) { return null; }
+}
+const bildNachweis = b => b && b.symbol ? `<p class="small mute bild-nachweis">${L3('Symbolbild', 'Immagine simbolica', 'Illustrative photo', 'Fotografia simbolica')}: <a href="${esc(b.page)}" target="_blank" rel="noopener">${esc(b.by)}</a>, ${esc(b.lic)} · Wikimedia Commons</p>` : '';
 const STILE = [
   {k: 'modern', n: {ld: 'Modern', de: 'Modern', it: 'Moderno', en: 'Modern'}, s: {ld: 'Cartes granes, nër y blanch', de: 'große Bildkarten, Schwarz-Weiß', it: 'grandi schede, bianco e nero', en: 'big photo cards, black & white'}, c: ['#F2F2F4', '#ffffff', '#1C1C1E', '#1C1C1E', '#1C1C1E'], r: 26},
   {k: 'klar', n: {ld: 'Cler', de: 'Klar', it: 'Chiaro', en: 'Clear'}, s: {ld: 'Sëmpl y chît', de: 'schlicht & ruhig', it: 'sobrio e calmo', en: 'simple & calm'}, c: ['#F5F6F8', '#ffffff', '#24527A', '#24527A', '#15181D'], r: 12},

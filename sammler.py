@@ -2498,7 +2498,7 @@ def collect_gemeindeseiten(cfg):
 PUSH_TXT = {
     "morgen": {"de": "Guten Morgen im Gadertal", "it": "Buongiorno in Val Badia", "en": "Good morning, Val Badia", "ld": "Bun dé te Val Badia"},
     "schnee": {"de": "Neuschnee", "it": "neve fresca", "en": "new snow", "ld": "nëi nöia"},
-    "lawinen": {"de": "Lawinen", "it": "valanghe", "en": "avalanches", "ld": "lavines"},
+    "lawinen": {"de": "Lawinen", "it": "valanghe", "en": "avalanches", "ld": "luvines"},
     "gesperrt": {"de": "gesperrt", "it": "chiuso", "en": "closed", "ld": "serré"},
     "offen": {"de": "wieder offen", "it": "riaperto", "en": "open again", "ld": "indô davert"},
     "heute": {"de": "Heute", "it": "Oggi", "en": "Today", "ld": "Incö"},
