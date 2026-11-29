@@ -8,6 +8,7 @@ Wird von GitHub Actions automatisch ausgeführt (.github/workflows/app.yml).
   TEILE=news,wetter python statisch_bauen.py   nur Teile neu sammeln
   QUELLENSUCHE=true ...               zusätzlich nach neuen Quellen suchen
 """
+import re
 import json
 import os
 import shutil
@@ -55,7 +56,8 @@ def main():
     # Statische Version kennzeichnen (kein Einreichen, kein Bus-Live, kein Push)
     p = os.path.join(SITE, "index.html")
     html = open(p, encoding="utf-8").read()
-    html = html.replace('<script src="app.js"></script>', '<script>window.VB_STATISCH=true</script>\n<script src="app.js"></script>')
+    html = re.sub(r'<script src="app\.js(\?v=\d+)?"></script>', lambda m: '<script>window.VB_STATISCH=true</script>\n' + m.group(0), html, count=1)
+    assert 'VB_STATISCH' in html, 'app.js-Einbindung in index.html nicht gefunden'
     open(p, "w", encoding="utf-8").write(html)
     open(os.path.join(SITE, ".nojekyll"), "w").close()
     n = len(json.loads(daten).get("events", []))

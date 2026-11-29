@@ -1,6 +1,6 @@
 /* Service Worker: Offline-Modus, Push, Erinnerungen */
-const V = 'vb-v27';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const V = 'vb-v28';
+const SHELL = ['./', 'index.html', 'style.css?v=28', 'app.js?v=28', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_MAX = 1500;
 
 self.addEventListener('install', e => {

@@ -1488,3 +1488,9 @@ html[data-stil=modern] .filterbar.voll{position:sticky;top:0;z-index:30;backgrou
 html[data-stil=modern] .filterbar.voll .chips{margin-right:0;padding-right:4px}
 html[data-stil=modern] .filterbar.voll .search input[type=date]{background:var(--karte);color:var(--ink);border:0;box-shadow:var(--schatten)}
 @media (max-width:600px){html[data-stil=modern] .filterbar.voll .search input[type=date]{flex:0 0 128px;min-width:0;padding:0 10px;font-size:14px}html[data-stil=modern] .filterbar.voll .search input[type=search]{min-width:0;padding:0 16px;font-size:15px}}
+/* Filterleiste: in jedem Design und jeder Farbe deckend */
+.filterbar.voll,.filterbar.offen{position:sticky;top:0;z-index:30;background-color:var(--fels,#f2f2f4)!important;background-image:none!important;
+  box-shadow:0 0 0 100vmax var(--fels,#f2f2f4)!important;clip-path:inset(0 -100vmax -1px)!important;padding-right:62px!important}
+html[data-ui=dark] .filterbar.voll,html[data-ui=dark] .filterbar.offen{background-color:var(--fels,#000)!important;box-shadow:0 0 0 100vmax var(--fels,#000)!important}
+.filterbar.voll .chip,.filterbar.offen .chip{position:relative}
+.filterbar.voll .chip::before,.filterbar.voll .chip::after{display:none!important}
