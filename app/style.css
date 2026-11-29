@@ -1420,6 +1420,31 @@ html:not([data-stil=modern]) .ecke-btn.menu-btn{background:#1C1C1E;color:#fff}
 .ecke-btn:focus-visible{outline:3px solid var(--ink,#111);outline-offset:3px}
 html.menue-offen #ecke,html.ki-offen #ecke,html.zust-offen #ecke{display:none}
 html[data-stil=modern] .hero-inner{padding-right:80px}
-@media (min-width:1260px){html[data-stil=modern] .hero-inner{padding-right:20px}}
 html:not([data-stil=modern]) .hero-btns{margin-right:62px}
-@media (max-width:1259px){html[data-stil=modern] .mx-kopf{padding-right:60px}}
+html[data-stil=modern] .mx-kopf{padding-right:60px}
+
+/* Eingeklappte Listen */
+details.klapp{margin:10px 0;border-radius:16px;background:var(--fels,#f2f2f4);overflow:hidden}
+details.klapp>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;font-weight:600;font-size:15.5px;min-height:48px}
+details.klapp>summary::-webkit-details-marker{display:none}
+.klapp-t{flex:1}
+.klapp-n{font-size:13px;font-weight:600;color:var(--mute,#555);background:var(--karte,#fff);border-radius:999px;padding:2px 10px}
+.klapp-pfeil{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--karte,#fff);transition:transform .2s}
+.klapp-pfeil svg{width:18px;height:18px}
+details.klapp[open] .klapp-pfeil{transform:rotate(180deg)}
+details.klapp>ul{margin:0;padding:0 10px 8px;background:var(--fels,#f2f2f4)}
+details.klapp>summary:focus-visible{outline:3px solid var(--ink,#111);outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.klapp-pfeil{transition:none}}
+
+/* Karussells am PC */
+.schieb-wrap{position:relative}
+.schieb-pfeil{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;
+  background:var(--karte,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--linie,#e5e5e5),0 8px 20px -8px rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
+.schieb-pfeil svg{width:20px;height:20px}
+.schieb-pfeil.li{left:6px}.schieb-pfeil.re{right:6px}
+.schieb-wrap:hover .schieb-pfeil,.schieb-pfeil:focus-visible{opacity:1}
+.schieb-pfeil[hidden]{display:none}
+@media (hover:none){.schieb-pfeil{display:none}}
+.zieht{cursor:grabbing;scroll-snap-type:none!important;user-select:none}
+.zieht *{pointer-events:none}
+.mx-kopf h1[lang=lld]{text-wrap:balance}

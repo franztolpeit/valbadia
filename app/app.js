@@ -80,7 +80,7 @@ const S = {
   wxOrt: 0, freizeit: 'touren', tourTyp: '', community: 'brett', einreichen: 'termin', newsSrc: '',
   installEvt: null,
 };
-function guessLang() { const n = (navigator.language || 'de').slice(0, 2); return ['de', 'it', 'en'].includes(n) ? n : 'de'; }
+function guessLang() { return 'en'; }  // Standardsprache: Englisch (jeder kann oben umstellen)
 const t = k => (T[S.lang] && T[S.lang][k]) || T.de[k] || k;
 const L = obj => obj ? (obj[S.lang] || obj.de || obj.it || obj.en || obj.ld || Object.values(obj)[0] || '') : '';
 
@@ -201,6 +201,51 @@ function ruhig(root) {
   });
 }
 let ruhigT = 0;
+/* Lange Listen eingeklappt mit Klappsymbol */
+const KLAPP_AB = 5;
+function klappListen(root) {
+  if (!root) return;
+  root.querySelectorAll('ul.list, ul.amt').forEach(ul => {
+    if (ul.dataset.klapp || ul.closest('details.klapp') || ul.closest('#menue,#ki-panel,.lang-menu') || ul.id === 'busliste' || ul.classList.contains('lizenzen') || ul.classList.contains('nie-klappen')) return;
+    const n = ul.querySelectorAll(':scope > li').length; ul.dataset.klapp = '1';
+    const prev = ul.previousElementSibling; let titel = '';
+    if (n < 3 || (n <= KLAPP_AB && !(prev && prev.tagName === 'B'))) return;
+    if (prev && prev.tagName === 'B') { titel = prev.innerHTML.replace(/(^|\s)\d+\s+(?=\S)/, '$1'); prev.remove(); }
+    const d = document.createElement('details'); d.className = 'klapp';
+    d.innerHTML = `<summary><span class="klapp-t">${titel || L3('Liste', 'Elenco', 'List', 'Lista')}</span><span class="klapp-n">${n}</span><span class="klapp-pfeil" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>`;
+    ul.parentNode.insertBefore(d, ul); d.appendChild(ul);
+  });
+}
+/* Karussells: am PC mit Mausrad, Ziehen und Pfeilen scrollbar */
+const SCHIEB = '.mx-stapel, .mx-chips, .chips, .banner-row, .hlrow, .wx-days';
+const mausGeraet = matchMedia('(hover:hover) and (pointer:fine)');
+function schiebAktiv(root) {
+  if (!root || !mausGeraet.matches) return;
+  root.querySelectorAll(SCHIEB).forEach(el => {
+    if (el.dataset.schieb) return; el.dataset.schieb = '1';
+    el.addEventListener('wheel', e => {
+      if (el.scrollWidth <= el.clientWidth + 2 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const vor = el.scrollLeft; el.scrollLeft += e.deltaY; if (el.scrollLeft !== vor) e.preventDefault();
+    }, {passive: false});
+    let x0 = 0, s0 = 0, zieht = false, bewegt = false;
+    el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; zieht = true; bewegt = false; x0 = e.clientX; s0 = el.scrollLeft; });
+    window.addEventListener('pointermove', e => { if (!zieht) return; const dx = e.clientX - x0; if (Math.abs(dx) > 5) { bewegt = true; el.classList.add('zieht'); } if (bewegt) el.scrollLeft = s0 - dx; });
+    window.addEventListener('pointerup', () => { if (!zieht) return; zieht = false; setTimeout(() => el.classList.remove('zieht'), 0); });
+    el.addEventListener('click', e => { if (bewegt) { e.preventDefault(); e.stopPropagation(); bewegt = false; } }, true);
+    el.addEventListener('dragstart', e => e.preventDefault());
+    if (el.matches('.mx-stapel, .banner-row, .hlrow')) {
+      const w = document.createElement('div'); w.className = 'schieb-wrap'; el.parentNode.insertBefore(w, el); w.appendChild(el);
+      const pf = (r, d) => `<button class="schieb-pfeil ${r}" aria-label="${r === 'li' ? L3('Zurück', 'Indietro', 'Back', 'Indô') : L3('Weiter', 'Avanti', 'Next', 'Inant')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></button>`;
+      w.insertAdjacentHTML('beforeend', pf('li', 'M15 6l-6 6 6 6') + pf('re', 'M9 6l6 6-6 6'));
+      const [li, re] = w.querySelectorAll('.schieb-pfeil');
+      const stand = () => { li.hidden = el.scrollLeft < 8; re.hidden = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8; };
+      li.onclick = () => el.scrollBy({left: -el.clientWidth * .8, behavior: 'smooth'}); re.onclick = () => el.scrollBy({left: el.clientWidth * .8, behavior: 'smooth'});
+      el.addEventListener('scroll', stand, {passive: true}); setTimeout(stand, 50); window.addEventListener('resize', stand);
+    }
+  });
+}
+let klappT = 0;
+new MutationObserver(() => { if (klappT) return; klappT = requestAnimationFrame(() => { klappT = 0; klappListen($('#view')); klappListen($('#sheet')); schiebAktiv(document.body); }); }).observe(document.body, {childList: true, subtree: true});
 new MutationObserver(() => { if (!['klar', 'modern'].includes(document.documentElement.dataset.stil) || ruhigT) return; ruhigT = requestAnimationFrame(() => { ruhigT = 0; ruhig($('#view')); }); })
   .observe(document.getElementById('view'), {childList: true, subtree: true});
 function view(html) { const v = $('#view'); v.innerHTML = html; v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); try { wegweiserFuellen(); } catch (e) {} ruhig(v); }
@@ -370,7 +415,7 @@ function modernKopf() {
       <a class="mx-unten" href="#/termin/${esc(e.id)}"><span class="mx-klein">${esc(wd(e._s))} ${e._s.getDate()}. ${esc(mon(e._s))}${e.ad ? '' : ' · ' + hhmm(e._s)}</span><b>${esc(titel(e))}</b>
         <span class="mx-ort">${ico('pin')}${esc(e._dorf ? dorfName(e._dorf) : e.v)}</span>
         <span class="mx-pille"><span>${L3('Details', 'Dettagli', 'Details', 'Detais')}</span><i>${ico('pfeil')}</i></span></a></article>`; };
-  return `<section class="mx-kopf"><div><h1>${gruss()}!</h1><p>${L3('Willkommen im Gadertal', 'Benvenuti in Val Badia', 'Welcome to Val Badia', 'Bëgnodüs te Val Badia')} · ${esc(wd(heute, true))}, ${heute.getDate()}. ${esc(mon(heute))}</p></div>
+  return `<section class="mx-kopf"><div><h1 lang="lld">Bëgnodü tla Val Badia</h1><p>${gruss()} · ${esc(wd(heute, true))}, ${heute.getDate()}. ${esc(mon(heute))}</p></div>
       ${o ? `<a class="mx-wetter" href="#/info/wetter" aria-label="${esc(t('wetter'))}"><span>${esc(o.icon || '')}</span>${Math.round(o.temp)}°</a>` : ''}</section>
     <form class="mx-suche" onsubmit="event.preventDefault();const v=this.q.value.trim();if(!v)return;if(/\?$|^(wie|was|wo|wann|wer|gibt|ist|sind|cosa|come|dove|quando|what|where|when|how|is|are)\b/i.test(v)){chatOeffnen(v);return;}S.f.q=v;S.limit=60;go('#/termine')">
       ${ico('suche')}<input name="q" type="search" placeholder="${esc(L3('Termine, Orte, Hütten suchen', 'Cerca eventi, luoghi, rifugi', 'Search events, places, huts', 'Chirí manifestaziuns, lerc'))}" value="${esc(S.f.q)}">
@@ -632,14 +677,14 @@ function wetterKarte() {
   const w = S.d.wetter || {}; const orte = w.orte || []; const o = orte[S.wxOrt] || orte[0];
   const land = w.land;
   return `${o ? `<div class="chips ort-tabs">${orte.map((x, i) => `<button class="chip ${i === S.wxOrt ? 'on' : ''}" onclick="S.wxOrt=${i};renderInfo()">${esc(x.name)}</button>`).join('')}</div>
-    <div class="wx-now"><div class="t">${esc(o.icon)} ${Math.round(o.temp)}°</div><div><b>${esc(wxT(o.code, o.text))}</b><div class="small mute">${S.lang === 'en' ? 'feels like' : S.lang === 'it' ? 'percepita' : 'gefühlt'} ${Math.round(o.gefuehlt)}° · 💨 ${Math.round(o.wind)} km/h${o.hoehe ? ' · ' + Math.round(o.hoehe) + ' m' : ''}</div></div></div>
+    <div class="wx-now"><div class="t">${esc(o.icon)} ${Math.round(o.temp)}°</div><div><b>${esc(wxT(o.code, o.text))}</b><div class="small mute">${S.lang === 'en' ? 'feels like' : S.lang === 'it' ? 'percepita' : S.lang === 'en' ? 'feels like' : 'gefühlt'} ${Math.round(o.gefuehlt)}° · 💨 ${Math.round(o.wind)} km/h${o.hoehe ? ' · ' + Math.round(o.hoehe) + ' m' : ''}</div></div></div>
     <div class="wx-days">${(o.tage || []).map(d => { const dd = new Date(d.datum + 'T12:00'); return `<div class="wx-day"><div class="small mute">${esc(wd(dd))}</div><div class="i">${esc(d.icon)}</div><b>${Math.round(d.max)}°</b><span class="mute">${Math.round(d.min)}°</span>${d.schnee > 0 ? `<div class="small">❄ ${d.schnee}cm</div>` : d.regen > 0.4 ? `<div class="small">💧${Math.round(d.regen)}mm</div>` : ''}</div>`; }).join('')}</div>` : ''}
     ${land ? `<div style="margin-top:14px"><b>${esc(land.titel)}</b><p class="small" style="margin:4px 0">${esc(land.text)} ${esc(land.temperaturen)}</p><p class="small mute" style="margin:0">${esc(land.entwicklung || '')}</p><p class="small mute">Landeswetterdienst Südtirol${land.zuverlaessigkeit ? ' · ' + esc(land.zuverlaessigkeit) + ' %' : ''}</p></div>` : ''}`;
 }
 function paesseKarte() {
   const p = S.d.paesse || {}; const lbl = {frei: S.lang === 'it' ? 'nessuna chiusura' : S.lang === 'en' ? 'no closure reported' : 'keine Sperre gemeldet', gesperrt: S.lang === 'it' ? 'chiuso' : S.lang === 'en' ? 'closed' : 'gesperrt', hinweis: S.lang === 'it' ? 'avviso' : S.lang === 'en' ? 'notice' : 'Hinweis'};
   return `<ul class="list">${(p.paesse || []).map(x => `<li><span style="flex:1"><b>${esc(x.name.split(' / ')[0])}</b><span class="small mute"> ${esc(x.name.split(' / ').slice(1).join(' / '))}</span>${(x.meldungen || []).map(m => `<div class="small mute">${esc(m)}</div>`).join('')}</span><span class="pill ${esc(x.status)}">${esc(lbl[x.status] || x.status)}</span></li>`).join('')}</ul>
-    ${(p.meldungen || []).length ? `<details style="margin-top:8px"><summary class="small">${(p.meldungen || []).length} ${S.lang === 'it' ? 'altri avvisi' : 'weitere Meldungen'}</summary>${p.meldungen.map(m => `<p class="small">${esc(m)}</p>`).join('')}</details>` : ''}
+    ${(p.meldungen || []).length ? `<details style="margin-top:8px"><summary class="small">${(p.meldungen || []).length} ${S.lang === 'it' ? 'altri avvisi' : S.lang === 'en' ? 'more notices' : 'weitere Meldungen'}</summary>${p.meldungen.map(m => `<p class="small">${esc(m)}</p>`).join('')}</details>` : ''}
     <a class="btn klein" style="margin-top:8px" href="${esc(safeUrl(p.link) || 'https://verkehr.provinz.bz.it/')}" target="_blank" rel="noopener">Verkehrsmeldungen ↗</a>`;
 }
 function liftKarte() {
@@ -649,12 +694,12 @@ function liftKarte() {
   const zeile = p => `<li><span style="flex:1">${esc(L(p.t))}<span class="small mute"> ${esc(p._dorf ? dorfName(p._dorf) : p.dorf)}</span></span><span class="pill ${p.offen ? 'offen' : 'zu'}">${p.offen ? t('offen') : t('zu')}</span></li>`;
   return `<div class="row"><div><div class="t" style="font-family:var(--serif);font-size:30px;font-weight:800">${offen(l)}/${l.length}</div><div class="small mute">${S.lang === 'it' ? 'Impianti aperti' : S.lang === 'en' ? 'Lifts open' : 'Lifte offen'}</div></div>
     <div style="margin-left:24px"><div style="font-family:var(--serif);font-size:30px;font-weight:800">${offen(pi)}/${pi.length}</div><div class="small mute">${S.lang === 'it' ? 'Piste aperte' : S.lang === 'en' ? 'Slopes open' : 'Pisten offen'}</div></div></div>
-    <details style="margin-top:8px"><summary class="small">${S.lang === 'it' ? 'Impianti' : 'Lifte'}</summary><ul class="list">${l.sort((a, b) => (b.offen ? 1 : 0) - (a.offen ? 1 : 0)).map(zeile).join('')}</ul></details>
-    <details><summary class="small">${S.lang === 'it' ? 'Piste' : 'Pisten'}</summary><ul class="list">${pi.sort((a, b) => (b.offen ? 1 : 0) - (a.offen ? 1 : 0)).map(zeile).join('')}</ul></details>`;
+    <details style="margin-top:8px"><summary class="small">${S.lang === 'it' ? 'Impianti' : S.lang === 'en' ? 'Lifts' : 'Lifte'}</summary><ul class="list">${l.sort((a, b) => (b.offen ? 1 : 0) - (a.offen ? 1 : 0)).map(zeile).join('')}</ul></details>
+    <details><summary class="small">${S.lang === 'it' ? 'Piste' : S.lang === 'en' ? 'Slopes' : 'Pisten'}</summary><ul class="list">${pi.sort((a, b) => (b.offen ? 1 : 0) - (a.offen ? 1 : 0)).map(zeile).join('')}</ul></details>`;
 }
 function muellKarte() {
   const z = ((S.d.inhalte.muellkalender || {}).zonen || []);
-  if (!z.length) return `<p class="mute small">${S.lang === 'it' ? 'Il comune non ha ancora inserito il calendario.' : 'Die Gemeinde hat den Müllkalender noch nicht eingetragen.'}</p>`;
+  if (!z.length) return `<p class="mute small">${S.lang === 'it' ? 'Il comune non ha ancora inserito il calendario.' : S.lang === 'en' ? 'The municipality has not entered its waste calendar yet.' : 'Die Gemeinde hat den Müllkalender noch nicht eingetragen.'}</p>`;
   const sel = store.get('muellzone', z[0].name); const zone = z.find(x => x.name === sel) || z[0];
   const heute = new Date(new Date().toDateString()); const out = [];
   for (let i = 0; i < 21; i++) {
@@ -672,7 +717,7 @@ function muellKarte() {
 function gemeindenKarte() {
   const g = S.d.inhalte.gemeinden || [];
   const filled = g.filter(x => (x.amt && (x.amt.zeiten || x.amt.tel)) || (x.recyclinghof && x.recyclinghof.zeiten));
-  if (!filled.length) return `<p class="mute small">${S.lang === 'it' ? 'Orari non ancora inseriti.' : 'Öffnungszeiten noch nicht eingetragen (Verwaltung → Inhalte).'}</p>`;
+  if (!filled.length) return `<p class="mute small">${S.lang === 'it' ? 'Orari non ancora inseriti.' : S.lang === 'en' ? 'Opening hours not entered yet (admin → content).' : 'Öffnungszeiten noch nicht eingetragen (Verwaltung → Inhalte).'}</p>`;
   return filled.map(x => `<div style="margin:8px 0"><b>${esc(x.name)}</b>
     ${x.amt && x.amt.zeiten ? `<div class="small">🏛️ ${esc(x.amt.zeiten)} ${x.amt.tel ? `· <a href="tel:${esc(x.amt.tel)}">${esc(x.amt.tel)}</a>` : ''}</div>` : ''}
     ${x.recyclinghof && x.recyclinghof.zeiten ? `<div class="small">♻️ ${esc(x.recyclinghof.zeiten)} ${esc(x.recyclinghof.adresse || '')}</div>` : ''}</div>`).join('');
@@ -680,24 +725,24 @@ function gemeindenKarte() {
 function notdienstKarte() {
   const n = S.d.notdienst || {}; const nr = S.d.inhalte.notrufnummern || [];
   return `<div class="row">${nr.map(x => `<a class="btn ${x.nummer === '112' ? 'prim' : ''}" href="tel:${esc(x.nummer)}">📞 ${esc(x.nummer)} <span class="small" style="font-weight:500">${esc(L(x.name))}</span></a>`).join('')}</div>
-    ${(n.text || []).length ? `<div style="margin-top:12px"><b>${S.lang === 'it' ? 'Medici e farmacie di turno' : 'Diensthabende Ärzte & Apotheken'}</b>${n.text.map(l => `<div class="small">${esc(l)}</div>`).join('')}
+    ${(n.text || []).length ? `<div style="margin-top:12px"><b>${S.lang === 'it' ? 'Medici e farmacie di turno' : S.lang === 'en' ? 'Doctors & pharmacies on duty' : 'Diensthabende Ärzte & Apotheken'}</b>${n.text.map(l => `<div class="small">${esc(l)}</div>`).join('')}
     <div class="small mute">La Usc di Ladins${n.datum ? ' · ' + esc(n.datum) : ''} ${safeUrl(n.quelle) ? `· <a href="${esc(n.quelle)}" target="_blank" rel="noopener">Quelle ↗</a>` : ''}</div></div>` : ''}`;
 }
 function ladenKarte() {
   const l = S.d.laden || []; const park = (S.orte || []).filter(p => p.k.includes('parken')).concat((S.d.inhalte.parkplaetze || []).map(p => ({t: {de: p.name}, dorf: p.dorf, gps: p.gps})));
   const map = g => g && g[0] ? `https://www.google.com/maps/search/?api=1&query=${g[0]},${g[1]}` : '';
-  return `<b>🔌 ${l.length} ${S.lang === 'it' ? 'stazioni di ricarica' : 'Ladestationen'}</b><ul class="list">${l.map(s => `<li><span style="flex:1">${esc(s.adr || s.name)}<span class="small mute"> ${esc(s.ort)} · ${esc(s.anbieter)}${s.plaetze ? ' · ' + esc(s.plaetze) + ' ⚡' : ''}</span></span>${s.aktiv ? '' : '<span class="pill zu">✕</span>'}${map(s.gps) ? `<a class="btn klein" href="${esc(map(s.gps))}" target="_blank" rel="noopener">🧭</a>` : ''}</li>`).join('')}</ul>
-    ${park.length ? `<b style="display:block;margin-top:10px">🅿️ ${S.lang === 'it' ? 'Parcheggi' : 'Parkplätze'}</b><ul class="list">${park.slice(0, 40).map(p => `<li><span style="flex:1">${esc(L(p.t))}<span class="small mute"> ${esc(p.dorf || '')}</span></span>${map(p.gps) ? `<a class="btn klein" href="${esc(map(p.gps))}" target="_blank" rel="noopener">🧭</a>` : ''}</li>`).join('')}</ul>` : ''}`;
+  return `<b>🔌 ${l.length} ${S.lang === 'it' ? 'stazioni di ricarica' : S.lang === 'en' ? 'charging stations' : 'Ladestationen'}</b><ul class="list">${l.map(s => `<li><span style="flex:1">${esc(s.adr || s.name)}<span class="small mute"> ${esc(s.ort)} · ${esc(s.anbieter)}${s.plaetze ? ' · ' + esc(s.plaetze) + ' ⚡' : ''}</span></span>${s.aktiv ? '' : '<span class="pill zu">✕</span>'}${map(s.gps) ? `<a class="btn klein" href="${esc(map(s.gps))}" target="_blank" rel="noopener" aria-label="${L3('Navigation starten', 'Avvia navigazione', 'Start navigation', 'Navigaziun')}">${ico('pin')}</a>` : ''}</li>`).join('')}</ul>
+    ${park.length ? `<b style="display:block;margin-top:10px">🅿️ ${S.lang === 'it' ? 'Parcheggi' : S.lang === 'en' ? 'Parking' : 'Parkplätze'}</b><ul class="list">${park.slice(0, 40).map(p => `<li><span style="flex:1">${esc(L(p.t))}<span class="small mute"> ${esc(p.dorf || '')}</span></span>${map(p.gps) ? `<a class="btn klein" href="${esc(map(p.gps))}" target="_blank" rel="noopener" aria-label="${L3('Navigation starten', 'Avvia navigazione', 'Start navigation', 'Navigaziun')}">${ico('pin')}</a>` : ''}</li>`).join('')}</ul>` : ''}`;
 }
 async function busLaden() {
-  if (STATISCH) { const el = $('#busliste'); if (el) el.innerHTML = `<li class="mute">${S.lang === 'it' ? 'Orari in tempo reale su südtirolmobil:' : 'Live-Abfahrten direkt bei südtirolmobil:'}</li>`; return; }
+  if (STATISCH) { const el = $('#busliste'); if (el) el.innerHTML = `<li class="mute">${S.lang === 'it' ? 'Orari in tempo reale su südtirolmobil:' : S.lang === 'en' ? 'Live departures directly at südtirolmobil:' : 'Live-Abfahrten direkt bei südtirolmobil:'}</li>`; return; }
   const halt = store.get('bushalt', (S.d.bus_halte || [])[0]); const el = $('#busliste'); if (!el || !halt) return;
   el.innerHTML = '<li class="mute">…</li>';
   try {
     const r = await fetch('api/bus?halt=' + encodeURIComponent(halt)); const deps = await r.json();
     if (!r.ok) throw new Error(deps.fehler);
     el.innerHTML = deps.length ? deps.slice(0, 10).map(d => `<li><span class="lin">${esc(d.linie)}</span><span style="flex:1">${esc(d.richtung)}<span class="small mute">${d.steig ? ' · ' + esc(d.steig) : ''}</span></span><span class="zeit">${esc(d.zeit)}${d.echtzeit ? ' <span class="rt">● live</span>' : ''}</span></li>`).join('')
-      : `<li class="mute">${S.lang === 'it' ? 'Nessuna partenza nelle prossime ore.' : 'Keine Abfahrten in nächster Zeit.'}</li>`;
+      : `<li class="mute">${S.lang === 'it' ? 'Nessuna partenza nelle prossime ore.' : S.lang === 'en' ? 'No departures soon.' : 'Keine Abfahrten in nächster Zeit.'}</li>`;
   } catch (e) { el.innerHTML = `<li class="mute">${navigator.onLine ? 'Fahrplan gerade nicht erreichbar.' : t('offline')}</li>`; }
 }
 function renderInfo() {
@@ -782,7 +827,7 @@ function renderSchnee() {
   const regAkt = regs[S.lwReg || 0] || regs[0];
   const tx = regAkt ? ((regAkt.texte || {})[lg] || (regAkt.texte || {}).de || {}) : {};
   const tend = {increasing: ['↗', 'Gefahr steigt', 'pericolo in aumento', 'increasing'], steady: ['→', 'gleichbleibend', 'stabile', 'steady'], decreasing: ['↘', 'Gefahr nimmt ab', 'pericolo in diminuzione', 'decreasing']}[regAkt && regAkt.tendenz_typ];
-  const fmtZeit = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString(S.lang === 'en' ? 'en-GB' : S.lang === 'it' ? 'it-IT' : 'de-DE', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); };
+  const fmtZeit = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString(S.lang === 'en' ? 'en-GB' : S.lang === 'it' ? 'it-IT' : S.lang === 'en' ? 'en-GB' : 'de-DE', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); };
   view(`<div class="ober">${L3('Schnee & Lawinen', 'Neve & valanghe', 'Snow & avalanches', 'Nëi y lavines')}</div>
   <h2 class="sec">❄️ ${L3('Schneelage im Gadertal', 'Situazione neve in Val Badia', 'Snow in Val Badia', 'Nëi te Val Badia')}</h2>
   <div class="snow-kpi">
@@ -791,7 +836,7 @@ function renderSchnee() {
     <div class="tile"><span class="lab">48 h / 72 h</span><span class="big sm">${neu('d48') == null ? '–' : Math.round(neu('d48'))} / ${neu('d72') == null ? '–' : Math.round(neu('d72'))}<small>cm</small></span></div>
     <div class="tile"><span class="lab">${L3('7 Tage', '7 giorni', '7 days', '7 dis')}</span><span class="big sm">${neu('d7') == null ? '–' : Math.round(neu('d7'))}<small>cm</small></span></div>
     <div class="tile k-saison"><span class="lab">${L3('Neuschnee Saison', 'Neve fresca stagione', 'Season snowfall', 'Nëi dla sajun')}</span><span class="big">${ref && ref.saison_neu != null ? ref.saison_neu : (v ? v.saison_modell : '–')}<small>cm</small></span><span class="sub">${L3('seit', 'dal', 'since', 'dal')} ${esc((sn.saisonstart || '').split('-').reverse().join('.'))}${ref && ref.saison_max ? ' · max ' + Math.round(ref.saison_max) + ' cm' : ''}</span></div>
-    <div class="tile"><span class="lab">${L3('Letzter Schneefall', 'Ultima nevicata', 'Last snowfall', 'Ultima nevada')}</span><span class="big sm">${ref && ref.letzter_schnee ? esc(new Date(ref.letzter_schnee + 'T12:00').toLocaleDateString(S.lang === 'en' ? 'en-GB' : S.lang === 'it' ? 'it-IT' : 'de-DE', {day: 'numeric', month: 'short'})) : '–'}</span></div>
+    <div class="tile"><span class="lab">${L3('Letzter Schneefall', 'Ultima nevicata', 'Last snowfall', 'Ultima nevada')}</span><span class="big sm">${ref && ref.letzter_schnee ? esc(new Date(ref.letzter_schnee + 'T12:00').toLocaleDateString(S.lang === 'en' ? 'en-GB' : S.lang === 'it' ? 'it-IT' : S.lang === 'en' ? 'en-GB' : 'de-DE', {day: 'numeric', month: 'short'})) : '–'}</span></div>
   </div>
 
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:14px">
@@ -864,7 +909,7 @@ route(/^\/webcams$/, () => {
   view(`<div class="row"><h2 class="sec">📷 ${t('webcams')} <small>${alle.length}</small></h2><span class="spacer"></span><button class="btn klein" onclick="router()">↻</button></div>
     <div class="chips">${tabs.map(x => `<button class="chip ${tab === x ? 'on' : ''}" onclick="store.set('camTab','${x}');router()">${esc(x)}</button>`).join('')}</div>
     <div class="cams">${liste.map(c => camKachel(c, c._i)).join('') || '<p class="mute">—</p>'}</div>
-    <p class="small mute">${S.lang === 'it' ? 'Le immagini si aggiornano ogni 5 minuti.' : 'Bilder aktualisieren sich alle 5 Minuten · Quelle: altabadia.org, Open Data Hub'}</p>${foot()}`);
+    <p class="small mute">${S.lang === 'it' ? 'Le immagini si aggiornano ogni 5 minuti.' : S.lang === 'en' ? 'Images refresh every 5 minutes · Source: altabadia.org, Open Data Hub' : 'Bilder aktualisieren sich alle 5 Minuten · Quelle: altabadia.org, Open Data Hub'}</p>${foot()}`);
   clearInterval(S.camTimer); S.camTimer = setInterval(() => { if (location.hash === '#/webcams') router(); else clearInterval(S.camTimer); }, 300000);
 }, 'info');
 
@@ -915,7 +960,7 @@ async function renderFreizeit(sub) {
     el.innerHTML = `${kev.length ? `<h2 class="sec">🧒 ${t('nav_events')}</h2>${kev.map(evCard).join('')}` : ''}<h2 class="sec">${t('familie')}</h2><div class="grid">${by('familie').map(poiCard).join('')}</div>`;
   } else if (k === 'hoflaeden') {
     const fix = S.d.inhalte.hoflaeden || [];
-    el.innerHTML = `<div class="grid" style="margin-top:12px">${fix.map(x => `<div class="card"><h3>${esc(x.name)}</h3><div class="small mute">${esc(x.dorf || '')}</div><p class="small">${esc(x.text || '')}</p>${x.zeiten ? `<div class="small">🕒 ${esc(x.zeiten)}</div>` : ''}</div>`).join('')}${by('hofladen').map(poiCard).join('') || (fix.length ? '' : `<p class="mute">${S.lang === 'it' ? 'Ancora nessun negozio inserito.' : 'Noch keine Hofläden eingetragen – Betriebe können sich über „Eintragen“ melden.'}</p>`)}</div>`;
+    el.innerHTML = `<div class="grid" style="margin-top:12px">${fix.map(x => `<div class="card"><h3>${esc(x.name)}</h3><div class="small mute">${esc(x.dorf || '')}</div><p class="small">${esc(x.text || '')}</p>${x.zeiten ? `<div class="small">🕒 ${esc(x.zeiten)}</div>` : ''}</div>`).join('')}${by('hofladen').map(poiCard).join('') || (fix.length ? '' : `<p class="mute">${S.lang === 'it' ? 'Ancora nessun negozio inserito.' : S.lang === 'en' ? 'No farm shops listed yet – businesses can apply via “Submit”.' : 'Noch keine Hofläden eingetragen – Betriebe können sich über „Eintragen“ melden.'}</p>`)}</div>`;
   } else if (k === 'karte') {
     el.innerHTML = `<div class="chips" style="margin-top:12px">${['huette', 'lift', 'wandern', 'rodel', 'schlechtwetter', 'parken'].map(x => `<button class="chip ${store.get('kartenKat', 'huette') === x ? 'on' : ''}" onclick="store.set('kartenKat','${x}');renderFreizeit()">${esc(x)}</button>`).join('')}</div><div id="map" style="height:62vh"></div>`;
     const kat = store.get('kartenKat', 'huette');
@@ -955,8 +1000,8 @@ function wanderTipp(i) {
   const passend = (S.orte || []).filter(p => (tp.stichworte || []).some(w => norm(L(p.t) + ' ' + L(p.tx)).includes(norm(w)))).slice(0, 6);
   openSheet(`<div class="pad"><h2>🥾 ${esc(tp.name)}</h2><div class="row"><span class="pill" style="background:${STUFE_FARBE[tp.stufe]}22;color:${STUFE_FARBE[tp.stufe]}">${esc(stufeTxt(tp.stufe))}</span><span class="mute small">📍 ${esc(tp.dorf)}</span></div>
     <p class="sage">${esc(L(tp.text))}</p>
-    <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(tp.name + ', ' + tp.dorf + ', Südtirol')}">🗺️ ${S.lang === 'it' ? 'Mappa' : 'Auf der Karte'}</a>
-    ${passend.length ? `<h3 style="margin-top:14px">${S.lang === 'it' ? 'Percorsi con mappa e GPX' : 'Passende Touren mit Karte & GPX'}</h3>${passend.map(poiCard).join('')}` : ''}</div>`);
+    <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(tp.name + ', ' + tp.dorf + ', Südtirol')}">🗺️ ${S.lang === 'it' ? 'Mappa' : S.lang === 'en' ? 'On the map' : 'Auf der Karte'}</a>
+    ${passend.length ? `<h3 style="margin-top:14px">${S.lang === 'it' ? 'Percorsi con mappa e GPX' : S.lang === 'en' ? 'Matching tours with map & GPX' : 'Passende Touren mit Karte & GPX'}</h3>${passend.map(poiCard).join('')}` : ''}</div>`);
 }
 function renderWandern(el, orte) {
   const f = S.wf; const tipps = S.d.inhalte.wander_tipps || [];
@@ -1308,7 +1353,7 @@ const FORM = {
   verein: [['name', 'Name des Vereins *'], ['dorf', 'Ort/Dorf', 'dorf'], ['beschreibung', 'Beschreibung *', 'area'], ['web', 'Webseite'], ['kontakt', 'Kontakt (öffentlich)'], ['kontakt_oeffentlich', '', 'hidden1']],
 };
 route(/^\/einreichen(?:\/(\w+))?$/, typ => {
-  if (STATISCH) { view(`<div class="card empty" style="margin-top:20px"><div class="big">📝</div>${S.lang === 'it' ? 'Gli inserimenti sono possibili solo nella versione con server.' : 'Eintragen geht nur in der Version mit eigenem Server (PC-Installation). Vereine tragen Termine am besten auf manif.it ein.'}</div>${foot()}`); return; }
+  if (STATISCH) { view(`<div class="card empty" style="margin-top:20px"><div class="big">📝</div>${S.lang === 'it' ? 'Gli inserimenti sono possibili solo nella versione con server.' : S.lang === 'en' ? 'Submitting only works in the version with its own server (PC installation). Clubs should best enter events on manif.it.' : 'Eintragen geht nur in der Version mit eigenem Server (PC-Installation). Vereine tragen Termine am besten auf manif.it ein.'}</div>${foot()}`); return; }
   S.einreichen = typ || 'termin';
   const feld = ([k, l, ty]) => {
     if (ty === 'hidden1') return `<input type="hidden" name="${k}" value="1">`;
@@ -1322,7 +1367,7 @@ route(/^\/einreichen(?:\/(\w+))?$/, typ => {
   view(`<h2 class="sec">${t('einreichen')}</h2><div class="seg">${[['termin', '📅 Termin'], ['brett', '📌 ' + t('brett')], ['job', '💼 Job'], ['verein', '🤝 Verein']].map(([k, l]) => `<button class="${S.einreichen === k ? 'on' : ''}" onclick="go('#/einreichen/${k}')">${l}</button>`).join('')}</div>
     <form class="card form" style="margin-top:12px;position:relative" onsubmit="return absenden(event)">${FORM[S.einreichen].map(feld).join('')}
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <p class="small mute">${S.lang === 'it' ? 'Ogni inserimento viene controllato prima della pubblicazione.' : 'Jeder Eintrag wird vor der Freischaltung kurz geprüft. Annunci/Jobs laufen nach 30/60 Tagen ab.'}</p>
+      <p class="small mute">${S.lang === 'it' ? 'Ogni inserimento viene controllato prima della pubblicazione.' : S.lang === 'en' ? 'Every entry is briefly checked before publishing. Ads/jobs expire after 30/60 days.' : 'Jeder Eintrag wird vor der Freischaltung kurz geprüft. Annunci/Jobs laufen nach 30/60 Tagen ab.'}</p>
       <label class="small einw"><input type="checkbox" name="datenschutz" required> ${L3('Ich habe die', 'Ho letto l’', 'I have read the', 'I á let la')} <a href="#/datenschutz" target="_blank">${L3('Datenschutzerklärung', 'informativa privacy', 'privacy policy', 'informativa privacy')}</a> ${L3('gelesen und bin einverstanden, dass meine Angaben zur Prüfung und Veröffentlichung gespeichert werden.', 'e acconsento al trattamento dei dati per la verifica e pubblicazione.', 'and agree that my details are stored for review and publication.', 'y ciaf che mi dac vëgn salvá.')}</label>
       <button class="btn prim" type="submit">${t('senden')}</button></form>${foot()}`);
 }, 'mehr');
@@ -1345,7 +1390,7 @@ route(/^\/kultur$/, () => {
     <h2 class="sec">🎎 ${t('traditionen')}</h2><div class="grid">${(k.traditionen || []).map(s => `<div class="card"><h3>${esc(L(s.titel))}</h3><div class="small mute">${esc(s.wann || '')} · ${esc(s.ort || '')}</div><p class="small">${esc(L(s.text))}</p></div>`).join('')}</div>
     <h2 class="sec">🗣️ ${t('sprachkarten')} <small>${S.lang === 'ld' ? '' : 'tippen zum Umdrehen'}</small></h2>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">${(k.sprachkarten || []).map(c => `<div class="flip" onclick="this.classList.toggle('on')"><div class="in"><div class="f">${esc(c.ld)}</div><div class="b"><div><b>${esc(c[S.lang === 'ld' ? 'de' : S.lang] || c.de)}</b><div class="small">${esc(S.lang === 'it' ? c.de : c.it)}</div></div></div></div></div>`).join('')}</div>
-    ${k.sprachkarten_pruefen ? '<p class="small mute">Ladinische Inhalte: Entwurf – Korrekturen gern über „Eintragen“ oder an die Gemeinde.</p>' : ''}${foot()}`);
+    ${k.sprachkarten_pruefen ? `<p class="small mute">${L3('Ladinische Inhalte: Entwurf – Korrekturen gern über „Eintragen“ oder an die Gemeinde.', 'Contenuti ladini: bozza – correzioni benvenute tramite „Inserisci“ o al comune.', 'Ladin content: draft – corrections welcome via “Submit” or to the municipality.', 'Contignüs ladins: abozo – coreziuns bëgn tres „Scrí ite“ o al Comun.')}</p>` : ''}${foot()}`);
 }, 'mehr');
 
 /* ---- Einstellungen */
@@ -1443,17 +1488,17 @@ route(/^\/einstellungen$/, () => {
       <div class="row"><button class="btn prim klein" onclick="chatOeffnen()">${L3('Assistent öffnen', 'Apri assistente', 'Open assistant', 'Davrí assistënt')}</button><button class="btn klein" onclick="S.kiSetup=true;chatOeffnen()">${L3('Gratis-KI einrichten', 'Configura IA gratuita', 'Set up free AI', 'Configuré IA')}</button></div></div>
     <div class="card"><h3>📲 ${t('install')}</h3>${standalone ? '<p>✓ Installiert</p>' : ios ? `<p class="small">iPhone/iPad: in Safari auf <b>Teilen ⬆︎</b> tippen → <b>„Zum Home-Bildschirm“</b>.</p>` : S.installEvt ? `<button class="btn prim" onclick="S.installEvt.prompt()">⬇️ ${t('install')}</button>` : `<p class="small">Android/Windows: im Browsermenü <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.</p>`}</div>
     ${benachrichtigungKarte()}
-    <div class="card" style="grid-column:1/-1"><h3>📅 ${S.lang === 'it' ? 'Abbonare il calendario' : 'Kalender abonnieren'}</h3><p class="small">${S.lang === 'it' ? 'Gli eventi arrivano da soli nel tuo calendario e restano aggiornati.' : 'Die Termine landen automatisch in deinem Kalender und bleiben aktuell – alle, nur ein Dorf oder nur eine Kategorie.'}</p>
+    <div class="card" style="grid-column:1/-1"><h3>📅 ${S.lang === 'it' ? 'Abbonare il calendario' : S.lang === 'en' ? 'Subscribe to calendar' : 'Kalender abonnieren'}</h3><p class="small">${S.lang === 'it' ? 'Gli eventi arrivano da soli nel tuo calendario e restano aggiornati.' : S.lang === 'en' ? 'Events land in your calendar automatically and stay up to date – all, just one village or one category.' : 'Die Termine landen automatisch in deinem Kalender und bleiben aktuell – alle, nur ein Dorf oder nur eine Kategorie.'}</p>
       <div class="row"><select class="inp" id="aboWahl" style="max-width:320px" onchange="aboAnzeigen()"><option value="">${t('alle')}</option>
         <optgroup label="${esc(t('alle_orte'))}">${DOERFER.map(d => `<option value="d:${d.k}">📍 ${esc(dorfName(d))}</option>`).join('')}</optgroup>
         <optgroup label="Kategorie">${KATS.map(k => `<option value="k:${k}">${KAT_ICON[k]} ${esc(t('kat_' + k))}</option>`).join('')}</optgroup></select></div>
       <div id="aboLinks" style="margin-top:10px"></div>
-      <details style="margin-top:8px"><summary class="small">${S.lang === 'it' ? 'Come funziona?' : 'So geht’s'}</summary><ul class="small">
+      <details style="margin-top:8px"><summary class="small">${S.lang === 'it' ? 'Come funziona?' : S.lang === 'en' ? 'How it works' : 'So geht’s'}</summary><ul class="small">
         <li><b>iPhone:</b> „Abonnieren“ tippen → „Abonnieren“ bestätigen. Oder: Einstellungen → Kalender → Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen → Link einfügen.</li>
         <li><b>Google Kalender (PC):</b> links „Weitere Kalender +“ → „Per URL“ → Link einfügen.</li>
         <li><b>Outlook:</b> Kalender hinzufügen → „Aus dem Internet abonnieren“ → Link einfügen.</li></ul></details></div>
-    <div class="card"><h3>💾 Offline</h3><p class="small">${S.lang === 'it' ? 'L\'app funziona anche senza rete con gli ultimi dati.' : 'Die App funktioniert am Berg auch ohne Empfang mit den zuletzt geladenen Daten. Touren mit „📥 Offline“ speichern.'}</p>
-      <button class="btn" onclick="offlineVorbereiten(this)">📥 ${S.lang === 'it' ? 'Prepara offline' : 'Jetzt alles offline speichern'}</button></div>
+    <div class="card"><h3>💾 Offline</h3><p class="small">${S.lang === 'it' ? 'L\'app funziona anche senza rete con gli ultimi dati.' : S.lang === 'en' ? 'The app works in the mountains without signal, using the last loaded data. Save tours with “📥 Offline”.' : 'Die App funktioniert am Berg auch ohne Empfang mit den zuletzt geladenen Daten. Touren mit „📥 Offline“ speichern.'}</p>
+      <button class="btn" onclick="offlineVorbereiten(this)">📥 ${S.lang === 'it' ? 'Prepara offline' : S.lang === 'en' ? 'Save everything offline now' : 'Jetzt alles offline speichern'}</button></div>
   </div>${foot()}`);
   aboAnzeigen();
 }, 'mehr');
@@ -1469,7 +1514,15 @@ function aboAnzeigen() {
     <button class="btn" onclick="navigator.clipboard.writeText('${esc(u)}').then(()=>toast('🔗 ✓'))">🔗 ${S.lang === 'it' ? 'Copia link' : S.lang === 'en' ? 'Copy link' : 'Link kopieren'}</button>
     <a class="btn klein" href="${esc(u)}" download>.ics</a></div><div class="small mute" style="margin-top:6px;word-break:break-all">${esc(u)}</div>`;
 }
-function setLang(l) { S.lang = l; store.set('lang', l); i18nStatic(); heroWetter(); router(); }
+function dockZeichnen() {
+  const dock = $('.dock'); if (!dock) return; dock.setAttribute('aria-label', L3('Navigation', 'Navigazione', 'Navigation', 'Navigaziun'));
+  const ak = (dock.querySelector('.on') || {}).dataset;
+  dock.innerHTML = `<a href="#/" data-tab="home" aria-label="Home">${ico('huette')}<span>Home</span></a>
+    <button type="button" class="dock-ki" onclick="chatOeffnen()" aria-label="${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}">${ico('concierge')}<span>${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}</span></button>
+    <button type="button" onclick="menueOeffnen()" aria-label="${L3('Menü', 'Menu', 'Menu', 'Menü')}">${ico('regler')}<span>${L3('Menü', 'Menu', 'Menu', 'Menü')}</span></button>`;
+  if (ak && ak.tab) { const a = dock.querySelector(`[data-tab="${ak.tab}"]`); if (a) a.classList.add('on'); }
+}
+function setLang(l) { S.lang = l; store.set('lang', l); i18nStatic(); heroWetter(); dockZeichnen(); router(); }
 async function offlineVorbereiten(btn) {
   btn.disabled = true; await Promise.all([API.daten, API.orte].map(u => fetch(u).catch(() => 0))); btn.textContent = '✓'; toast('✓ Offline bereit');
 }
@@ -1490,9 +1543,9 @@ route(/^\/quellen$/, () => {
   view(`<h2 class="sec">${L3('Quellen & Lizenzen', 'Fonti e licenze', 'Sources & licences', 'Fontanes y licenzes')}</h2>
     <div class="card"><ul class="list lizenzen">${LZ.map(([n, was, lz, u]) => `<li><div style="flex:1"><b>${u ? `<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n)}</b><div class="small mute">${esc(was)}</div></div><div class="small" style="max-width:48%;text-align:right">${esc(lz)}</div></li>`).join('')}</ul>
     <p class="small mute" style="margin:10px 4px 0">${L3('Ohne Gewähr. Für Lawinen gilt immer der offizielle Bericht und die Beurteilung vor Ort.', 'Senza garanzia. Per le valanghe vale sempre il bollettino ufficiale.', 'No guarantee. For avalanches the official bulletin always applies.')}</p></div>
-    <h2 class="sec">${t('quellen')}</h2><p class="small mute">Stand: ${esc((S.d.stand || '').replace('T', ' '))} · ${S.lang === 'it' ? 'ricerca fonti' : 'Quellensuche'}: ${esc((S.d.quellensuche || '–').replace('T', ' '))}</p>
+    <h2 class="sec">${t('quellen')}</h2><p class="small mute">Stand: ${esc((S.d.stand || '').replace('T', ' '))} · ${S.lang === 'it' ? 'ricerca fonti' : S.lang === 'en' ? 'Source search' : 'Quellensuche'}: ${esc((S.d.quellensuche || '–').replace('T', ' '))}</p>
     <div class="grid">${Object.entries(st).map(([k, v]) => `<div class="card"><h3>${esc(k)}</h3><div class="small mute">${esc((z[k] || '').replace('T', ' '))}</div><ul class="list">${typeof v === 'object' ? Object.entries(v).map(([a, b]) => row(a, b)).join('') : row(k, v)}</ul></div>`).join('')}</div>
-    <h2 class="sec">★ ${S.lang === 'it' ? 'Nuove fonti trovate' : 'Automatisch gefundene Quellen'}</h2><div class="card"><ul class="list">${(S.d.gefunden || []).map(g => `<li><span style="flex:1">${esc(g.name)} <span class="small mute">${esc(g.type)} · ${esc(g.art)} · ${esc(g.gefunden_am)}</span></span><span class="pill ${g.aktiv ? 'offen' : 'hinweis'}">${g.aktiv ? 'aktiv' : 'zur Prüfung'}</span></li>`).join('') || '<li class="mute">—</li>'}</ul></div>${foot()}`);
+    <h2 class="sec">★ ${S.lang === 'it' ? 'Nuove fonti trovate' : S.lang === 'en' ? 'Automatically found sources' : 'Automatisch gefundene Quellen'}</h2><div class="card"><ul class="list">${(S.d.gefunden || []).map(g => `<li><span style="flex:1">${esc(g.name)} <span class="small mute">${esc(g.type)} · ${esc(g.art)} · ${esc(g.gefunden_am)}</span></span><span class="pill ${g.aktiv ? 'offen' : 'hinweis'}">${g.aktiv ? 'aktiv' : 'zur Prüfung'}</span></li>`).join('') || '<li class="mute">—</li>'}</ul></div>${foot()}`);
 }, 'mehr');
 
 
@@ -1978,11 +2031,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) loka
 (async function start() {
   if (VORSCHAU && store.get('hero', null) == null) store.set('hero', 'illu');
   designAnwenden(); heroDeko(); i18nStatic();
-  const dock = document.createElement('nav'); dock.className = 'dock'; dock.setAttribute('aria-label', L3('Navigation', 'Navigazione', 'Navigation', 'Navigaziun'));
-  dock.innerHTML = `<a href="#/" data-tab="home" aria-label="Home">${ico('huette')}<span>Home</span></a>
-    <button type="button" class="dock-ki" onclick="chatOeffnen()" aria-label="${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}">${ico('concierge')}<span>${L3('Assistent', 'Assistente', 'Assistant', 'Assistënt')}</span></button>
-    <button type="button" onclick="menueOeffnen()" aria-label="${L3('Menü', 'Menu', 'Menu', 'Menü')}">${ico('regler')}<span>${L3('Menü', 'Menu', 'Menu', 'Menü')}</span></button>`;
-  document.body.appendChild(dock);
+  const dock = document.createElement('nav'); dock.className = 'dock'; document.body.appendChild(dock); dockZeichnen();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   await laden(); i18nStatic(); await router(); lokaleErinnerungen();
   if (!zust() && !VORSCHAU_OHNE_DIALOG) zustimmungZeigen();
